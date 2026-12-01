@@ -17,6 +17,7 @@ const lines: Record<EventId, [string, string]> = {
 // Shield and hull percentages are normalized to 0..100 by the native bridge.
 export function evaluate(previous: ShipState | null, current: ShipState, settings: Settings): Announcement[] {
   if (!previous || !settings.enabled) return [];
+  if (previous.name && current.name && previous.name !== current.name) return [];
   const result: Announcement[] = [];
   function add(id: EventId, priority: Priority) {
     if (settings.mutedEvents.includes(id) || (settings.chatter === 'quiet' && priority === 'routine')) return;
@@ -32,12 +33,12 @@ export function evaluate(previous: ShipState | null, current: ShipState, setting
   threshold('shields','shields_low','shields_critical');
   threshold('hull','hull_low','hull_critical');
   threshold('hydrogen','fuel_low');
-  if (previous.powerOn !== undefined && current.powerOn !== undefined && previous.powerOn !== current.powerOn) add(current.powerOn ? 'power_on' : 'power_off','routine');
+  if (typeof previous.powerOn === 'boolean' && typeof current.powerOn === 'boolean' && previous.powerOn !== current.powerOn) add(current.powerOn ? 'power_on' : 'power_off','routine');
   if (previous.landingGear && current.landingGear && previous.landingGear !== current.landingGear) {
     if (current.landingGear === 'deployed') add('gear_down','routine');
     if (current.landingGear === 'retracted') add('gear_up','routine');
   }
-  if (previous.isLanded !== undefined && current.isLanded !== undefined && previous.isLanded !== current.isLanded) add(current.isLanded ? 'landed' : 'flight','routine');
+  if (typeof previous.isLanded === 'boolean' && typeof current.isLanded === 'boolean' && previous.isLanded !== current.isLanded) add(current.isLanded ? 'landed' : 'flight','routine');
   if (previous.masterMode && current.masterMode && previous.masterMode !== current.masterMode) {
     if (current.masterMode === 'NAV') add('nav','routine');
     if (current.masterMode === 'SCM') add('scm','routine');
