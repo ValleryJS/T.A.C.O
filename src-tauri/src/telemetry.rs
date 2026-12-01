@@ -9,16 +9,27 @@ use proto::{TelemetryStreamRequest, TelemetryStreamResponse};
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShipState {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub manufacturer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub is_landed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub landing_gear: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub power_on: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub shields: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hull: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub hydrogen: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub quantum_fuel: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub master_mode: Option<&'static str>,
     pub timestamp: u128,
 }
@@ -42,14 +53,14 @@ pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
     Some(ShipState {
         name: (!vehicle.name.is_empty()).then_some(vehicle.name),
         manufacturer: (!vehicle.manufacturer.is_empty()).then_some(vehicle.manufacturer),
-        speed: instruments.and_then(|i| i.speed.is_finite().then_some(i.speed)),
-        is_landed: state.map(|s| s.is_landed),
+        speed: instruments.and_then(|i| i.speed).filter(|v| v.is_finite() && *v >= 0.0),
+        is_landed: state.and_then(|s| s.is_landed),
         landing_gear: state.and_then(|s| s.gear).and_then(|v| match v { 1 => Some("retracted"), 2 | 4 => Some("moving"), 3 => Some("deployed"), _ => None }),
-        power_on: vehicle.power.map(|p| p.powerplants),
-        shields: vehicle.shields.and_then(|s| percent(s.level)),
-        hull: percent(vehicle.health),
-        hydrogen: instruments.and_then(|i| percent(i.hydrogen_fuel)),
-        quantum_fuel: instruments.and_then(|i| percent(i.quantum_fuel)),
+        power_on: vehicle.power.and_then(|p| p.powerplants),
+        shields: vehicle.shields.and_then(|s| s.level).and_then(percent),
+        hull: vehicle.health.and_then(percent),
+        hydrogen: instruments.and_then(|i| i.hydrogen_fuel).and_then(percent),
+        quantum_fuel: instruments.and_then(|i| i.quantum_fuel).and_then(percent),
         master_mode: vehicle.master_mode.and_then(|m| match m.mode { 1 => Some("NAV"), 2 => Some("SCM"), 3 => Some("STEALTH"), _ => None }),
         timestamp: now_ms(),
     })
@@ -64,18 +75,21 @@ pub async fn stream_forever(app: AppHandle) {
         match connection {
             Ok(channel) => {
                 let mut client = GameTelemetryServiceClient::new(channel);
-                match client.telemetry_stream(TelemetryStreamRequest {}).await {
-                    Ok(response) => {
+                match tokio::time::timeout(Duration::from_secs(8), client.telemetry_stream(TelemetryStreamRequest {})).await {
+                    Ok(Ok(response)) => {
                         let _ = app.emit("sentinel://connection", "connected");
                         let mut stream = response.into_inner();
                         loop {
-                            match stream.message().await {
-                                Ok(Some(frame)) => if let Some(state) = normalize(frame) { let _ = app.emit("sentinel://telemetry", state); },
+                            match tokio::time::timeout(Duration::from_secs(10), stream.message()).await {
+                                Ok(Ok(Some(frame))) => match normalize(frame) {
+                                    Some(state) => { let _ = app.emit("sentinel://telemetry", state); }
+                                    None => { let _ = app.emit("sentinel://no-vessel", ()); }
+                                },
                                 _ => break,
                             }
                         }
                     }
-                    Err(_) => {}
+                    _ => {}
                 }
             }
             Err(_) => {}
@@ -91,6 +105,15 @@ mod tests {
     #[test]
     fn no_vehicle_is_not_a_zero_health_ship() {
         assert!(normalize(TelemetryStreamResponse { vehicle: None }).is_none());
+    }
+    #[test]
+    fn absent_fields_are_omitted() {
+        let frame = TelemetryStreamResponse { vehicle: Some(proto::VehicleFrame { state: Some(proto::VehicleState::default()) }) };
+        let state = normalize(frame).unwrap();
+        assert!(state.hull.is_none());
+        assert!(state.power_on.is_none());
+        let json = serde_json::to_value(state).unwrap();
+        assert!(json.get("hull").is_none());
     }
     #[test]
     fn unexpected_fuel_units_are_not_announced() {
