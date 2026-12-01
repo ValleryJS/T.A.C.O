@@ -1,0 +1,15 @@
+.updater-heading { margin-top: 28px; }
+.updater-panel { margin-bottom: 18px; }
+.update-status { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.update-status strong { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; letter-spacing: .5px; }
+.update-status p { font-size: 12px; color: #859496; line-height: 1.55; }
+.update-security { color: #668b81; flex-shrink: 0; }
+.update-notes { margin: 14px 0; padding: 14px; border: 1px solid #334044; background: #151d1f; border-radius: 4px; }
+.update-notes span { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; letter-spacing: 1px; color: #b24c4b; }
+.update-notes p { font-size: 12px; white-space: pre-wrap; line-height: 1.65; color: #b4c0bf; }
+.update-progress { background: #293235; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+.update-progress div { height: 100%; background: #c34846; transition: width .2s; }
+.updater-panel .actions button { display: flex; align-items: center; gap: 9px; }
+.updater-panel .actions button:disabled { opacity: .45; cursor: default; }
+.update-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; margin: -20px 0 25px; border: 1px solid #86524a; background: #291d1b; border-radius: 4px; font-size: 13px; }
+.update-banner button { color: #f0c4bd; border: 1px solid #986054; border-radius: 3px; background: #4a2d29; padding: 8px 12px; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 1px; }

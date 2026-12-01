@@ -1,0 +1,16 @@
+export type Persona = 'redline' | 'military';
+export type Chatter = 'quiet' | 'balanced' | 'talkative';
+export type Priority = 'routine' | 'caution' | 'critical';
+export interface ShipState {
+  name?: string; manufacturer?: string; speed?: number; isLanded?: boolean;
+  landingGear?: 'deployed' | 'retracted' | 'moving';
+  powerOn?: boolean; shields?: number; hull?: number; hydrogen?: number;
+  quantumFuel?: number; masterMode?: 'SCM' | 'NAV' | 'STEALTH';
+  timestamp: number;
+}
+export type EventId = 'power_on' | 'power_off' | 'gear_down' | 'gear_up' | 'flight' | 'landed' | 'nav' | 'scm' | 'fuel_low' | 'shields_low' | 'shields_critical' | 'hull_low' | 'hull_critical';
+export interface Announcement { id: EventId; priority: Priority; text: string; at: number }
+export interface Settings {
+  persona: Persona; chatter: Chatter; volume: number; enabled: boolean;
+  mutedEvents: EventId[];
+}
