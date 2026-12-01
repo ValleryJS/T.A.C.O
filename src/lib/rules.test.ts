@@ -16,3 +16,9 @@ describe('ship announcements', () => {
   it('warns when shields first cross the critical threshold', () => expect(evaluate(state({ shields: 11 }), state({ shields: 9 }), defaults).map(x => x.id)).toEqual(['shields_critical']));
   it('does not repeat while shields remain critical', () => expect(evaluate(state({ shields: 9 }), state({ shields: 8 }), defaults)).toEqual([]));
 });
+
+describe('telemetry session boundaries', () => {
+  it('does not announce changes between named vessels', () => expect(evaluate(state({ name: 'Hornet', hull: 100 }), state({ name: 'Gladius', hull: 5 }), defaults)).toEqual([]));
+  it('does not turn absent boolean values into power or landing events', () => expect(evaluate(state({ powerOn: true, isLanded: false }), state({ powerOn: null, isLanded: null } as unknown as Partial<ShipState>), defaults)).toEqual([]));
+  it('still recognizes explicit false values', () => expect(evaluate(state({ powerOn: true }), state({ powerOn: false }), defaults).map(x => x.id)).toEqual(['power_off']));
+});
