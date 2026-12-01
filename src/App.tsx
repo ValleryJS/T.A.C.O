@@ -3,9 +3,12 @@ import { Activity, AudioLines, Bell, Cpu, Gauge, Radio, Settings2, Shield, Volum
 import { isTauri } from '@tauri-apps/api/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { check } from '@tauri-apps/plugin-updater';
 import { evaluate } from './lib/rules';
 import { loadSettings, saveSettings } from './lib/settings';
 import { VoicePlayer } from './lib/speech';
+import UpdatePanel from './UpdatePanel';
+import { UpdateManager, type UpdateState } from './lib/update-manager';
 import type { Announcement, Chatter, EventId, Persona, Settings, ShipState } from './lib/types';
 
 type Connection = 'disconnected' | 'connecting' | 'connected' | 'simulation';
@@ -42,8 +45,17 @@ export default function App() {
   const [history, setHistory] = useState<Announcement[]>([]);
   const [tab, setTab] = useState<Tab>('overview');
   const [demoIndex, setDemoIndex] = useState(0);
+  const [updateState, setUpdateState] = useState<UpdateState>({ kind: 'idle' });
+  const updates = useRef<UpdateManager | null>(null);
+  if (!updates.current) updates.current = new UpdateManager(check);
 
   useEffect(() => { saveSettings(settings); }, [settings]);
+  useEffect(() => {
+    const manager = updates.current!;
+    manager.onChange = setUpdateState;
+    if (isTauri()) void manager.check();
+    return () => { manager.onChange = undefined; };
+  }, []);
   useEffect(() => { player.current!.onPlayed = a => setHistory(h => [a, ...h].slice(0, 60)); }, []);
   function applyFrame(next: ShipState) {
     const announcements = evaluate(previous.current, next, settingsRef.current);
@@ -89,10 +101,11 @@ export default function App() {
         <button className={tab === 'announcements' ? 'active' : ''} onClick={() => setTab('announcements')}><Bell size={17}/> Announcements</button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={17}/> Configuration</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.0 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.1 / ALPHA</small></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">TACTICAL ASSISTANCE & COMBAT OPERATIONS</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
       {tab === 'overview' && <>
         <div className="section-title">LIVE STATUS <span>01 / TELEMETRY</span></div>
         <div className="hero-panel"><div className="hero-copy"><span className="eyebrow">CURRENT VESSEL</span><h3>{ship?.name || 'NO VESSEL DETECTED'}</h3><p>{ship ? `${ship.manufacturer || 'UNKNOWN MANUFACTURER'} / ${connection === 'simulation' ? 'SIMULATION' : 'LIVE TELEMETRY'}` : 'Waiting for an active Star Citizen ship session.'}</p></div><div className="hero-mark"><Shield size={76} strokeWidth={0.75}/></div></div>
@@ -106,8 +119,9 @@ export default function App() {
       {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventLabels[a.id]}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventLabels[id]}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
+        <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.0</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.1</span></footer>
     </main>
   </div>;
 }

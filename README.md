@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.0 alpha  
+**Version:** 0.1.1 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -49,6 +49,29 @@ npm run tauri build
 ```
 
 Windows installers are produced by the GitHub Actions `Windows build` workflow, and attached to the run as an artifact if the native build succeeds. These installers are not code signed.
+
+## Signed releases and automatic updates (v0.1.1)
+
+Development builds and their workflow artifacts are for testing. **Only installers from the `Publish Windows release` workflow contain an enabled updater.** Those installers check GitHub Releases when Sentinel starts and offer a one-click install if a newer version is published. A manual check and release notes are available under Configuration → Software. Tauri verifies the cryptographic update signature before installing.
+
+The source repository is public, so the signed update manifest is available without a GitHub login at:
+
+`https://github.com/ValleryJS/T.A.C.O/releases/latest/download/latest.json`
+
+### One-time release signing setup
+
+1. On a trusted Windows computer with the project checked out, generate a signing key pair with `npx tauri signer generate -w sentinel-updater.key`. Follow the password prompt. **Do not commit either the private key or its password.** Back it up securely; losing it prevents existing installations from accepting future updates signed by a replacement key.
+2. In GitHub, open **T.A.C.O. → Settings → Secrets and variables → Actions**.
+3. Add a repository **variable** named `TAURI_SIGNING_PUBLIC_KEY` containing the generated public key text.
+4. Add a repository **secret** named `TAURI_SIGNING_PRIVATE_KEY` containing the full private key text (not the local file path).
+5. If the key has a password, add repository **secret** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. If not, leave it unset.
+6. Merge the reviewed project changes into `main`. Open **Actions → Publish Windows release → Run workflow**, selecting `main`.
+
+The publish workflow checks the signing credentials, runs automated tests, sets the public verification key in the release build, generates a Windows NSIS `.exe` and signed updater artifacts, and uploads them together with `latest.json` to a public GitHub Release. It deliberately refuses to publish from feature branches. Tag names are generated from the Tauri version (`v0.1.1`, `v0.1.2`, etc.).
+
+**For each later release:** increment and synchronise versions in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`; merge to `main`; run the workflow. Do not rotate the signing key without a migration strategy.
+
+Tauri update signing is different from Windows Authenticode signing. Without a trusted Windows code-signing certificate, Windows SmartScreen may still warn when a downloaded installer is first launched.
 
 ## Voice pack structure
 

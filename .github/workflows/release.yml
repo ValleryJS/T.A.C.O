@@ -1,0 +1,51 @@
+name: Publish Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Releases must come from the reviewed default branch, not from PRs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - name: Validate release credentials and configure signed updater
+        shell: pwsh
+        env:
+          SIGNING_PUBLIC_KEY: ${{ vars.TAURI_SIGNING_PUBLIC_KEY }}
+          SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_PUBLIC_KEY)) { throw 'Set the TAURI_SIGNING_PUBLIC_KEY repository variable.' }
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_PRIVATE_KEY)) { throw 'Set the TAURI_SIGNING_PRIVATE_KEY repository secret.' }
+          $path = 'src-tauri/tauri.conf.json'
+          $config = Get-Content $path -Raw | ConvertFrom-Json
+          $config.plugins.updater.pubkey = $env:SIGNING_PUBLIC_KEY
+          $config.bundle.createUpdaterArtifacts = $true
+          $config | ConvertTo-Json -Depth 50 | Set-Content $path -Encoding utf8
+      - name: Build, sign and publish Sentinel
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          SENTINEL_ENABLE_UPDATER: '1'
+        with:
+          tagName: v__VERSION__
+          releaseName: REDLINE Sentinel v__VERSION__
+          releaseBody: 'Windows installer and signed automatic update files for REDLINE Sentinel.'
+          releaseDraft: false
+          prerelease: false
