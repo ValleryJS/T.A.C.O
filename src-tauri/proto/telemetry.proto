@@ -1,0 +1,35 @@
+// Minimal read-only subset of the embedded 5.0 PTU schema. Unused wire fields
+// are intentionally omitted; tag numbers are essential for interoperability.
+// Re-extract per game build when CIG changes the wire contract.
+syntax = "proto3";
+package sc.game.telemetry.v1;
+
+service GameTelemetryService {
+  rpc TelemetryStream (TelemetryStreamRequest) returns (stream TelemetryStreamResponse);
+}
+message TelemetryStreamRequest {}
+message TelemetryStreamResponse { VehicleFrame vehicle = 3; }
+message VehicleFrame { VehicleState state = 2; }
+message VehicleState {
+  string name = 1;
+  string class_name = 2;
+  string manufacturer = 3;
+  VehicleFlight flight = 8;
+  VehiclePowerState power = 9;
+  VehicleShields shields = 10;
+  float health = 11;
+  VehicleMasterModeState master_mode = 12;
+}
+message VehicleFlight {
+  VehicleFlightState state = 1;
+  VehicleFlightInstruments instruments = 3;
+}
+message VehicleFlightState { bool is_landed = 1; optional int32 gear = 2; }
+message VehicleFlightInstruments {
+  float speed = 1;
+  float hydrogen_fuel = 2;
+  float quantum_fuel = 3;
+}
+message VehiclePowerState { bool powerplants = 1; }
+message VehicleShields { float level = 1; repeated float faces = 2; }
+message VehicleMasterModeState { int32 mode = 1; }
