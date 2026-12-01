@@ -28,7 +28,7 @@ const demoSteps: Partial<ShipState>[] = [
   { hull: 9, shields: 0 },
   { shields: 100, hull: 100, hydrogen: 83, isLanded: true, landingGear: 'deployed', speed: 0, masterMode: 'NAV' },
 ];
-const metric = (v?: number, suffix = '%') => v === undefined ? '—' : `${Math.round(v)}${suffix}`;
+const metric = (v?: number, suffix = '%') => typeof v !== 'number' || !Number.isFinite(v) ? '—' : `${Math.round(v)}${suffix}`;
 
 function Metric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return <div className="metric"><span>{label}</span><strong className={danger ? 'danger' : ''}>{value}</strong></div>;
@@ -38,6 +38,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings); settingsRef.current = settings;
   const [connection, setConnection] = useState<Connection>('disconnected');
+  const simulation = useRef(false);
+  const liveConnection = useRef<Connection>('disconnected');
   const [ship, setShip] = useState<ShipState | null>(null);
   const previous = useRef<ShipState | null>(null);
   const player = useRef<VoicePlayer | null>(null);
@@ -58,6 +60,7 @@ export default function App() {
   }, []);
   useEffect(() => { player.current!.onPlayed = a => setHistory(h => [a, ...h].slice(0, 60)); }, []);
   function applyFrame(next: ShipState) {
+    if (previous.current?.name && next.name && previous.current.name !== next.name) clearState();
     const announcements = evaluate(previous.current, next, settingsRef.current);
     previous.current = next; setShip(next);
     announcements.forEach(a => player.current?.enqueue(a));
@@ -68,28 +71,31 @@ export default function App() {
     let active = true;
     const off: Array<() => void> = [];
     void Promise.all([
-      listen<ShipState>('sentinel://telemetry', e => { if (active) applyFrame(e.payload); }),
+      listen<ShipState>('sentinel://telemetry', e => { if (active && !simulation.current) { setConnection('connected'); applyFrame(e.payload); } }),
+      listen('sentinel://no-vessel', () => { if (active && !simulation.current && previous.current) clearState(); }),
       listen<Connection>('sentinel://connection', e => {
         if (!active) return;
-        setConnection(old => old === 'simulation' ? old : e.payload);
+        liveConnection.current = e.payload;
+        if (simulation.current) return;
+        setConnection(e.payload);
         if (e.payload === 'disconnected') clearState();
       }),
     ]).then(unsub => {
       if (!active) { unsub.forEach(fn => fn()); return; }
       off.push(...unsub);
       return invoke('start_telemetry');
-    }).catch(() => setConnection('disconnected'));
+    }).catch(() => { if (active && !simulation.current) setConnection('disconnected'); });
     return () => { active = false; off.forEach(fn => fn()); };
   }, []);
 
   function simulate() {
-    if (connection !== 'simulation') { clearState(); setConnection('simulation'); setDemoIndex(0); }
+    if (!simulation.current) { simulation.current = true; clearState(); setConnection('simulation'); setDemoIndex(0); }
     const step = connection === 'simulation' ? demoIndex : 0;
     const base = connection === 'simulation' ? ship : null;
-    applyFrame({ name: 'ANVIL F7C HORNET', manufacturer: 'ANVIL', timestamp: Date.now(), ...base, ...demoSteps[step] });
+    applyFrame({ name: 'ANVIL F7C HORNET', manufacturer: 'ANVIL', ...base, ...demoSteps[step], timestamp: Date.now() });
     setDemoIndex((step + 1) % demoSteps.length);
   }
-  function stopDemo() { clearState(); setConnection('disconnected'); setDemoIndex(0); }
+  function stopDemo() { simulation.current = false; clearState(); setConnection(liveConnection.current); setDemoIndex(0); }
   function change<K extends keyof Settings>(key: K, value: Settings[K]) { setSettings(s => ({ ...s, [key]: value })); }
   const statusColor = connection === 'connected' ? 'green' : connection === 'simulation' ? 'amber' : 'red';
   return <div className="app-shell">
@@ -101,10 +107,10 @@ export default function App() {
         <button className={tab === 'announcements' ? 'active' : ''} onClick={() => setTab('announcements')}><Bell size={17}/> Announcements</button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={17}/> Configuration</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.1 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.2 / ALPHA</small></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">TACTICAL ASSISTANCE & COMBAT OPERATIONS</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
       {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
       {tab === 'overview' && <>
         <div className="section-title">LIVE STATUS <span>01 / TELEMETRY</span></div>
@@ -112,7 +118,7 @@ export default function App() {
         <div className="metric-grid">
           <div className="panel"><div className="panel-title"><Shield size={16}/> DEFENSIVE SYSTEMS</div><Metric label="Shield integrity" value={metric(ship?.shields)} danger={(ship?.shields ?? 100) <= 25}/><Metric label="Hull integrity" value={metric(ship?.hull)} danger={(ship?.hull ?? 100) <= 25}/></div>
           <div className="panel"><div className="panel-title"><Gauge size={16}/> FLIGHT SYSTEMS</div><Metric label="Velocity" value={metric(ship?.speed, '')}/><Metric label="Landing gear" value={ship?.landingGear?.toUpperCase() || '—'}/><Metric label="Flight mode" value={ship?.masterMode || '—'}/></div>
-          <div className="panel"><div className="panel-title"><Cpu size={16}/> POWER & FUEL</div><Metric label="Main power" value={ship?.powerOn === undefined ? '—' : ship.powerOn ? 'ONLINE' : 'OFFLINE'}/><Metric label="Hydrogen" value={metric(ship?.hydrogen)}/><Metric label="Quantum fuel" value={metric(ship?.quantumFuel)}/></div>
+          <div className="panel"><div className="panel-title"><Cpu size={16}/> POWER & FUEL</div><Metric label="Main power" value={typeof ship?.powerOn !== 'boolean' ? '—' : ship.powerOn ? 'ONLINE' : 'OFFLINE'}/><Metric label="Hydrogen" value={metric(ship?.hydrogen)}/><Metric label="Quantum fuel" value={metric(ship?.quantumFuel)}/></div>
         </div>
         <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>OFFLINE VOICE MODE / {settings.chatter.toUpperCase()}</span></div><p className="hint">Approved ElevenLabs recordings are not bundled yet. Local system speech is used as a temporary fallback.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" onClick={simulate}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button onClick={stopDemo}>STOP</button>}</div></section></div>
       </>}
@@ -121,7 +127,7 @@ export default function App() {
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventLabels[id]}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.1</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.2</span></footer>
     </main>
   </div>;
 }
