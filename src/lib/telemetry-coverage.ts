@@ -1,5 +1,5 @@
 import type {ShipState} from './types';
-export const fields = ['name','manufacturer','speed','isLanded','landingGear','powerOn','shields','hull','hydrogen','quantumFuel','masterMode'] as const;
+export const fields = ['name','manufacturer','speed','isLanded','landingGear','powerOn','shields','hull','hydrogen','quantumFuel','masterMode','vtol','boostCritical','boostReserve','coolingWarning','proximityWarning','radarAltitude','verticalSpeed','atmosphericDensity'] as const;
 export type Field = typeof fields[number];
 export type Coverage = {frames:number;counts:Partial<Record<Field,number>>};
 export function updateCoverage(previous:Coverage,frame:ShipState):Coverage{
