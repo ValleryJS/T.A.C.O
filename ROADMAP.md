@@ -9,3 +9,7 @@
 - 1.0: Stable release after live gameplay and update installation tests.
 
 Versions are provisional. Do not invent telemetry fields or release unverified functionality.
+
+## Current priority
+
+Reach a usable in-game alpha before expanding feature count. See RELEASE_READINESS.md for acceptance gates. Verify game telemetry and audio on real Windows first; then complete approved voices and signed update installation. Incoming threat warnings remain explicitly simulated until a reliable inbound game signal is established.
