@@ -11,13 +11,14 @@ pub struct LiveSettings {
     pub volume:f32,
     pub muted_events:Vec<String>,
     pub audio_device:Option<String>,
+    #[serde(default)] pub ship_profiles:HashMap<String,Vec<String>>,
 }
 impl Default for LiveSettings{
-    fn default()->Self{Self{enabled:false,persona:"redline".into(),chatter:"balanced".into(),volume:0.8,muted_events:vec![],audio_device:None}}
+    fn default()->Self{Self{enabled:false,persona:"redline".into(),chatter:"balanced".into(),volume:0.8,muted_events:vec![],audio_device:None,ship_profiles:HashMap::new()}}
 }
 impl LiveSettings{
     pub fn validate(&self)->Result<(),String>{
-        if !["redline","military"].contains(&self.persona.as_str())||!["quiet","balanced","talkative"].contains(&self.chatter.as_str())||!self.volume.is_finite()||!(0.0..=1.0).contains(&self.volume)||self.muted_events.len()>100||self.audio_device.as_ref().is_some_and(|s|s.len()>2048){return Err("Invalid native voice settings".into());}Ok(())
+        if !["redline","military"].contains(&self.persona.as_str())||!["quiet","balanced","talkative"].contains(&self.chatter.as_str())||!self.volume.is_finite()||!(0.0..=1.0).contains(&self.volume)||self.muted_events.len()>100||self.ship_profiles.len()>100||self.ship_profiles.iter().any(|(key,ids)|key.is_empty()||key.len()>800||ids.len()>100)||self.audio_device.as_ref().is_some_and(|s|s.len()>2048){return Err("Invalid native voice settings".into());}Ok(())
     }
 }
 #[derive(Clone,Copy,Debug,Deserialize,Serialize,PartialEq,Eq,PartialOrd,Ord)]
@@ -36,8 +37,9 @@ pub fn line(id:&str,persona:&str)->Option<&'static str>{definition(id).map(|d|d.
 pub struct Announcement{pub id:String,pub priority:Priority,pub text:String,pub at:u128,pub source:&'static str}
 #[derive(Clone,Copy,Debug)]
 pub struct Pending{pub id:&'static str,pub priority:Priority,pub at:Instant,pub timestamp:u128}
-fn allowed(p:&Pending,s:&LiveSettings)->bool {
-    s.enabled&&!s.muted_events.iter().any(|id|id==p.id)&&!(s.chatter=="quiet"&&p.priority==Priority::Routine)&&(!definition(p.id).is_some_and(|d|d.talkative_only)||s.chatter=="talkative")
+fn allowed(p:&Pending,s:&LiveSettings,frame:Option<&ShipState>)->bool {
+    let profile=frame.and_then(|f|f.class_name.as_ref().or(f.name.as_ref())).and_then(|key|s.ship_profiles.get(key));
+    s.enabled&&!s.muted_events.iter().any(|id|id==p.id)&&!profile.is_some_and(|ids|ids.iter().any(|id|id==p.id))&&!(s.chatter=="quiet"&&p.priority==Priority::Routine)&&(!definition(p.id).is_some_and(|d|d.talkative_only)||s.chatter=="talkative")
 }
 fn valid(v:Option<f32>)->Option<f32>{v.filter(|n|n.is_finite()&&(0.0..=100.0).contains(n))}
 fn threshold(old:Option<f32>,new:Option<f32>,low:&'static str,critical:&'static str,out:&mut Vec<&'static str>){
@@ -129,7 +131,7 @@ fn supersedes(new:&str,old:&str)->bool{
 impl Engine{
     pub fn reset(&mut self){*self=Self::default();}
     pub fn observe(&mut self,frame:ShipState,at:Instant,s:&LiveSettings)->bool{
-        let reset=self.last.is_some_and(|t|at<t||at.duration_since(t)>Duration::from_millis(2500))||self.previous.as_ref().is_some_and(|p|matches!((&p.name,&frame.name),(Some(a),Some(b)) if a!=b));
+        let reset=self.last.is_some_and(|t|at<t||at.duration_since(t)>Duration::from_millis(2500))||self.previous.as_ref().is_some_and(|p|matches!((&p.name,&frame.name),(Some(a),Some(b)) if a!=b)||matches!((&p.class_name,&frame.class_name),(Some(a),Some(b)) if a!=b));
         if reset{self.reset();}
         let mut ids=self.previous.as_ref().map(|p|edges(p,&frame)).unwrap_or_default();
         self.context.update(&frame,at,&mut ids);
@@ -137,7 +139,7 @@ impl Engine{
         for id in ids{
             let Some(d)=definition(id)else{continue;};
             let p=Pending{id,priority:d.priority,at,timestamp:frame.timestamp};
-            if !allowed(&p,s)||self.cooldowns.get(id).is_some_and(|t|at.saturating_duration_since(*t)<cooldown(p.priority))||self.pending.iter().any(|q|q.id==id||supersedes(q.id,id)){continue;}
+            if !allowed(&p,s,Some(&frame))||self.cooldowns.get(id).is_some_and(|t|at.saturating_duration_since(*t)<cooldown(p.priority))||self.pending.iter().any(|q|q.id==id||supersedes(q.id,id)){continue;}
             self.pending.retain(|q|!supersedes(id,q.id));self.pending.push(p);
         }
         self.pending.sort_by(|a,b|b.priority.cmp(&a.priority));self.pending.truncate(4);
@@ -145,7 +147,8 @@ impl Engine{
     }
     pub fn prune(&mut self,now:Instant,s:&LiveSettings)->bool{
         if self.last.is_some_and(|t|now.saturating_duration_since(t)>Duration::from_secs(3)){self.reset();return true;}
-        self.pending.retain(|p|allowed(p,s)&&now.saturating_duration_since(p.at)<=ttl(p.priority));false
+        let frame=self.previous.as_ref();
+        self.pending.retain(|p|allowed(p,s,frame)&&now.saturating_duration_since(p.at)<=ttl(p.priority));false
     }
     pub fn next(&self)->Option<Pending>{self.pending.first().copied()}
     pub fn pop(&mut self)->Option<Pending>{if self.pending.is_empty(){None}else{Some(self.pending.remove(0))}}
