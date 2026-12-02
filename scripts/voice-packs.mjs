@@ -66,9 +66,14 @@ async function generate(selected,execute,force){
   if(!key)throw Error('Set ELEVENLABS_API_KEY in the developer environment.');
   const model=process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2';
   const base=resolve(root,'.voice-staging');
+  const voices=new Map();
+  for(const pack of new Set(selected.map(e=>e.pack))){
+    const voice=process.env[pack==='redline'?'ELEVENLABS_REDLINE_VOICE_ID':'ELEVENLABS_MILITARY_VOICE_ID'];
+    if(!voice||! /^[A-Za-z0-9_-]+$/.test(voice))throw Error('Set a valid voice ID for '+pack);
+    voices.set(pack,voice);
+  }
   for(const e of selected){
-    const voice=process.env[e.pack==='redline'?'ELEVENLABS_REDLINE_VOICE_ID':'ELEVENLABS_MILITARY_VOICE_ID'];
-    if(!voice||! /^[A-Za-z0-9_-]+$/.test(voice))throw Error('Set a valid voice ID for '+e.pack);
+    const voice=voices.get(e.pack);
     const path=resolve(base,audioPath(e));
     if(!force){
       try{const old=await readAsset(base,e);if(old&&old.info.model===model&&old.info.voiceId===voice){console.log('Existing staged clip: '+audioPath(e));continue;}}
@@ -76,7 +81,7 @@ async function generate(selected,execute,force){
       if(await optional(path))throw Error('Voice/model changed; use --force to replace '+audioPath(e));
     }
     const response=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voice)+'?output_format=mp3_44100_128',{
-      method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
+      method:'POST',redirect:'error',headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
       body:JSON.stringify({text:e.text,model_id:model}),signal:AbortSignal.timeout(60000)
     });
     if(!response.ok)throw Error('ElevenLabs HTTP '+response.status+' for '+e.pack+'/'+e.id+'; no automatic retry.');
@@ -116,6 +121,7 @@ export async function main(args){
   const pack=packFlag?.slice(7),id=eventFlag?.slice(8);
   const allowed=['--execute','--force','--confirm','--require-complete'];
   if(flags.some(v=>!allowed.includes(v)&&!v.startsWith('--pack=')&&!v.startsWith('--event=')))throw Error('Unknown option');
+  if((packFlag&&!packs.includes(pack))||(eventFlag&&!eventIds.includes(id)))throw Error('Invalid pack or event selector');
   const selected=entries().filter(e=>(!pack||e.pack===pack)&&(!id||e.id===id));
   if(!selected.length)throw Error('No matching voice scripts');
   if(command==='generate')return generate(selected,flags.includes('--execute'),flags.includes('--force'));
