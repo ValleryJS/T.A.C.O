@@ -45,6 +45,8 @@ struct Inbox {
     epoch:u64,
     suspended:bool,
     demo:bool,
+    demo_frame:Option<ShipState>,
+    demo_started:Option<Instant>,
     frames:VecDeque<(Instant,ShipState)>,
     app:Option<AppHandle>,
 }
@@ -143,9 +145,24 @@ fn worker(rx:Receiver<Message>,mute:Arc<AtomicBool>,cancelled:Arc<AtomicU64>,inb
     let mut latest=0_u64;
     let mut last_volume=0.8;
     let mut incoming:Option<Message>=None;
+    let mut last_demo_tick:Option<Instant>=None;
     loop{
         let (settings,suspended,demo,revision,frames,app)=match inbox.lock(){
-            Ok(mut i)=>(i.settings.clone(),i.suspended,i.demo,i.epoch,std::mem::take(&mut i.frames),i.app.clone()),
+            Ok(mut i)=>{
+                let now=Instant::now();
+                if i.demo&&i.demo_started.is_some_and(|t|now.saturating_duration_since(t)>=Duration::from_secs(120)){
+                    i.demo=false;i.suspended=false;i.demo_frame=None;i.demo_started=None;i.reset();
+                    if let Some(app)=&i.app{let _=app.emit("sentinel://demo-ended",());}
+                }
+                if i.demo&&last_demo_tick.is_none_or(|t|now.saturating_duration_since(t)>=Duration::from_millis(100)){
+                    if let Some(mut f)=i.demo_frame.clone(){
+                        f.timestamp=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+                        i.frames.push_back((now,f));
+                    }
+                    last_demo_tick=Some(now);
+                }else if !i.demo{last_demo_tick=None;}
+                (i.settings.clone(),i.suspended,i.demo,i.epoch,std::mem::take(&mut i.frames),i.app.clone())
+            },
             Err(_)=>break,
         };
         let now=Instant::now();
@@ -240,7 +257,7 @@ pub fn configure_live_audio(app:AppHandle,state:State<'_,AudioState>,settings:Li
 #[tauri::command]
 pub fn suspend_live_audio(state:State<'_,AudioState>,suspended:bool)->Result<(),String>{
     let mut i=state.inbox.lock().map_err(|_|"Native audio state unavailable")?;
-    if i.suspended!=suspended||i.demo{i.suspended=suspended;i.demo=false;i.reset();}
+    if i.suspended!=suspended||i.demo{i.suspended=suspended;i.demo=false;i.demo_frame=None;i.demo_started=None;i.reset();}
     drop(i);let _=state.send(Message::Wake);Ok(())
 }
 #[tauri::command]
@@ -248,9 +265,10 @@ pub fn native_demo_step(state:State<'_,AudioState>,index:usize)->Result<ShipStat
     if index>=7{return Err("Invalid demonstration step".into());}
     let mut i=state.inbox.lock().map_err(|_|"Native audio state unavailable")?;
     if !i.suspended{return Err("Suspend live announcements before starting a demonstration".into());}
-    if !i.demo||index==0{i.reset();i.demo=true;}
+    if !i.demo||index==0{i.reset();i.demo=true;i.demo_started=Some(Instant::now());}
     let frame=crate::live_demo::frame(index);
     if i.frames.len()>=64{i.reset();}
+    i.demo_frame=Some(frame.clone());
     i.frames.push_back((Instant::now(),frame.clone()));
     drop(i);let _=state.send(Message::Wake);Ok(frame)
 }
