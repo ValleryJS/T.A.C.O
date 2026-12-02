@@ -50,6 +50,7 @@ export default function App() {
   const capture = useRef(new Capture()).current;
   const [stats,setStats] = useState<DiagnosticsState>({frames:0,empty:0,attempts:0,lastFrame:null,reason:'Waiting for connection',coverage:{frames:0,counts:{}}});
   const [,refreshCapture] = useState(0);
+  const [recordingSaved,setRecordingSaved]=useState(false);
   const [replaying,setReplaying] = useState(false);
   const replayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const replayGeneration = useRef(0);
@@ -64,7 +65,7 @@ export default function App() {
   const [demoIndex, setDemoIndex] = useState(0);
   const [updateState, setUpdateState] = useState<UpdateState>({ kind: 'idle' });
   const updates = useRef<UpdateManager | null>(null);
-  if (!updates.current) updates.current = new UpdateManager(check);
+  if (!updates.current) updates.current = new UpdateManager(check,()=>isTauri()?invoke<boolean>('updater_enabled'):Promise.resolve(false));
 
   useEffect(() => { saveSettings(settings); }, [settings]);
   useEffect(() => { player.current?.syncSettings(); }, [settings,trayMuted]);
@@ -72,7 +73,8 @@ export default function App() {
     const manager = updates.current!;
     manager.onChange = setUpdateState;
     if (isTauri()) void manager.check();
-    return () => { manager.onChange = undefined; };
+    const timer=setInterval(()=>{if(isTauri()&&['idle','current','error'].includes(manager.state.kind))void manager.check();},6*60*60*1000);
+    return () => { clearInterval(timer);manager.onChange = undefined; };
   }, []);
   useEffect(() => { const voice = player.current!; voice.onPlayed = a => setHistory(h => [a, ...h].slice(0, 60)); return () => { voice.onPlayed = undefined; voice.reset(); }; }, []);
   function applyFrame(next: ShipState, observedAt=performance.now()) {
@@ -93,13 +95,13 @@ export default function App() {
       listen<ShipState>('sentinel://telemetry', e => {
         if (!active) return;
         setStats(s=>({...s,frames:s.frames+1,lastFrame:Date.now(),reason:'Vessel data received',coverage:updateCoverage(s.coverage,e.payload)}));
-        if (capture.active) { capture.add(e.payload,Date.now()); refreshCapture(n=>n+1); }
+        if (capture.active) { capture.add(e.payload,performance.now()); refreshCapture(n=>n+1); }
         if (!simulation.current) { setConnection('connected'); applyFrame(e.payload); }
       }),
       listen('sentinel://no-vessel', () => {
         if (!active) return;
         setStats(s=>({...s,empty:s.empty+1,lastFrame:Date.now(),reason:'Stream active; no vessel'}));
-        if (capture.active) { capture.add(null,Date.now()); refreshCapture(n=>n+1); }
+        if (capture.active) { capture.add(null,performance.now()); refreshCapture(n=>n+1); }
         if (!simulation.current && previous.current) clearState();
       }),
       listen<string>('sentinel://diagnostic', e=>{if(active)setStats(s=>({...s,reason:e.payload}));}),
@@ -107,7 +109,7 @@ export default function App() {
         if (!active) return;
         liveConnection.current = e.payload;
         setStats(s=>({...s,attempts:s.attempts+(e.payload==='connecting'?1:0)}));
-        if(e.payload==='disconnected' && capture.active){capture.add(null,Date.now());refreshCapture(n=>n+1);}
+        if(e.payload==='disconnected' && capture.active){capture.add(null,performance.now());refreshCapture(n=>n+1);}
         if (simulation.current) return;
         setConnection(e.payload);
         if (e.payload === 'disconnected') clearState();
@@ -120,6 +122,7 @@ export default function App() {
     return () => { active = false; off.forEach(fn => fn()); };
   }, []);
 
+  useEffect(()=>{const timer=setInterval(()=>{if(capture.active){capture.expire(performance.now());if(!capture.active)refreshCapture(n=>n+1);}},1000);return()=>clearInterval(timer);},[capture]);
   useEffect(()=>()=>{replayGeneration.current++; if(replayTimer.current!==null)clearTimeout(replayTimer.current);},[]);
   function stopReplay() {
     replayGeneration.current++;
@@ -170,7 +173,7 @@ export default function App() {
         <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.1 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.2 / ALPHA</small></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
@@ -190,11 +193,11 @@ export default function App() {
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventCatalog[id].label}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
         <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)} onRepeat={v=>change('warningRepeat',v)}/>
         <DesktopPanel controls={desktopControls}/>
-        <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
+        <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} installBlocked={capture.active||replaying||(!recordingSaved&&capture.samples.length>0)} onCheck={() => void updates.current?.check()} onInstall={() => {if(!capture.active&&!replaying&&(recordingSaved||!capture.samples.length))void updates.current?.install();}}/>
       </>}
-      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{setRecordingSaved(false);capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onSaved={()=>setRecordingSaved(true)} onDiscard={()=>{capture.samples=[];setRecordingSaved(false);refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.1</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.2</span></footer>
     </main>
   </div>;
 }
