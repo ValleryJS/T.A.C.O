@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 (unreleased)
+- Centralized event labels, priorities, and voice scripts in one catalogue (18 events).
+- Critical hydrogen, low/critical quantum fuel, stealth mode, and talkative-only shield recharge announcements.
+- Reject out-of-range percentage values and preserve per-event mute preferences.
+- Supersede queued low fuel warnings with critical warnings.
+- Add regression tests and an isolated Vitest dependency migration candidate in CI. The installed dependency tree is unchanged until the generated lockfile passes review.
+
 ## 0.1.4 (unreleased)
 - Cancellation-safe voice playback; stale callbacks cannot advance a newer warning.
 - Priority-ordered, bounded queue with duplicate and stale warning suppression.

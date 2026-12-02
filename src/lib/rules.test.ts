@@ -22,3 +22,31 @@ describe('telemetry session boundaries', () => {
   it('does not turn absent boolean values into power or landing events', () => expect(evaluate(state({ powerOn: true, isLanded: false }), state({ powerOn: null, isLanded: null } as unknown as Partial<ShipState>), defaults)).toEqual([]));
   it('still recognizes explicit false values', () => expect(evaluate(state({ powerOn: true }), state({ powerOn: false }), defaults).map(x => x.id)).toEqual(['power_off']));
 });
+
+describe('expanded fuel and flight events', () => {
+  it('announces hydrogen and quantum fuel at low and critical thresholds', () => {
+    expect(evaluate(state({hydrogen:40,quantumFuel:50}),state({hydrogen:25,quantumFuel:24}),defaults).map(x=>x.id)).toEqual(['fuel_low','quantum_fuel_low']);
+    expect(evaluate(state({hydrogen:24,quantumFuel:24}),state({hydrogen:10,quantumFuel:9}),defaults).map(x=>x.id)).toEqual(['fuel_critical','quantum_fuel_critical']);
+  });
+  it('prioritizes critical fuel over routine and low warnings', () => {
+    expect(evaluate(state({hydrogen:60,quantumFuel:60,masterMode:'NAV'}),state({hydrogen:5,quantumFuel:20,masterMode:'SCM'}),defaults).map(x=>x.id)).toEqual(['fuel_critical','quantum_fuel_low','scm']);
+  });
+  it('does not warn for absent, invalid or out-of-range percentages', () => {
+    for(const n of [undefined,NaN,Infinity,-1,101]) {
+      expect(evaluate(state({hydrogen:90,quantumFuel:90}),state({hydrogen:n,quantumFuel:n}),defaults)).toEqual([]);
+    }
+    expect(evaluate(state({}),state({quantumFuel:0}),defaults)).toEqual([]);
+  });
+  it('announces stealth only on an observed mode transition', () => {
+    expect(evaluate(state({masterMode:'NAV'}),state({masterMode:'STEALTH'}),defaults).map(x=>x.id)).toEqual(['stealth']);
+    expect(evaluate(state({}),state({masterMode:'STEALTH'}),defaults)).toEqual([]);
+  });
+  it('distinguishes talkative mode from balanced and quiet', () => {
+    for(const chatter of ['balanced','quiet'] as const)expect(evaluate(state({shields:90}),state({shields:100}),{...defaults,chatter})).toEqual([]);
+    expect(evaluate(state({shields:90}),state({shields:99}),{...defaults,chatter:'talkative'}).map(x=>x.id)).toEqual(['shields_recharged']);
+    expect(evaluate(state({shields:99}),state({shields:100}),{...defaults,chatter:'talkative'})).toEqual([]);
+  });
+  it('respects muting and quiet mode for new warnings', () => {
+    expect(evaluate(state({hydrogen:50,quantumFuel:50}),state({hydrogen:9,quantumFuel:9}),{...defaults,chatter:'quiet',mutedEvents:['fuel_critical']}).map(x=>x.id)).toEqual(['quantum_fuel_critical']);
+  });
+});

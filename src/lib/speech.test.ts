@@ -89,3 +89,12 @@ describe('browser fallback',()=>{
     } finally {vi.unstubAllGlobals();vi.useRealTimers();}
   });
 });
+
+it('supersedes pending low fuel warnings with critical warnings',()=>{
+  const h=harness();h.player.enqueue(event('hull_critical','critical'));
+  h.player.enqueue(event('fuel_low','caution'));h.player.enqueue(event('fuel_critical','critical'));
+  h.player.enqueue(event('quantum_fuel_low','caution'));h.player.enqueue(event('quantum_fuel_critical','critical'));
+  h.calls[0].cb.finished();expect(h.calls[1].a.id).toBe('fuel_critical');
+  h.calls[1].cb.finished();expect(h.calls[2].a.id).toBe('quantum_fuel_critical');
+  h.calls[2].cb.finished();expect(h.player.idle).toBe(true);
+});

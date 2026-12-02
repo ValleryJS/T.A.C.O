@@ -1,9 +1,9 @@
 import type { Chatter, EventId, Persona, Settings } from './types';
+import { eventIds } from './events';
 
 export const defaults: Settings = { persona: 'redline', chatter: 'balanced', volume: 0.8, enabled: true, mutedEvents: [] };
 const personas: Persona[] = ['redline', 'military'];
 const chatter: Chatter[] = ['quiet', 'balanced', 'talkative'];
-const ids: EventId[] = ['power_on','power_off','gear_down','gear_up','flight','landed','nav','scm','fuel_low','shields_low','shields_critical','hull_low','hull_critical'];
 
 export function normalizeSettings(value: unknown): Settings {
   if (!value || typeof value !== 'object') return { ...defaults };
@@ -15,7 +15,7 @@ export function normalizeSettings(value: unknown): Settings {
     chatter: chatter.includes(raw.chatter as Chatter) ? raw.chatter! : defaults.chatter,
     volume: typeof raw.volume === 'number' ? raw.volume : defaults.volume,
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
-    mutedEvents: Array.isArray(raw.mutedEvents) ? raw.mutedEvents.filter((x): x is EventId => ids.includes(x)) : [],
+    mutedEvents: Array.isArray(raw.mutedEvents) ? raw.mutedEvents.filter((x): x is EventId => eventIds.includes(x)) : [],
   };
 }
 const storageKey = 'redline-sentinel-settings-v1';
