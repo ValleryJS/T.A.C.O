@@ -33,7 +33,7 @@ pub fn catalog()->&'static HashMap<String,Definition>{
 pub fn definition(id:&str)->Option<&'static Definition>{catalog().get(id)}
 pub fn line(id:&str,persona:&str)->Option<&'static str>{definition(id).map(|d|d.lines[usize::from(persona=="military")].as_str())}
 #[derive(Clone,Serialize)]
-pub struct Announcement{pub id:String,pub priority:Priority,pub text:String,pub at:u128}
+pub struct Announcement{pub id:String,pub priority:Priority,pub text:String,pub at:u128,pub source:&'static str}
 #[derive(Clone,Copy,Debug)]
 pub struct Pending{pub id:&'static str,pub priority:Priority,pub at:Instant,pub timestamp:u128}
 fn allowed(p:&Pending,s:&LiveSettings)->bool {
@@ -128,8 +128,9 @@ fn supersedes(new:&str,old:&str)->bool{
 }
 impl Engine{
     pub fn reset(&mut self){*self=Self::default();}
-    pub fn observe(&mut self,frame:ShipState,at:Instant,s:&LiveSettings){
-        if self.last.is_some_and(|t|at<t||at.duration_since(t)>Duration::from_millis(2500))||self.previous.as_ref().is_some_and(|p|matches!((&p.name,&frame.name),(Some(a),Some(b)) if a!=b)){self.reset();}
+    pub fn observe(&mut self,frame:ShipState,at:Instant,s:&LiveSettings)->bool{
+        let reset=self.last.is_some_and(|t|at<t||at.duration_since(t)>Duration::from_millis(2500))||self.previous.as_ref().is_some_and(|p|matches!((&p.name,&frame.name),(Some(a),Some(b)) if a!=b));
+        if reset{self.reset();}
         let mut ids=self.previous.as_ref().map(|p|edges(p,&frame)).unwrap_or_default();
         self.context.update(&frame,at,&mut ids);
         self.pending.retain(|p|relevant(p.id,&frame));
@@ -140,11 +141,11 @@ impl Engine{
             self.pending.retain(|q|!supersedes(id,q.id));self.pending.push(p);
         }
         self.pending.sort_by(|a,b|b.priority.cmp(&a.priority));self.pending.truncate(4);
-        self.last=Some(at);self.previous=Some(frame);
+        self.last=Some(at);self.previous=Some(frame);reset
     }
-    pub fn prune(&mut self,now:Instant,s:&LiveSettings){
-        if self.last.is_some_and(|t|now.saturating_duration_since(t)>Duration::from_secs(3)){self.reset();return;}
-        self.pending.retain(|p|allowed(p,s)&&now.saturating_duration_since(p.at)<=ttl(p.priority));
+    pub fn prune(&mut self,now:Instant,s:&LiveSettings)->bool{
+        if self.last.is_some_and(|t|now.saturating_duration_since(t)>Duration::from_secs(3)){self.reset();return true;}
+        self.pending.retain(|p|allowed(p,s)&&now.saturating_duration_since(p.at)<=ttl(p.priority));false
     }
     pub fn next(&self)->Option<Pending>{self.pending.first().copied()}
     pub fn pop(&mut self)->Option<Pending>{if self.pending.is_empty(){None}else{Some(self.pending.remove(0))}}
