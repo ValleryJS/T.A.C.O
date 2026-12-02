@@ -13,7 +13,7 @@ export function sanitizeState(value: unknown): ShipState {
   const s: ShipState = {timestamp: v.timestamp};
   for (const k of numeric) { const n = v[k]; if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && (k === 'speed' || n <= 100)) s[k] = n; }
   for (const k of ['radarAltitude','verticalSpeed','atmosphericDensity'] as const) { const n=v[k]; if(typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e9) s[k]=n; }
-  for (const k of ['name','manufacturer'] as const) if (typeof v[k] === 'string') s[k] = v[k].slice(0,200);
+  for (const k of ['name','className','manufacturer'] as const) if (typeof v[k] === 'string') s[k] = v[k].slice(0,200);
   for (const k of ['isLanded','powerOn','boostCritical','coolingWarning','proximityWarning'] as const) if (typeof v[k] === 'boolean') s[k] = v[k];
   if (v.landingGear === 'deployed' || v.landingGear === 'retracted' || v.landingGear === 'moving') s.landingGear = v.landingGear;
   if (v.vtol === 'deployed' || v.vtol === 'retracted' || v.vtol === 'moving') s.vtol = v.vtol;
