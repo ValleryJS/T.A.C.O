@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.7 (unreleased)
+- Developer-only ElevenLabs generation with dry-run default, selective generation and separate staging.
+- Explicit approval after listening and confirming redistribution rights; no credentials included in the application.
+- Audio header/size and script/audio SHA-256 checks, generated build manifest and optional completeness gate.
+- Voice Library shows per-personality recording counts and per-event bundled/fallback status.
+- Added asset tooling and manifest regression tests. No paid recordings generated yet.
+- Verified v0.1.6 npm audit artifact: zero reported vulnerabilities.
+
+
 ## 0.1.6 (unreleased)
 - Adopted Vitest 5.1.2 and the registry-generated candidate lockfile; candidate installation reported zero vulnerabilities and 39 tests passed.
 - Fixed unused EventId import that prevented v0.1.5 production compilation.

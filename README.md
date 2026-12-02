@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.6 alpha  
+**Version:** 0.1.7 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -113,3 +113,15 @@ Vitest 5.1.2 and the CI-generated lockfile were adopted in 0.1.6; the candidate 
 ## Voice library (v0.1.6)
 
 Open Voice library to search or filter all event scripts and preview either personality without changing the configured live pack. Explicit previews can play individually muted events, but respect the master voice switch. Live announcements take priority; previews do not affect cooldowns or history. Offline previews survive game disconnects. Audio requires bundled recordings or a local English system voice. The library does not generate or download ElevenLabs assets.
+
+## Developer voice pack workflow (v0.1.7)
+
+Requires Node.js 22.12+ and installed npm dependencies. Only developers need ElevenLabs credentials; the installed application never calls ElevenLabs. Choose voices you have permission to use and confirm that your plan/license allows redistribution before approving recordings. The default model is `eleven_multilingual_v2`; optionally set `ELEVENLABS_MODEL_ID`.
+
+1. Run `npm run voices:generate` for a dry run listing all scripts and character count. No API requests are made.
+2. In your local developer shell, set `ELEVENLABS_API_KEY`, `ELEVENLABS_REDLINE_VOICE_ID`, and `ELEVENLABS_MILITARY_VOICE_ID` securely. Do not commit credentials or paste them into issues or chat.
+3. Generate one sample with `npm run voices:generate -- --pack=redline --event=flight --execute`. To generate all missing staged clips, use `npm run voices:generate -- --execute`. API use can incur charges. Existing matching staged clips are skipped. The script does not automatically retry failed requests; review errors before restarting. Use `--force` only to deliberately regenerate an existing clip.
+4. Listen to the MP3 files in `.voice-staging/voices/`. Confirm pronunciation, delivery, volume, and redistribution rights. Approve a selected clip with `npm run voices:approve -- --pack=redline --event=flight --confirm`, or approve all staged clips with `npm run voices:approve -- --confirm`. Replacing an existing approved clip also requires `--force`.
+5. Commit approved MP3 and `.mp3.json` files under `public/voices/`. Never commit the staging folder or credentials. `npm run voices:check` validates approved assets; `npm run voices:check -- --require-complete` additionally requires every script in both packs. `npm run build` automatically generates the local runtime manifest. Missing assets are allowed during alpha development; malformed, stale, or unapproved expected assets fail validation.
+
+The tool checks MP3 structure and SHA-256 hashes, not subjective delivery or complete audio decoding. The Voice Library shows bundled recording availability; a local English system voice remains the fallback. See the [ElevenLabs text-to-speech API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert/) for request details.
