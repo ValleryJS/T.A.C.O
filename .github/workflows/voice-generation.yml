@@ -1,0 +1,76 @@
+name: Generate REDLINE voice recordings
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Generate three audition clips or the complete REDLINE pack'
+        type: choice
+        options:
+          - audition
+          - complete
+        default: audition
+      model:
+        description: 'Speech synthesis model'
+        type: choice
+        options:
+          - eleven_v4
+          - eleven_v3
+          - eleven_multilingual_v2
+        default: eleven_v4
+      confirm_credits:
+        description: 'I authorize ElevenLabs credit usage for the selected scope'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: sentinel-voice-generation
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_credits
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Show script plan
+        run: npm run voices:generate -- --pack=redline
+      - name: Generate staged recordings
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_REDLINE_VOICE_ID: ${{ vars.ELEVENLABS_REDLINE_VOICE_ID }}
+          ELEVENLABS_MODEL_ID: ${{ inputs.model }}
+          GENERATION_SCOPE: ${{ inputs.scope }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ELEVENLABS_API_KEY" || -z "$ELEVENLABS_REDLINE_VOICE_ID" ]]; then
+            echo "Configure the ElevenLabs API secret and REDLINE voice ID variable before generation."
+            exit 1
+          fi
+          case "$GENERATION_SCOPE" in
+            audition)
+              for event in flight fuel_low hull_critical; do
+                npm run voices:generate -- --pack=redline --event="$event" --execute
+              done
+              ;;
+            complete)
+              npm run voices:generate -- --pack=redline --execute
+              ;;
+            *) exit 1 ;;
+          esac
+      - name: Upload staged clips for listening review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redline-voice-${{ inputs.scope }}
+          path: .voice-staging/voices/redline/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
