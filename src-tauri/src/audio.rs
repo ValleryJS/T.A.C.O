@@ -1,7 +1,7 @@
 use rodio::{buffer::SamplesBuffer, Decoder, OutputStream, OutputStreamBuilder, Sink};
 use cpal::traits::{DeviceTrait, HostTrait};
 use serde::Serialize;
-use std::{io::Cursor, sync::mpsc::{self, Receiver, SyncSender, RecvTimeoutError}, time::{Duration, Instant}};
+use std::{io::Cursor, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{self, Receiver, SyncSender, RecvTimeoutError}}, time::{Duration, Instant}};
 use tauri::{ipc::Channel, AppHandle, State};
 
 const RATE: u32 = 44100;
@@ -37,20 +37,22 @@ pub enum AudioEvent { Started, Finished, Failed { message: String } }
 enum Sound { Tone(Tone), Recording(Vec<u8>) }
 struct Request { token: u64, sound: Sound, device: Option<String>, volume: f32, channel: Channel<AudioEvent> }
 enum Message { Play(Request), Stop(u64), Volume(u64,f32), Mute(bool) }
-pub struct AudioState { tx: SyncSender<Message> }
+pub struct AudioState { tx: SyncSender<Message>, muted: Arc<AtomicBool> }
 struct Playing {
     token: u64, sink: Sink, _stream: OutputStream, started: Instant, channel: Channel<AudioEvent>
 }
 impl Default for AudioState {
     fn default() -> Self {
         let (tx,rx)=mpsc::sync_channel(64);
-        std::thread::spawn(move || worker(rx));
-        Self { tx }
+        let muted=Arc::new(AtomicBool::new(false));
+        let worker_mute=muted.clone();
+        std::thread::spawn(move || worker(rx,worker_mute));
+        Self { tx, muted }
     }
 }
 impl AudioState {
     fn send(&self,m:Message)->Result<(),String>{self.tx.try_send(m).map_err(|_|"Native audio worker unavailable or busy".into())}
-    pub fn mute(&self,muted:bool) { let _=self.send(Message::Mute(muted)); }
+    pub fn mute(&self,muted:bool) { self.muted.store(muted,Ordering::SeqCst); let _=self.send(Message::Mute(muted)); }
 }
 fn stop(active:&mut Option<Playing>) {
     if let Some(p)=active.take(){p.sink.stop();let _=p.channel.send(AudioEvent::Finished);}
@@ -78,14 +80,14 @@ fn begin(r:Request)->Result<Playing,String>{
     let _=r.channel.send(AudioEvent::Started);
     Ok(Playing{token:r.token,sink,_stream:stream,started:Instant::now(),channel:r.channel})
 }
-fn worker(rx:Receiver<Message>){
+fn worker(rx:Receiver<Message>,mute_flag:Arc<AtomicBool>){
     let mut active:Option<Playing>=None;
     let mut latest=0_u64;
-    let mut muted=false;
     loop {
+        if mute_flag.load(Ordering::SeqCst){stop(&mut active);}
         match rx.recv_timeout(Duration::from_millis(25)){
             Ok(Message::Play(r))=>{
-                if muted||r.token<=latest {let _=r.channel.send(AudioEvent::Failed{message:"Playback cancelled or muted".into()});continue;}
+                if mute_flag.load(Ordering::SeqCst)||r.token<=latest {let _=r.channel.send(AudioEvent::Failed{message:"Playback cancelled or muted".into()});continue;}
                 latest=r.token;stop(&mut active);
                 let channel=r.channel.clone();
                 match begin(r){Ok(p)=>active=Some(p),Err(message)=>{let _=channel.send(AudioEvent::Failed{message});}}
@@ -95,7 +97,7 @@ fn worker(rx:Receiver<Message>){
                 if active.as_ref().is_some_and(|p|p.token==token){stop(&mut active);}
             }
             Ok(Message::Volume(token,volume))=>{if let Some(p)=&active {if p.token==token {p.sink.set_volume(volume.clamp(0.0,1.0));}}}
-            Ok(Message::Mute(value))=>{muted=value;if muted {stop(&mut active);}}
+            Ok(Message::Mute(value))=>{if value {stop(&mut active);}}
             Err(RecvTimeoutError::Disconnected)=>break,
             Err(RecvTimeoutError::Timeout)=>{}
         }
@@ -119,6 +121,7 @@ pub fn native_audio_play(app:AppHandle,state:State<'_,AudioState>,token:u64,kind
         }
         _=>return Err("Unknown audio kind".into())
     };
+    if state.muted.load(Ordering::SeqCst){return Err("Native audio is muted".into());}
     state.send(Message::Play(Request{token,sound,device,volume,channel:on_event}))
 }
 #[tauri::command]
