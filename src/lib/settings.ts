@@ -5,6 +5,19 @@ export const defaults: Settings = { persona: 'redline', chatter: 'balanced', vol
 const personas: Persona[] = ['redline', 'military'];
 const chatter: Chatter[] = ['quiet', 'balanced', 'talkative'];
 
+export function vesselKey(ship: {name?:string;className?:string}|null):string|undefined {
+  const name=ship?.className||ship?.name;
+  return typeof name==='string'&&name.length>0&&name.length<=200?name:undefined;
+}
+export function normalizeProfiles(raw:unknown):Record<string,EventId[]> {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
+  return Object.fromEntries(Object.entries(raw).slice(0,100).filter(([key,ids])=>key.length>0&&key.length<=200&&Array.isArray(ids)).map(([key,ids])=>[key,[...new Set((ids as unknown[]).filter((x):x is EventId=>typeof x==='string'&&eventIds.includes(x as EventId)))]]));
+}
+export function shipSettings(settings:Settings,ship:{name?:string;className?:string}|null):Settings {
+  const key=vesselKey(ship);
+  const local=key&&settings.shipProfiles&&Object.hasOwn(settings.shipProfiles,key)?settings.shipProfiles[key]:[];
+  return {...settings,mutedEvents:[...new Set([...settings.mutedEvents,...local])]};
+}
 export function normalizeSettings(value: unknown): Settings {
   if (!value || typeof value !== 'object') return { ...defaults };
   const raw = value as Partial<Settings>;
@@ -18,6 +31,7 @@ export function normalizeSettings(value: unknown): Settings {
     ...(typeof raw.audioDevice === 'string' && raw.audioDevice.length > 0 && raw.audioDevice.length <= 512 ? {audioDevice:raw.audioDevice} : {}),
     ...(typeof raw.warningVolume === 'number' && Number.isFinite(raw.warningVolume) && raw.warningVolume >= 0 && raw.warningVolume <= 1 ? {warningVolume:raw.warningVolume} : {}),
     ...(raw.warningRepeat === 'once' || raw.warningRepeat === 'repeat' ? {warningRepeat:raw.warningRepeat} : {}),
+    ...(raw.shipProfiles&&typeof raw.shipProfiles==='object'?{shipProfiles:normalizeProfiles(raw.shipProfiles)}:{}),
     mutedEvents: Array.isArray(raw.mutedEvents) ? raw.mutedEvents.filter((x): x is EventId => eventIds.includes(x)) : [],
   };
 }
