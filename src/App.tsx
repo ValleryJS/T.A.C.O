@@ -4,6 +4,8 @@ import { isTauri } from '@tauri-apps/api/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { check } from '@tauri-apps/plugin-updater';
+import Diagnostics, {type DiagnosticsState} from './Diagnostics';
+import {Capture, type Sample} from './lib/capture';
 import { evaluate } from './lib/rules';
 import { loadSettings, saveSettings } from './lib/settings';
 import { VoicePlayer } from './lib/speech';
@@ -12,7 +14,7 @@ import { UpdateManager, type UpdateState } from './lib/update-manager';
 import type { Announcement, Chatter, EventId, Persona, Settings, ShipState } from './lib/types';
 
 type Connection = 'disconnected' | 'connecting' | 'connected' | 'simulation';
-type Tab = 'overview' | 'announcements' | 'settings';
+type Tab = 'overview' | 'announcements' | 'settings' | 'diagnostics';
 const eventLabels: Record<EventId, string> = {
   power_on: 'Ship power online', power_off: 'Ship power offline', gear_down: 'Gear deployed', gear_up: 'Gear retracted',
   flight: 'Takeoff', landed: 'Landing', nav: 'Navigation mode', scm: 'Combat mode', fuel_low: 'Low hydrogen',
@@ -39,6 +41,12 @@ export default function App() {
   const settingsRef = useRef(settings); settingsRef.current = settings;
   const [connection, setConnection] = useState<Connection>('disconnected');
   const simulation = useRef(false);
+  const capture = useRef(new Capture()).current;
+  const [stats,setStats] = useState<DiagnosticsState>({frames:0,empty:0,attempts:0,lastFrame:null,reason:'Waiting for connection'});
+  const [,refreshCapture] = useState(0);
+  const [replaying,setReplaying] = useState(false);
+  const replayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const replayGeneration = useRef(0);
   const liveConnection = useRef<Connection>('disconnected');
   const [ship, setShip] = useState<ShipState | null>(null);
   const previous = useRef<ShipState | null>(null);
@@ -71,11 +79,24 @@ export default function App() {
     let active = true;
     const off: Array<() => void> = [];
     void Promise.all([
-      listen<ShipState>('sentinel://telemetry', e => { if (active && !simulation.current) { setConnection('connected'); applyFrame(e.payload); } }),
-      listen('sentinel://no-vessel', () => { if (active && !simulation.current && previous.current) clearState(); }),
+      listen<ShipState>('sentinel://telemetry', e => {
+        if (!active) return;
+        setStats(s=>({...s,frames:s.frames+1,lastFrame:Date.now(),reason:'Vessel data received'}));
+        if (capture.active) { capture.add(e.payload,Date.now()); refreshCapture(n=>n+1); }
+        if (!simulation.current) { setConnection('connected'); applyFrame(e.payload); }
+      }),
+      listen('sentinel://no-vessel', () => {
+        if (!active) return;
+        setStats(s=>({...s,empty:s.empty+1,lastFrame:Date.now(),reason:'Stream active; no vessel'}));
+        if (capture.active) { capture.add(null,Date.now()); refreshCapture(n=>n+1); }
+        if (!simulation.current && previous.current) clearState();
+      }),
+      listen<string>('sentinel://diagnostic', e=>{if(active)setStats(s=>({...s,reason:e.payload}));}),
       listen<Connection>('sentinel://connection', e => {
         if (!active) return;
         liveConnection.current = e.payload;
+        setStats(s=>({...s,attempts:s.attempts+(e.payload==='connecting'?1:0)}));
+        if(e.payload==='disconnected' && capture.active){capture.add(null,Date.now());refreshCapture(n=>n+1);}
         if (simulation.current) return;
         setConnection(e.payload);
         if (e.payload === 'disconnected') clearState();
@@ -88,7 +109,32 @@ export default function App() {
     return () => { active = false; off.forEach(fn => fn()); };
   }, []);
 
+  useEffect(()=>()=>{replayGeneration.current++; if(replayTimer.current!==null)clearTimeout(replayTimer.current);},[]);
+  function stopReplay() {
+    replayGeneration.current++;
+    if(replayTimer.current!==null)clearTimeout(replayTimer.current);
+    replayTimer.current=null; setReplaying(false); stopDemo();
+  }
+  function startReplay(samples:Sample[]) {
+    if(capture.active)return;
+    stopReplay(); simulation.current=true; setConnection('simulation'); setReplaying(true);
+    const generation=++replayGeneration.current;
+    const origin=performance.now();
+    let index=0;
+    function next(){
+      if(generation!==replayGeneration.current)return;
+      const elapsed=performance.now()-origin;
+      while(index<samples.length && samples[index].at<=elapsed){
+        const sample=samples[index++];
+        if(sample.state)applyFrame({...sample.state,timestamp:Date.now()}); else clearState();
+      }
+      if(index===samples.length){stopReplay();return;}
+      replayTimer.current=setTimeout(next,Math.max(1,samples[index].at-(performance.now()-origin)));
+    }
+    next();
+  }
   function simulate() {
+    if(replaying)return;
     if (!simulation.current) { simulation.current = true; clearState(); setConnection('simulation'); setDemoIndex(0); }
     const step = connection === 'simulation' ? demoIndex : 0;
     const base = connection === 'simulation' ? ship : null;
@@ -106,11 +152,12 @@ export default function App() {
         <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><Activity size={17}/> Overview</button>
         <button className={tab === 'announcements' ? 'active' : ''} onClick={() => setTab('announcements')}><Bell size={17}/> Announcements</button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={17}/> Configuration</button>
+        <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.2 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.3 / ALPHA</small></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
       {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
       {tab === 'overview' && <>
         <div className="section-title">LIVE STATUS <span>01 / TELEMETRY</span></div>
@@ -120,14 +167,15 @@ export default function App() {
           <div className="panel"><div className="panel-title"><Gauge size={16}/> FLIGHT SYSTEMS</div><Metric label="Velocity" value={metric(ship?.speed, '')}/><Metric label="Landing gear" value={ship?.landingGear?.toUpperCase() || '—'}/><Metric label="Flight mode" value={ship?.masterMode || '—'}/></div>
           <div className="panel"><div className="panel-title"><Cpu size={16}/> POWER & FUEL</div><Metric label="Main power" value={typeof ship?.powerOn !== 'boolean' ? '—' : ship.powerOn ? 'ONLINE' : 'OFFLINE'}/><Metric label="Hydrogen" value={metric(ship?.hydrogen)}/><Metric label="Quantum fuel" value={metric(ship?.quantumFuel)}/></div>
         </div>
-        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>OFFLINE VOICE MODE / {settings.chatter.toUpperCase()}</span></div><p className="hint">Approved ElevenLabs recordings are not bundled yet. Local system speech is used as a temporary fallback.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" onClick={simulate}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button onClick={stopDemo}>STOP</button>}</div></section></div>
+        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>OFFLINE VOICE MODE / {settings.chatter.toUpperCase()}</span></div><p className="hint">Approved ElevenLabs recordings are not bundled yet. Local system speech is used as a temporary fallback.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" disabled={replaying} onClick={simulate}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button onClick={replaying?stopReplay:stopDemo}>STOP</button>}</div></section></div>
       </>}
       {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventLabels[a.id]}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventLabels[id]}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.2</span></footer>
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay}/>}
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.3</span></footer>
     </main>
   </div>;
 }

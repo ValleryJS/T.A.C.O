@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.2 alpha  
+**Version:** 0.1.3 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -95,3 +95,7 @@ Community research reference: [sc_make_proto](https://github.com/Purzifal/sc_mak
 ## Telemetry reliability (v0.1.2)
 
 Absent scalar fields remain unknown rather than being treated as zero. A silent stream is reconnected after 10 seconds. Simulation is isolated from live telemetry. Vessel changes reset announcement state when the vessel name changes. This is defensive decoding, not verification of the live game schema. Proto3 senders may omit default-valued scalars; such values remain unknown until the schema is verified.
+
+## Diagnostics and recording
+
+Open Diagnostics to see connection attempts, frame counts and connection reasons. Start recording explicitly, then stop and export JSON. Import a recording to replay normalized vessel states at recorded intervals with simulated announcements. No automatic upload or persistent recording. Limits: 30 minutes or 18,000 samples; import maximum 8 MiB. This captures decoded states, not raw protobuf data; it cannot verify unknown schema fields. Export and playback in Windows still need manual verification.
