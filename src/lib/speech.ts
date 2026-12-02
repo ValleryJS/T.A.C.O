@@ -109,6 +109,8 @@ export class VoicePlayer {
     this.active?.playback?.setVolume?.(this.settings().volume);
     this.drain();
   }
+  // A disconnected game must not stop an explicitly requested offline preview.
+  resetTelemetry() { this.queue=[]; if(!this.active?.preview)this.cancelActive(); this.cooldown.clear(); }
   reset() {
     this.queue=[];
     this.cancelActive();
