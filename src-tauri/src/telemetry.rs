@@ -1,5 +1,6 @@
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
+use std::time::Instant;
 use tokio::time::{sleep, Duration};
 
 pub mod proto { tonic::include_proto!("sc.game.telemetry.v1"); }
@@ -31,6 +32,22 @@ pub struct ShipState {
     pub quantum_fuel: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub master_mode: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vtol: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boost_critical: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boost_reserve: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooling_warning: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proximity_warning: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radar_altitude: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vertical_speed: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub atmospheric_density: Option<f32>,
     pub timestamp: u128,
 }
 
@@ -45,6 +62,13 @@ fn percent(v: f32) -> Option<f32> {
     if !v.is_finite() || !(0.0..=1.0).contains(&v) { None } else { Some(v * 100.0) }
 }
 
+fn deployment(v:i32)->Option<&'static str>{match v{1=>Some("retracted"),2|4=>Some("moving"),3=>Some("deployed"),_=>None}}
+fn warning(v:i32)->Option<bool>{match v{1=>Some(false),3..=6=>Some(true),_=>None}}
+fn finite_instrument(v:f32)->Option<f32>{(v.is_finite()&&v.abs()<1e9).then_some(v)}
+fn left_seat(frame:&TelemetryStreamResponse)->bool{
+    frame.events.as_ref().is_some_and(|e|e.events.iter().any(|e|matches!(e.r#type,2|4|5|6))) ||
+    frame.actor.as_ref().and_then(|a|a.state.as_ref()).is_some_and(|s|matches!(s.locomotion,1|2))
+}
 pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
     let vehicle = frame.vehicle?.state?;
     let flight = vehicle.flight;
@@ -62,6 +86,14 @@ pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
         hydrogen: instruments.and_then(|i| i.hydrogen_fuel).and_then(percent),
         quantum_fuel: instruments.and_then(|i| i.quantum_fuel).and_then(percent),
         master_mode: vehicle.master_mode.and_then(|m| match m.mode { 1 => Some("NAV"), 2 => Some("SCM"), 3 => Some("STEALTH"), _ => None }),
+        vtol: state.and_then(|s|s.vtol).and_then(deployment),
+        boost_critical: instruments.and_then(|i|i.boost.as_ref()).and_then(|b|b.critical),
+        boost_reserve: instruments.and_then(|i|i.boost.as_ref()).and_then(|b|b.reserves).and_then(percent),
+        cooling_warning: vehicle.annunciators.as_ref().and_then(|a|warning(a.cool)),
+        proximity_warning: vehicle.annunciators.as_ref().and_then(|a|warning(a.prox)),
+        radar_altitude: instruments.and_then(|i|i.radar_altitude).and_then(finite_instrument).filter(|v|*v>=0.0),
+        vertical_speed: instruments.and_then(|i|i.vertical_speed_indicator).and_then(finite_instrument),
+        atmospheric_density: instruments.and_then(|i|i.atmospheric_density).and_then(finite_instrument).filter(|v|*v>=0.0),
         timestamp: now_ms(),
     })
 }
@@ -81,11 +113,26 @@ pub async fn stream_forever(app: AppHandle) {
                         let _ = app.emit("sentinel://connection", "connected");
                         let _ = app.emit("sentinel://diagnostic", "Telemetry stream opened; awaiting frames");
                         let mut stream = response.into_inner();
+                        let mut last_vessel:Option<Instant>=None;
                         loop {
                             match tokio::time::timeout(Duration::from_secs(10), stream.message()).await {
-                                Ok(Ok(Some(frame))) => match normalize(frame) {
-                                    Some(state) => { let _ = app.emit("sentinel://telemetry", state); }
-                                    None => { let _ = app.emit("sentinel://no-vessel", ()); }
+                                Ok(Ok(Some(frame))) => {
+                                    let explicit_leave=left_seat(&frame);
+                                    let explicit_empty=frame.vehicle.as_ref().is_some_and(|v|v.state.is_none());
+                                    if explicit_leave||explicit_empty {
+                                        if last_vessel.take().is_some() {
+                                            app.state::<crate::audio::AudioState>().reset_live();
+                                            let _=app.emit("sentinel://no-vessel",());
+                                        }
+                                    } else if let Some(state)=normalize(frame) {
+                                        last_vessel=Some(Instant::now());
+                                        app.state::<crate::audio::AudioState>().observe(state.clone());
+                                        let _=app.emit("sentinel://telemetry",state);
+                                    } else if last_vessel.is_some_and(|t|t.elapsed()>Duration::from_secs(3)) {
+                                        last_vessel=None;
+                                        app.state::<crate::audio::AudioState>().reset_live();
+                                        let _=app.emit("sentinel://no-vessel",());
+                                    }
                                 },
                                 Ok(Ok(None)) => { let _ = app.emit("sentinel://diagnostic", "Telemetry stream ended"); break; }
                                 Ok(Err(status)) => { let _ = app.emit("sentinel://diagnostic", format!("Stream error: {:?}", status.code())); break; }
@@ -99,6 +146,7 @@ pub async fn stream_forever(app: AppHandle) {
             }
             Err(_) => { let _ = app.emit("sentinel://diagnostic", "Local telemetry endpoint unavailable"); }
         }
+        app.state::<crate::audio::AudioState>().reset_live();
         let _ = app.emit("sentinel://connection", "disconnected");
         sleep(Duration::from_secs(3)).await;
     }
@@ -109,11 +157,11 @@ mod tests {
     use super::*;
     #[test]
     fn no_vehicle_is_not_a_zero_health_ship() {
-        assert!(normalize(TelemetryStreamResponse { vehicle: None }).is_none());
+        assert!(normalize(TelemetryStreamResponse { vehicle: None, ..Default::default() }).is_none());
     }
     #[test]
     fn absent_fields_are_omitted() {
-        let frame = TelemetryStreamResponse { vehicle: Some(proto::VehicleFrame { state: Some(proto::VehicleState::default()) }) };
+        let frame = TelemetryStreamResponse { vehicle: Some(proto::VehicleFrame { state: Some(proto::VehicleState::default()) }), ..Default::default() };
         let state = normalize(frame).unwrap();
         assert!(state.hull.is_none());
         assert!(state.power_on.is_none());
