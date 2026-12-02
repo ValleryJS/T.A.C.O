@@ -1,19 +1,20 @@
 {
   "name": "redline-sentinel",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "vitest run src && node --experimental-strip-types --test scripts/voice-packs.test.mjs",
+    "test": "vitest run src && node --experimental-strip-types --test scripts/voice-packs.test.mjs scripts/release.test.mjs",
     "tauri": "tauri",
     "predev": "npm run voices:prepare",
     "prebuild": "npm run voices:prepare",
     "voices:prepare": "node --experimental-strip-types scripts/voice-packs.mjs prepare",
     "voices:check": "node --experimental-strip-types scripts/voice-packs.mjs check",
     "voices:generate": "node --experimental-strip-types scripts/voice-packs.mjs generate",
-    "voices:approve": "node --experimental-strip-types scripts/voice-packs.mjs approve"
+    "voices:approve": "node --experimental-strip-types scripts/voice-packs.mjs approve",
+    "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

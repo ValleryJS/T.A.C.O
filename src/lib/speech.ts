@@ -36,6 +36,9 @@ function stillRelevant(id:EventId,frame:ShipState):boolean {
     case 'fuel_critical':return within(frame.hydrogen,0,10);
     case 'quantum_fuel_low':return within(frame.quantumFuel,0,25);
     case 'quantum_fuel_critical':return within(frame.quantumFuel,0,10);
+    case 'boost_critical':return frame.boostCritical===true;
+    case 'cooling_warning':return frame.coolingWarning===true;
+    case 'proximity_warning':return frame.proximityWarning===true;
     default:return true;
   }
 }

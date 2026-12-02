@@ -1,15 +1,9 @@
 # Roadmap
 
-- 0.1.x: Windows releases, signed updater, defensive telemetry and diagnostics.
-- 0.2.x: Verify live schema, connection reliability, event coverage.
-- 0.3.x: Contextual announcements and priority engine.
-- 0.4.x: Ship-specific behavior and offline voice packs.
-- 0.5.x: Tray, startup, audio routing and settings.
-- 0.9.x: Regression, security and performance validation.
-- 1.0: Stable release after live gameplay and update installation tests.
+The former incremental 0.2.x–0.5.x engineering milestones are consolidated into v0.5.0, a beta candidate. The remaining work is driven by actual release acceptance rather than arbitrary version bumps.
 
-Versions are provisional. Do not invent telemetry fields or release unverified functionality.
+- v0.5.x: CI fixes and real Windows/game verification; complete and approve voice packs; establish signed installation and upgrade.
+- v0.9.x: regression and release candidate testing; any corrections demonstrated by live telemetry. Enable automatic radar/missile warnings only if actual game telemetry supports reliable inbound events.
+- v1.0.0: stable public release after RELEASE_READINESS.md gates pass.
 
-## Current priority
-
-Reach a usable in-game alpha before expanding feature count. See RELEASE_READINESS.md for acceptance gates. Verify game telemetry and audio on real Windows first; then complete approved voices and signed update installation. Incoming threat warnings remain explicitly simulated until a reliable inbound game signal is established.
+Do not invent unsupported telemetry fields, bypass update signatures, or claim runtime verification from CI alone.

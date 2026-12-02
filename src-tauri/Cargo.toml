@@ -1,6 +1,6 @@
 [package]
 name = "redline-sentinel"
-version = "0.2.2"
+version = "0.5.0"
 description = "REDLINE Sentinel desktop telemetry companion"
 authors = ["REDLINE"]
 edition = "2021"
@@ -30,3 +30,6 @@ rodio = { version = "=0.21.1", default-features = false, features = ["playback",
 cpal = "0.16"
 
 tauri-plugin-dialog = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Speech", "Win32_System_Com", "Win32_System_Threading"] }

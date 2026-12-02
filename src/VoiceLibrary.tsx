@@ -28,7 +28,7 @@ export default function VoiceLibrary({player,persona,enabled,replaying}:{player:
         setCurrent(id);setMessage(status==='loading'?'Preparing preview...':'Preview playing: '+eventCatalog[id].label);
       }else{
         setCurrent(null);
-        setMessage(status==='unavailable'?'Audio unavailable. Install a local English system voice or add the recording.':status==='cancelled'?'Preview stopped.':'Preview ended.');
+        setMessage(status==='unavailable'?'Audio unavailable. Check Windows speech and sound settings, or add the recording.':status==='cancelled'?'Preview stopped.':'Preview ended.');
       }
     };
     if(!player.preview(id,pack,report)){setMessage('Live announcements are busy. Try again when the voice engine is idle.');}
@@ -43,7 +43,7 @@ export default function VoiceLibrary({player,persona,enabled,replaying}:{player:
       <div className="panel-title"><AudioLines size={16}/> VOICE PREVIEW</div>
       <p className="hint">Preview either personality without changing your active voice pack. Live announcements take priority. Tests do not enter the announcement history or consume cooldowns.</p>
       <div className="choices">{(['redline','military'] as const).map(p=><button key={p} className={p===pack?'chosen':''} onClick={()=>{player.stopPreview();setPack(p);}}><strong>{names[p]}</strong><small>{assets?assets[p].size+'/'+eventIds.length+' recordings':'Recording status unavailable'}</small></button>)}</div>
-      <p className="hint">{assets?assets[pack].size===eventIds.length?'All recordings bundled.':'Missing recordings use a local English system voice when available.':manifestFailed?'Recording manifest unavailable. Playback can still be tested.':'Checking bundled recordings...'}</p>
+      <p className="hint">{assets?assets[pack].size===eventIds.length?'All recordings bundled.':'Missing recordings use the installed Windows speech voice when available.':manifestFailed?'Recording manifest unavailable. Playback can still be tested.':'Checking bundled recordings...'}</p>
       <div className="voice-library-filters">
         <label>Search announcements<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search..." /></label>
         <label>Priority<select value={filter} onChange={e=>setFilter(e.target.value as Priority|'all')}><option value="all">All</option><option value="routine">Routine</option><option value="caution">Caution</option><option value="critical">Critical</option></select></label>

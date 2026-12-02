@@ -2,9 +2,19 @@ name: Publish Windows release
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: 'Publish a signed beta after reviewing the Windows build and runtime tests'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
+
+concurrency:
+  group: sentinel-signed-release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -21,9 +31,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - name: Confirm publication and version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CONFIRMED: ${{ inputs.confirm_publish }}
+        run: |
+          if ($env:CONFIRMED -ne 'true') { throw 'Confirm publication after reviewing the beta acceptance checklist.' }
+          node scripts/release-check.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          gh release view "v$version" --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release or draft already exists for this version; inspect it rather than overwriting assets.' }
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          exit 0
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm test
+      - name: Require complete approved voice packs for stable versions
+        if: ${{ !startsWith(env.RELEASE_VERSION, '0.') }}
+        run: npm run voices:check -- --require-complete
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Validate release credentials and configure signed updater
@@ -49,6 +76,22 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: REDLINE Sentinel v__VERSION__
-          releaseBody: 'Windows installer and signed automatic update files for REDLINE Sentinel.'
-          releaseDraft: false
+          releaseBody: 'Signed Windows installer for REDLINE Sentinel. Versions below 1.0 are testing releases; see RELEASE_READINESS.md. Live incoming radar/missile detection is not verified.'
+          releaseDraft: true
           prerelease: false
+      - name: Validate signed release assets and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v$env:RELEASE_VERSION"
+          $dir = Join-Path $env:RUNNER_TEMP 'sentinel-release-assets'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern latest.json --pattern '*.sig' --dir $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/release-check.mjs manifest $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json assets,isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release.isDraft -or !($release.assets.name -match '\.exe$')) { throw 'Expected a draft with a Windows installer.' }
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

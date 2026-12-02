@@ -75,7 +75,7 @@ export default function AudioPanel({player,settings,onDevice,onVolume,onRepeat,e
       </select></label></div>
       <div className="actions"><button disabled={!desktop||loading} onClick={()=>void refresh()}>{loading?'REFRESHING':'REFRESH DEVICES'}</button></div>
       {error&&<p className="hint" role="alert">{error}</p>}
-      <p className="hint">Native playback routes bundled recordings and warning tones to the selected device. Missing recordings use local system speech, which follows Windows' own audio routing. A device change applies to the next playback.</p>
+      <p className="hint">Native playback routes bundled recordings and warning tones to the selected device. Missing recordings use native Windows speech, which follows the default speech output instead of the selected MP3 device. A device change applies to the next playback.</p>
     </div>
     <div className="section-title">COCKPIT WARNING TONES <span>SIMULATION ONLY</span></div>
     <div className="panel settings-panel voice-library">
