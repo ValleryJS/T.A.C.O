@@ -7,6 +7,7 @@ import { check } from '@tauri-apps/plugin-updater';
 import Diagnostics, {type DiagnosticsState} from './Diagnostics';
 import {Capture, type Sample} from './lib/capture';
 import { evaluate } from './lib/rules';
+import { ContextMonitor } from './lib/context';
 import { eventCatalog, eventIds } from './lib/events';
 import { loadSettings, saveSettings } from './lib/settings';
 import { VoicePlayer } from './lib/speech';
@@ -55,6 +56,7 @@ export default function App() {
   const liveConnection = useRef<Connection>('disconnected');
   const [ship, setShip] = useState<ShipState | null>(null);
   const previous = useRef<ShipState | null>(null);
+  const context = useRef(new ContextMonitor()).current;
   const player = useRef<VoicePlayer | null>(null);
   if (!player.current) player.current = new VoicePlayer(() => settingsRef.current,nativeVoicePlayback);
   const [history, setHistory] = useState<Announcement[]>([]);
@@ -73,13 +75,16 @@ export default function App() {
     return () => { manager.onChange = undefined; };
   }, []);
   useEffect(() => { const voice = player.current!; voice.onPlayed = a => setHistory(h => [a, ...h].slice(0, 60)); return () => { voice.onPlayed = undefined; voice.reset(); }; }, []);
-  function applyFrame(next: ShipState) {
+  function applyFrame(next: ShipState, observedAt=performance.now()) {
     if (previous.current?.name && next.name && previous.current.name !== next.name) clearState();
-    const announcements = evaluate(previous.current, next, settingsRef.current);
+    const announcements = [...evaluate(previous.current, next, settingsRef.current), ...context.update(next, settingsRef.current, observedAt)];
+    const rank = {critical:0,caution:1,routine:2};
+    announcements.sort((a,b)=>rank[a.priority]-rank[b.priority]);
+    player.current?.reconcileFrame(next);
     previous.current = next; setShip(next);
     announcements.forEach(a => player.current?.enqueue(a));
   }
-  function clearState() { previous.current = null; setShip(null); player.current?.resetTelemetry(); }
+  function clearState() { context.reset(); previous.current = null; setShip(null); player.current?.resetTelemetry(); }
   useEffect(() => {
     if (!isTauri()) return;
     let active = true;
@@ -132,7 +137,7 @@ export default function App() {
       const elapsed=performance.now()-origin;
       while(index<samples.length && samples[index].at<=elapsed){
         const sample=samples[index++];
-        if(sample.state)applyFrame({...sample.state,timestamp:Date.now()}); else clearState();
+        if(sample.state)applyFrame({...sample.state,timestamp:Date.now()},sample.at); else clearState();
       }
       if(index===samples.length){
         // Allow the last recorded warning to finish before resetting the voice engine.
@@ -165,7 +170,7 @@ export default function App() {
         <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.0 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.1 / ALPHA</small></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
@@ -189,7 +194,7 @@ export default function App() {
       </>}
       {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.0</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.1</span></footer>
     </main>
   </div>;
 }
