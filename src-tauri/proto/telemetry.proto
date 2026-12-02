@@ -8,12 +8,17 @@ service GameTelemetryService {
   rpc TelemetryStream (TelemetryStreamRequest) returns (stream TelemetryStreamResponse);
 }
 message TelemetryStreamRequest {}
-message TelemetryStreamResponse { VehicleFrame vehicle = 3; }
+message TelemetryStreamResponse { VehicleFrame vehicle = 3; EventsFrame events = 5; ActorFrame actor = 6; }
+message EventsFrame { repeated GameEvent events = 1; }
+message GameEvent { int32 type = 1; }
+message ActorFrame { ActorState state = 2; }
+message ActorState { int32 locomotion = 1; }
 message VehicleFrame { VehicleState state = 2; }
 message VehicleState {
   string name = 1;
   string class_name = 2;
   string manufacturer = 3;
+  VehicleAnnunciator annunciators = 7;
   VehicleFlight flight = 8;
   VehiclePowerState power = 9;
   VehicleShields shields = 10;
@@ -24,12 +29,18 @@ message VehicleFlight {
   VehicleFlightState state = 1;
   VehicleFlightInstruments instruments = 3;
 }
-message VehicleFlightState { optional bool is_landed = 1; optional int32 gear = 2; }
+message VehicleFlightState { optional bool is_landed = 1; optional int32 gear = 2; optional int32 vtol = 3; }
 message VehicleFlightInstruments {
   optional float speed = 1;
   optional float hydrogen_fuel = 2;
   optional float quantum_fuel = 3;
+  VehicleThrusterBoost boost = 5;
+  optional float radar_altitude = 7;
+  optional float vertical_speed_indicator = 8;
+  optional float atmospheric_density = 9;
 }
+message VehicleThrusterBoost { optional float reserves = 3; optional bool critical = 4; }
+message VehicleAnnunciator { int32 cool = 5; int32 prox = 8; }
 message VehiclePowerState { optional bool powerplants = 1; }
 message VehicleShields { optional float level = 1; repeated float faces = 2; }
 message VehicleMasterModeState { int32 mode = 1; }
