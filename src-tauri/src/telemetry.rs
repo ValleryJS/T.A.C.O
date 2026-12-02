@@ -50,6 +50,12 @@ pub struct ShipState {
     pub vertical_speed: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub atmospheric_density: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radar_annunciator: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missile_annunciator: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hit_annunciator: Option<i32>,
     pub timestamp: u128,
 }
 
@@ -97,6 +103,9 @@ pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
         radar_altitude: instruments.and_then(|i|i.radar_altitude).and_then(finite_instrument).filter(|v|*v>=0.0),
         vertical_speed: instruments.and_then(|i|i.vertical_speed_indicator).and_then(finite_instrument),
         atmospheric_density: instruments.and_then(|i|i.atmospheric_density).and_then(finite_instrument).filter(|v|*v>=0.0),
+        radar_annunciator: vehicle.annunciators.as_ref().map(|a|a.radr).filter(|v|(1..=6).contains(v)),
+        missile_annunciator: vehicle.annunciators.as_ref().map(|a|a.misl).filter(|v|(1..=6).contains(v)),
+        hit_annunciator: vehicle.annunciators.as_ref().map(|a|a.hit).filter(|v|(1..=6).contains(v)),
         timestamp: now_ms(),
     })
 }
@@ -170,6 +179,20 @@ mod tests {
         assert!(state.power_on.is_none());
         let json = serde_json::to_value(state).unwrap();
         assert!(json.get("hull").is_none());
+    }
+    #[test]
+    fn unrelated_messages_are_not_explicit_seat_exits() {
+        let f=TelemetryStreamResponse::default();assert!(!left_seat(&f));
+        let f=TelemetryStreamResponse{events:Some(proto::EventsFrame{events:vec![proto::GameEvent{r#type:4}]}),..Default::default()};
+        assert!(left_seat(&f));
+    }
+    #[test]
+    fn warning_values_are_explicit_and_never_treated_as_threat_detection() {
+        assert_eq!(warning(0),None);assert_eq!(warning(1),Some(false));assert_eq!(warning(6),Some(true));
+        let f=TelemetryStreamResponse{vehicle:Some(proto::VehicleFrame{state:Some(proto::VehicleState{
+            annunciators:Some(proto::VehicleAnnunciator{radr:5,misl:4,hit:3,..Default::default()}),..Default::default()
+        })}),..Default::default()};
+        let state=normalize(f).unwrap();assert_eq!(state.radar_annunciator,Some(5));assert_eq!(state.missile_annunciator,Some(4));assert_eq!(state.hit_annunciator,Some(3));
     }
     #[test]
     fn unexpected_fuel_units_are_not_announced() {
