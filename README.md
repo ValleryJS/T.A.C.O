@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.9 alpha  
+**Version:** 0.2.0 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -137,3 +137,9 @@ Windows WebView2 background throttling is not controlled by Tauri's backgroundTh
 Configuration > Audio output selects the Windows default output or a named output device. Device changes take effect on the next playback. Ambiguous duplicate device names or disconnected selected devices cause an explicit native playback error rather than silently switching devices. Bundled recordings and warning tones use a native playback worker; missing recordings fall back to local English system speech, whose routing is controlled by Windows. Master voice mute and tray mute also stop warning previews. The native worker owns its output stream and bounds playback to 20 seconds; Windows audio, latency and device changes still require runtime testing. Event scheduling remains frontend-driven, so hidden-window alerts remain experimental.
 
 Configuration > Cockpit warning tones contains two manual preview sounds inspired by fictional fighter cockpit warnings: radar lock and incoming missile. The tones are original synthesized cues, not recordings of real military equipment. Warning volume is independently adjustable (default 45%). Preview tests do not enter history or consume cooldowns; live announcements take precedence. There is no confirmed radar-lock or incoming-missile telemetry mapping, so no automatic combat warning is enabled. Do not treat a manual tone as a detected threat. Confirm exact telemetry semantics before integrating automatic warnings.
+
+## Simulated threat lifecycle and field coverage (v0.2.0)
+
+Configuration > Cockpit warning tones now offers Once and Repeat modes. Start a radar lock or incoming missile test and use Clear to stop it. Repeat mode is limited to 30 seconds; nominal intervals are five seconds for radar lock and three seconds for incoming missiles. Tests never queue missed sounds and stop on mute, leaving the panel, hiding the window, or interruption by real announcements. These are explicitly simulated warnings, not detected threats. The repetition preference is saved; the simulated threat itself is never persisted. Live threat detection is still disabled.
+
+Diagnostics > Live decoded field coverage counts how many native vessel frames contain each currently supported normalized field, including explicit zero and false. Reset starts a fresh count. Export coverage writes aggregate counts only, without vessel names, measurements or account identifiers. The report excludes synthetic/replayed frames and cannot reveal unknown wire fields or prove live semantics. The community references in DEVELOPMENT_STATUS.md do not establish incoming lock or missile indicators for the existing decoder.
