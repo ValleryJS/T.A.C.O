@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 (unreleased)
+- Recording limits now enforce exact UTF-8 size, monotonic elapsed time and expiry even during silence.
+- Native JSON save dialog for telemetry and aggregate coverage; explicit save/cancel feedback, saved status and confirmed discard.
+- Prevent replacing an existing unsaved recording or installing an update while recording/replaying or holding unsaved data.
+- Distinguish unsigned CI previews from signed update-capable builds, check every six hours when appropriate, and ignore stale download callbacks.
+- Additional capture, export and update-manager regression tests.
+- v0.2.1 Windows CI verified: 67 frontend + 3 Node + 7 Rust tests passed, zero npm audit findings, installer artifact generated.
+
+
 ## 0.2.1 (unreleased)
 - Fixed unused PreviewStatus import blocking the v0.2.0 production build.
 - Added contextual monitor with sustained critical shield/hull reminders, measured hull deterioration and partial shield recovery (22 events / 44 scripts).
