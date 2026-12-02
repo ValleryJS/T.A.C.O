@@ -15,6 +15,8 @@ export function normalizeSettings(value: unknown): Settings {
     chatter: chatter.includes(raw.chatter as Chatter) ? raw.chatter! : defaults.chatter,
     volume: typeof raw.volume === 'number' ? raw.volume : defaults.volume,
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
+    ...(typeof raw.audioDevice === 'string' && raw.audioDevice.length > 0 && raw.audioDevice.length <= 512 ? {audioDevice:raw.audioDevice} : {}),
+    ...(typeof raw.warningVolume === 'number' && Number.isFinite(raw.warningVolume) && raw.warningVolume >= 0 && raw.warningVolume <= 1 ? {warningVolume:raw.warningVolume} : {}),
     mutedEvents: Array.isArray(raw.mutedEvents) ? raw.mutedEvents.filter((x): x is EventId => eventIds.includes(x)) : [],
   };
 }
