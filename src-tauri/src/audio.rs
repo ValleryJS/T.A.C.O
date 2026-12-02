@@ -1,7 +1,7 @@
 use rodio::{buffer::SamplesBuffer, Decoder, OutputStream, OutputStreamBuilder, Sink};
 use cpal::traits::{DeviceTrait, HostTrait};
 use serde::Serialize;
-use std::{io::Cursor, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{self, Receiver, SyncSender, RecvTimeoutError}}, time::{Duration, Instant}};
+use std::{io::Cursor, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{self, Receiver, SyncSender, RecvTimeoutError}}, time::{Duration, Instant}};
 use tauri::{ipc::Channel, AppHandle, State};
 
 const RATE: u32 = 44100;
@@ -37,7 +37,7 @@ pub enum AudioEvent { Started, Finished, Failed { message: String } }
 enum Sound { Tone(Tone), Recording(Vec<u8>) }
 struct Request { token: u64, sound: Sound, device: Option<String>, volume: f32, channel: Channel<AudioEvent> }
 enum Message { Play(Request), Stop(u64), Volume(u64,f32), Mute(bool) }
-pub struct AudioState { tx: SyncSender<Message>, muted: Arc<AtomicBool> }
+pub struct AudioState { tx: SyncSender<Message>, muted: Arc<AtomicBool>, cancelled: Arc<AtomicU64> }
 struct Playing {
     token: u64, sink: Sink, _stream: OutputStream, started: Instant, channel: Channel<AudioEvent>
 }
@@ -46,8 +46,10 @@ impl Default for AudioState {
         let (tx,rx)=mpsc::sync_channel(64);
         let muted=Arc::new(AtomicBool::new(false));
         let worker_mute=muted.clone();
-        std::thread::spawn(move || worker(rx,worker_mute));
-        Self { tx, muted }
+        let cancelled=Arc::new(AtomicU64::new(0));
+        let worker_cancel=cancelled.clone();
+        std::thread::spawn(move || worker(rx,worker_mute,worker_cancel));
+        Self { tx, muted, cancelled }
     }
 }
 impl AudioState {
@@ -80,14 +82,14 @@ fn begin(r:Request)->Result<Playing,String>{
     let _=r.channel.send(AudioEvent::Started);
     Ok(Playing{token:r.token,sink,_stream:stream,started:Instant::now(),channel:r.channel})
 }
-fn worker(rx:Receiver<Message>,mute_flag:Arc<AtomicBool>){
+fn worker(rx:Receiver<Message>,mute_flag:Arc<AtomicBool>,cancelled:Arc<AtomicU64>){
     let mut active:Option<Playing>=None;
     let mut latest=0_u64;
     loop {
-        if mute_flag.load(Ordering::SeqCst){stop(&mut active);}
+        if mute_flag.load(Ordering::SeqCst)||active.as_ref().is_some_and(|p|p.token<=cancelled.load(Ordering::SeqCst)){stop(&mut active);}
         match rx.recv_timeout(Duration::from_millis(25)){
             Ok(Message::Play(r))=>{
-                if mute_flag.load(Ordering::SeqCst)||r.token<=latest {let _=r.channel.send(AudioEvent::Failed{message:"Playback cancelled or muted".into()});continue;}
+                if mute_flag.load(Ordering::SeqCst)||r.token<=latest||r.token<=cancelled.load(Ordering::SeqCst) {let _=r.channel.send(AudioEvent::Failed{message:"Playback cancelled or muted".into()});continue;}
                 latest=r.token;stop(&mut active);
                 let channel=r.channel.clone();
                 match begin(r){Ok(p)=>active=Some(p),Err(message)=>{let _=channel.send(AudioEvent::Failed{message});}}
@@ -116,8 +118,9 @@ pub fn native_audio_play(app:AppHandle,state:State<'_,AudioState>,token:u64,kind
             if !["redline","military"].contains(&persona)||!EVENTS.contains(&id.as_str()){return Err("Unknown recording".into());}
             let path=format!("voices/{persona}/{id}.mp3");
             let asset=app.asset_resolver().get(path).ok_or("Bundled recording unavailable")?;
+            if asset.mime_type.starts_with("text/html") { return Err("Bundled recording unavailable".into()); }
             if asset.bytes.len()>2*1024*1024{return Err("Recording exceeds size limit".into());}
-            Sound::Recording(asset.bytes.to_vec())
+            Sound::Recording(asset.bytes)
         }
         _=>return Err("Unknown audio kind".into())
     };
@@ -125,7 +128,12 @@ pub fn native_audio_play(app:AppHandle,state:State<'_,AudioState>,token:u64,kind
     state.send(Message::Play(Request{token,sound,device,volume,channel:on_event}))
 }
 #[tauri::command]
-pub fn native_audio_stop(state:State<'_,AudioState>,token:u64)->Result<(),String>{state.send(Message::Stop(token))}
+pub fn native_audio_stop(state:State<'_,AudioState>,token:u64)->Result<(),String>{
+    state.cancelled.fetch_max(token,Ordering::SeqCst);
+    // The atomic cancellation is authoritative even when the wake-up queue is full.
+    let _=state.send(Message::Stop(token));
+    Ok(())
+}
 #[tauri::command]
 pub fn native_audio_volume(state:State<'_,AudioState>,token:u64,volume:f32)->Result<(),String>{
     if !volume.is_finite()||!(0.0..=1.0).contains(&volume){return Err("Invalid volume".into());}
