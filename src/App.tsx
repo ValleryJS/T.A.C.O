@@ -15,6 +15,7 @@ import VoiceLibrary from './VoiceLibrary';
 import DesktopPanel, {useDesktop} from './DesktopPanel';
 import AudioPanel from './AudioPanel';
 import VesselProfiles from './VesselProfiles';
+import SetupPanel from './SetupPanel';
 import {updateCoverage} from './lib/telemetry-coverage';
 import { nativeVoicePlayback } from './lib/native-audio';
 import './voice-library.css';
@@ -23,7 +24,7 @@ import { UpdateManager, type UpdateState } from './lib/update-manager';
 import type { Announcement, Chatter, Persona, Settings, ShipState } from './lib/types';
 
 type Connection = 'disconnected' | 'connecting' | 'connected' | 'simulation';
-type Tab = 'overview' | 'announcements' | 'settings' | 'diagnostics' | 'voices';
+type Tab = 'overview' | 'announcements' | 'settings' | 'diagnostics' | 'voices' | 'setup';
 const events = eventIds;
 const demoSteps: Partial<ShipState>[] = [
   { powerOn: true, isLanded: true, landingGear: 'deployed', speed: 0, shields: 100, hull: 100, hydrogen: 83, quantumFuel: 80, masterMode: 'NAV' },
@@ -218,11 +219,12 @@ export default function App() {
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={17}/> Configuration</button>
         <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
+        <button className={tab==='setup'?'active':''} onClick={()=>setTab('setup')}><Wifi size={17}/> First flight</button>
       </nav>
       <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.5.0 / BETA CANDIDATE</small></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : tab==='setup'?'First flight':'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
       {connection==='simulation'&&<div className="update-banner"><span>SIMULATION ACTIVE / LIVE WARNINGS SUSPENDED</span><button disabled={switching} onClick={replaying?()=>void stopReplay():stopDemo}>RETURN TO LIVE</button></div>}
       {nativeError&&<div className="update-banner" role="alert"><span>Audio / native engine: {nativeError}</span><button onClick={()=>setNativeError('')}>DISMISS</button></div>}
       {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
@@ -247,6 +249,7 @@ export default function App() {
       </>}
       {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying||switching} onStart={()=>{if(capture.active||capture.samples.length||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={samples=>void startReplay(samples)} onStopReplay={()=>void stopReplay()} updatePending={updateState.kind==='installing'||updateState.kind==='installed'} onSaved={snapshot=>{capture.markSaved(snapshot);refreshCapture(n=>n+1);}} onDiscard={()=>{capture.discard();refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
+      {tab==='setup'&&<SetupPanel connected={connection==='connected'} hasVessel={connection==='connected'&&!!ship} nativeReady={nativeReady} onDiagnostics={()=>setTab('diagnostics')} onVoices={()=>setTab('voices')} onOverview={()=>setTab('overview')}/>}
       <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.5.0</span></footer>
     </main>
   </div>;
