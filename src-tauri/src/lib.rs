@@ -1,6 +1,8 @@
 mod telemetry;
 mod desktop;
 mod audio;
+mod live;
+mod local_speech;
 mod export;
 
 #[tauri::command]
@@ -46,7 +48,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![start_telemetry, updater_enabled, export::export_diagnostics, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled, audio::native_audio_devices, audio::native_audio_play, audio::native_audio_stop, audio::native_audio_volume])
+        .invoke_handler(tauri::generate_handler![start_telemetry, updater_enabled, export::export_diagnostics, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled, audio::configure_live_audio, audio::suspend_live_audio, audio::native_audio_devices, audio::native_audio_play, audio::native_audio_stop, audio::native_audio_volume])
         .run(tauri::generate_context!())
         .expect("error running REDLINE Sentinel");
 }
