@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.5 alpha  
+**Version:** 0.1.6 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -108,4 +108,8 @@ Higher-priority warnings interrupt lower-priority playback. Pending warnings are
 
 The 18-event catalogue is defined in `src/lib/events.ts`. Hydrogen and quantum fuel warnings trigger at 25% and 10% crossings when both decoded values are present and valid. Stealth is announced on a known flight-mode transition. Talkative mode adds a shield recharge announcement at 99%; balanced omits that event, and quiet omits all routine events. The live game may omit quantum fuel or other fields; the decoder cannot invent values or guarantee compatibility. No new protobuf tags were introduced.
 
-The isolated CI dependency migration candidate upgrades Vitest to 5.1.2 and generates a lockfile for review, runs tests/build and records a new audit. It does not modify the source branch or publish a release.
+Vitest 5.1.2 and the CI-generated lockfile were adopted in 0.1.6; the candidate reported zero vulnerabilities. The release workflow checks for high and critical npm advisories before publishing.
+
+## Voice library (v0.1.6)
+
+Open Voice library to search or filter all event scripts and preview either personality without changing the configured live pack. Explicit previews can play individually muted events, but respect the master voice switch. Live announcements take priority; previews do not affect cooldowns or history. Offline previews survive game disconnects. Audio requires bundled recordings or a local English system voice. The library does not generate or download ElevenLabs assets.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6 (unreleased)
+- Adopted Vitest 5.1.2 and the registry-generated candidate lockfile; candidate installation reported zero vulnerabilities and 39 tests passed.
+- Fixed unused EventId import that prevented v0.1.5 production compilation.
+- Added searchable voice library, priority filters and independent personality previews.
+- Live announcements interrupt previews; previews never consume cooldowns or enter history.
+- Preserved offline previews during telemetry reconnection; six preview regression tests added.
+- Removed temporary dependency migration job and added audit, frontend and native verification to the release workflow.
+
+
 ## 0.1.5 (unreleased)
 - Centralized event labels, priorities, and voice scripts in one catalogue (18 events).
 - Critical hydrogen, low/critical quantum fuel, stealth mode, and talkative-only shield recharge announcements.

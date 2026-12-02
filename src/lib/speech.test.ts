@@ -98,3 +98,44 @@ it('supersedes pending low fuel warnings with critical warnings',()=>{
   h.calls[1].cb.finished();expect(h.calls[2].a.id).toBe('quantum_fuel_critical');
   h.calls[2].cb.finished();expect(h.player.idle).toBe(true);
 });
+
+describe('voice previews',()=>{
+  it('uses the requested personality without altering history or cooldown',()=>{
+    const h=harness();const report=vi.fn();
+    expect(h.player.preview('fuel_low','military',report)).toBe(true);
+    expect(h.calls[0].a.text).toBe('Caution. Low hydrogen fuel.');
+    h.calls[0].cb.started();h.calls[0].cb.finished();
+    expect(report.mock.calls.map(c=>c[0])).toEqual(['loading','playing','finished']);
+    expect(h.history).toEqual([]);
+    h.player.enqueue(event('fuel_low','caution'));expect(h.calls).toHaveLength(2);
+  });
+  it('allows an explicit preview of a muted event but respects master mute',()=>{
+    const h=harness();h.settings({mutedEvents:['flight'],chatter:'quiet'});
+    expect(h.player.preview('flight','redline',vi.fn())).toBe(true);
+    h.settings({enabled:false});expect(h.calls[0].cancel).toHaveBeenCalledOnce();
+    expect(h.player.preview('flight','redline',vi.fn())).toBe(false);
+  });
+  it('does not interrupt live audio',()=>{
+    const h=harness();h.player.enqueue(event('flight','routine'));
+    expect(h.player.preview('hull_critical','military',vi.fn())).toBe(false);
+    expect(h.calls[0].cancel).not.toHaveBeenCalled();
+  });
+  it('allows live events of any priority to supersede a preview',()=>{
+    const h=harness();const report=vi.fn();
+    h.player.preview('hull_critical','military',report);h.calls[0].cb.started();
+    h.player.enqueue(event('flight','routine'));h.calls[0].cb.finished();
+    expect(report.mock.calls.map(c=>c[0])).toEqual(['loading','playing','cancelled']);
+    expect(h.player.idle).toBe(false);expect(h.calls[1].a.id).toBe('flight');
+  });
+  it('preserves a preview across telemetry reset and reports unavailable audio',()=>{
+    const h=harness();const report=vi.fn();
+    h.player.preview('flight','redline',report);h.player.resetTelemetry();
+    expect(h.calls[0].cancel).not.toHaveBeenCalled();h.calls[0].cb.finished();
+    expect(report.mock.calls.map(c=>c[0])).toEqual(['loading','unavailable']);
+  });
+  it('stopping a preview never stops a subsequent live announcement',()=>{
+    const h=harness();h.player.preview('flight','redline',vi.fn());
+    h.player.enqueue(event('flight','routine'));h.player.stopPreview();
+    expect(h.calls[1].cancel).not.toHaveBeenCalled();
+  });
+});
