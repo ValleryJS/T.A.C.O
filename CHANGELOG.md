@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+- Added single-shot and repeating manual radar-lock and incoming-missile simulations, explicit clear control and 30-second repeat limit.
+- Tests stop on mute, panel exit, visibility changes, playback errors or interruption by a real announcement. Repetition never queues missed warnings.
+- Added live decoded field coverage with reset and local aggregate-only JSON export; zero/false are distinguished from absent values.
+- Preserved simulation repetition preference and added regression tests.
+- No automatic incoming-threat mapping added: published community documentation does not establish a reliable inbound signal.
+
+
 ## 0.1.9 (unreleased)
 - Native Rodio/CPAL audio worker for bundled MP3 voice recordings and synthesized cockpit sounds.
 - Persistent output-device selection and separate warning-tone volume.

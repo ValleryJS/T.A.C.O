@@ -9,3 +9,5 @@ it('persists valid native audio settings without changing legacy defaults',()=>{
   expect(normalizeSettings({audioDevice:'Headphones',warningVolume:0.35})).toMatchObject({audioDevice:'Headphones',warningVolume:0.35});
   expect(normalizeSettings({audioDevice:'',warningVolume:2})).toEqual(defaults);
 });
+
+it('persists valid warning repetition and ignores unknown modes',()=>{expect(normalizeSettings({warningRepeat:'repeat'}).warningRepeat).toBe('repeat');expect(normalizeSettings({warningRepeat:'forever'})).toEqual(defaults);});

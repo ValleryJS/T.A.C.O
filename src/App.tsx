@@ -13,6 +13,7 @@ import { VoicePlayer } from './lib/speech';
 import VoiceLibrary from './VoiceLibrary';
 import DesktopPanel, {useDesktop} from './DesktopPanel';
 import AudioPanel from './AudioPanel';
+import {updateCoverage} from './lib/telemetry-coverage';
 import { nativeVoicePlayback } from './lib/native-audio';
 import './voice-library.css';
 import UpdatePanel from './UpdatePanel';
@@ -46,7 +47,7 @@ export default function App() {
   const [connection, setConnection] = useState<Connection>('disconnected');
   const simulation = useRef(false);
   const capture = useRef(new Capture()).current;
-  const [stats,setStats] = useState<DiagnosticsState>({frames:0,empty:0,attempts:0,lastFrame:null,reason:'Waiting for connection'});
+  const [stats,setStats] = useState<DiagnosticsState>({frames:0,empty:0,attempts:0,lastFrame:null,reason:'Waiting for connection',coverage:{frames:0,counts:{}}});
   const [,refreshCapture] = useState(0);
   const [replaying,setReplaying] = useState(false);
   const replayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -86,7 +87,7 @@ export default function App() {
     void Promise.all([
       listen<ShipState>('sentinel://telemetry', e => {
         if (!active) return;
-        setStats(s=>({...s,frames:s.frames+1,lastFrame:Date.now(),reason:'Vessel data received'}));
+        setStats(s=>({...s,frames:s.frames+1,lastFrame:Date.now(),reason:'Vessel data received',coverage:updateCoverage(s.coverage,e.payload)}));
         if (capture.active) { capture.add(e.payload,Date.now()); refreshCapture(n=>n+1); }
         if (!simulation.current) { setConnection('connected'); applyFrame(e.payload); }
       }),
@@ -164,7 +165,7 @@ export default function App() {
         <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.9 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.0 / ALPHA</small></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
@@ -182,13 +183,13 @@ export default function App() {
       {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventCatalog[a.id].label}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventCatalog[id].label}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
-        <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)}/>
+        <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)} onRepeat={v=>change('warningRepeat',v)}/>
         <DesktopPanel controls={desktopControls}/>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
-      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay}/>}
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.9</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.0</span></footer>
     </main>
   </div>;
 }
