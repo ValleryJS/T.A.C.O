@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Play, Square } from 'lucide-react';
 import { eventCatalog, eventIds } from './lib/events';
+import { loadVoiceManifest, type VoiceAssetStatus } from './lib/voice-assets';
 import type { EventId, Persona, Priority } from './lib/types';
 import type { VoicePlayer, PreviewStatus } from './lib/speech';
 
 const names:Record<Persona,string>={redline:'REDLINE Personality',military:'Advanced Military AI'};
 export default function VoiceLibrary({player,persona,enabled,replaying}:{player:VoicePlayer;persona:Persona;enabled:boolean;replaying:boolean}) {
+  const [assets,setAssets]=useState<VoiceAssetStatus|null>(null);
+  const [manifestFailed,setManifestFailed]=useState(false);
+  useEffect(()=>{const abort=new AbortController();loadVoiceManifest(abort.signal).then(value=>{if(!abort.signal.aborted)setAssets(value);}).catch(()=>{if(!abort.signal.aborted)setManifestFailed(true);});return ()=>abort.abort();},[]);
   const [pack,setPack]=useState<Persona>(persona);
   const [filter,setFilter]=useState<Priority|'all'>('all');
   const [query,setQuery]=useState('');
@@ -38,8 +42,8 @@ export default function VoiceLibrary({player,persona,enabled,replaying}:{player:
     <section className="panel settings-panel voice-library">
       <div className="panel-title"><AudioLines size={16}/> VOICE PREVIEW</div>
       <p className="hint">Preview either personality without changing your active voice pack. Live announcements take priority. Tests do not enter the announcement history or consume cooldowns.</p>
-      <div className="choices">{(['redline','military'] as const).map(p=><button key={p} className={p===pack?'chosen':''} onClick={()=>{player.stopPreview();setPack(p);}}><strong>{names[p]}</strong></button>)}</div>
-      <p className="hint">Playback uses a bundled recording when available, otherwise a local English system voice. ElevenLabs recordings are not included yet.</p>
+      <div className="choices">{(['redline','military'] as const).map(p=><button key={p} className={p===pack?'chosen':''} onClick={()=>{player.stopPreview();setPack(p);}}><strong>{names[p]}</strong><small>{assets?assets[p].size+'/'+eventIds.length+' recordings':'Recording status unavailable'}</small></button>)}</div>
+      <p className="hint">{assets?assets[pack].size===eventIds.length?'All recordings bundled.':'Missing recordings use a local English system voice when available.':manifestFailed?'Recording manifest unavailable. Playback can still be tested.':'Checking bundled recordings...'}</p>
       <div className="voice-library-filters">
         <label>Search announcements<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search..." /></label>
         <label>Priority<select value={filter} onChange={e=>setFilter(e.target.value as Priority|'all')}><option value="all">All</option><option value="routine">Routine</option><option value="caution">Caution</option><option value="critical">Critical</option></select></label>
@@ -48,7 +52,7 @@ export default function VoiceLibrary({player,persona,enabled,replaying}:{player:
       {visible.length===0&&<p className="hint">No matching announcements.</p>}
       {visible.map(id=>{const e=eventCatalog[id];return <div key={id} className="voice-library-row">
         <span className={'severity '+e.priority}>{e.priority.toUpperCase()}</span>
-        <div><strong>{e.label}</strong><p>{e.lines[pack==='redline'?0:1]}</p>{e.talkativeOnly&&<small>Talkative mode only</small>}</div>
+        <div><strong>{e.label}</strong><p>{e.lines[pack==='redline'?0:1]}</p><small>{assets?assets[pack].has(id)?'Bundled recording':'System voice fallback':'Recording status unknown'}{e.talkativeOnly?' / Talkative mode only':''}</small></div>
         <button disabled={!enabled||replaying} aria-label={'Preview '+e.label} onClick={()=>play(id)}><Play size={14}/> {current===id?'REPLAY':'PLAY'}</button>
       </div>;})}
     </section>
