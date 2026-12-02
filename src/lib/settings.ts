@@ -9,7 +9,7 @@ export function normalizeSettings(value: unknown): Settings {
   if (!value || typeof value !== 'object') return { ...defaults };
   const raw = value as Partial<Settings>;
   if (raw.persona !== undefined && !personas.includes(raw.persona)) return { ...defaults };
-  if (raw.volume !== undefined && (typeof raw.volume !== 'number' || raw.volume < 0 || raw.volume > 1)) return { ...defaults };
+  if (raw.volume !== undefined && (typeof raw.volume !== 'number' || !Number.isFinite(raw.volume) || raw.volume < 0 || raw.volume > 1)) return { ...defaults };
   return {
     persona: personas.includes(raw.persona as Persona) ? raw.persona! : defaults.persona,
     chatter: chatter.includes(raw.chatter as Chatter) ? raw.chatter! : defaults.chatter,
