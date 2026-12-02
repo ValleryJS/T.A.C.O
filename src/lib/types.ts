@@ -15,4 +15,5 @@ export interface Settings {
   mutedEvents: EventId[];
   audioDevice?: string;
   warningVolume?: number;
+  warningRepeat?: 'once' | 'repeat';
 }
