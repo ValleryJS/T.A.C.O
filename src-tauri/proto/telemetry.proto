@@ -17,19 +17,19 @@ message VehicleState {
   VehicleFlight flight = 8;
   VehiclePowerState power = 9;
   VehicleShields shields = 10;
-  float health = 11;
+  optional float health = 11;
   VehicleMasterModeState master_mode = 12;
 }
 message VehicleFlight {
   VehicleFlightState state = 1;
   VehicleFlightInstruments instruments = 3;
 }
-message VehicleFlightState { bool is_landed = 1; optional int32 gear = 2; }
+message VehicleFlightState { optional bool is_landed = 1; optional int32 gear = 2; }
 message VehicleFlightInstruments {
-  float speed = 1;
-  float hydrogen_fuel = 2;
-  float quantum_fuel = 3;
+  optional float speed = 1;
+  optional float hydrogen_fuel = 2;
+  optional float quantum_fuel = 3;
 }
-message VehiclePowerState { bool powerplants = 1; }
-message VehicleShields { float level = 1; repeated float faces = 2; }
+message VehiclePowerState { optional bool powerplants = 1; }
+message VehicleShields { optional float level = 1; repeated float faces = 2; }
 message VehicleMasterModeState { int32 mode = 1; }
