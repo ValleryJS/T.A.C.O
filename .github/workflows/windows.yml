@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -21,6 +21,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run release:check
       - name: Record npm security audit
         shell: pwsh
         run: |
