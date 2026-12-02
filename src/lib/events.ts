@@ -31,6 +31,11 @@ export const eventCatalog: Record<EventId, EventDefinition> = {
   shields_still_critical: {label:'Sustained critical shields',priority:'critical',lines:['Shields are still critical.','Warning. Shield charge remains critical.']},
   shields_recovering: {label:'Shield recovery',priority:'routine',lines:['Shields are recovering.','Shield charge recovering.']},
   hull_critical: {label:'Critical hull',priority:'critical',lines:['Critical hull damage.','Warning. Critical hull integrity.']},
+  vtol_on: {label:'VTOL deployed',priority:'routine',lines:['VTOL engaged.','Vertical lift configuration engaged.']},
+  vtol_off: {label:'VTOL retracted',priority:'routine',lines:['VTOL retracted.','Standard flight configuration restored.']},
+  boost_critical: {label:'Critical boost reserve',priority:'caution',lines:['Boost reserve is critical.','Caution. Boost reserve critical.']},
+  cooling_warning: {label:'Cooling warning',priority:'caution',lines:['Cooling system warning.','Caution. Cooling system warning.']},
+  proximity_warning: {label:'Proximity warning',priority:'caution',lines:['Proximity warning.','Caution. Proximity warning.']},
 };
 export const eventIds = Object.keys(eventCatalog) as EventId[];
 export const warningPairs: ReadonlyArray<readonly [EventId,EventId]> = [
