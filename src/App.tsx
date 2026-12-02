@@ -59,6 +59,11 @@ export default function App() {
   const context = useRef(new ContextMonitor()).current;
   const player = useRef<VoicePlayer | null>(null);
   if (!player.current) player.current = new VoicePlayer(() => settingsRef.current,nativeVoicePlayback);
+  const [nativeReady,setNativeReady]=useState(!isTauri());
+  const [nativeError,setNativeError]=useState('');
+  const nativeRevision=useRef(0);
+  const modeChanging=useRef(false);
+  const [switching,setSwitching]=useState(false);
   const [history, setHistory] = useState<Announcement[]>([]);
   const [tab, setTab] = useState<Tab>('overview');
   const [demoIndex, setDemoIndex] = useState(0);
@@ -66,7 +71,15 @@ export default function App() {
   const updates = useRef<UpdateManager | null>(null);
   if (!updates.current) updates.current = new UpdateManager(check,()=>isTauri()?invoke<boolean>('updater_enabled'):Promise.resolve(false));
 
-  useEffect(() => { saveSettings(settings); }, [settings]);
+  useEffect(() => {
+    saveSettings(settings);
+    if(!isTauri())return;
+    const revision=Math.max(nativeRevision.current+1,Date.now()*1000);
+    nativeRevision.current=revision;
+    void invoke('configure_live_audio',{settings,revision}).then(()=>{
+      if(nativeRevision.current===revision){setNativeReady(true);setNativeError('');}
+    }).catch(error=>{if(nativeRevision.current===revision){setNativeReady(false);setNativeError(String(error));}});
+  }, [settings]);
   useEffect(() => { player.current?.syncSettings(); }, [settings,trayMuted]);
   useEffect(() => {
     const manager = updates.current!;
@@ -78,6 +91,7 @@ export default function App() {
   useEffect(() => { const voice = player.current!; voice.onPlayed = a => setHistory(h => [a, ...h].slice(0, 60)); return () => { voice.onPlayed = undefined; voice.reset(); }; }, []);
   function applyFrame(next: ShipState, observedAt=performance.now()) {
     if (previous.current?.name && next.name && previous.current.name !== next.name) clearState();
+    if(isTauri()&&!simulation.current){previous.current=next;setShip(next);return;}
     const announcements = [...evaluate(previous.current, next, settingsRef.current), ...context.update(next, settingsRef.current, observedAt)];
     const rank = {critical:0,caution:1,routine:2};
     announcements.sort((a,b)=>rank[a.priority]-rank[b.priority]);
@@ -91,6 +105,10 @@ export default function App() {
     let active = true;
     const off: Array<() => void> = [];
     void Promise.all([
+      listen<Announcement>('sentinel://announcement', e => {
+        if(active&&!simulation.current)setHistory(h=>[e.payload,...h].slice(0,60));
+      }),
+      listen<string>('sentinel://audio-error', e=>{if(active)setNativeError(e.payload);}),
       listen<ShipState>('sentinel://telemetry', e => {
         if (!active) return;
         setStats(s=>({...s,frames:s.frames+1,lastFrame:Date.now(),reason:'Vessel data received',coverage:updateCoverage(s.coverage,e.payload)}));
@@ -123,42 +141,61 @@ export default function App() {
 
   useEffect(()=>{const timer=setInterval(()=>{if(capture.active){capture.expire(performance.now());if(!capture.active)refreshCapture(n=>n+1);}},1000);return()=>clearInterval(timer);},[capture]);
   useEffect(()=>()=>{replayGeneration.current++; if(replayTimer.current!==null)clearTimeout(replayTimer.current);},[]);
-  function stopReplay() {
+  async function switchSimulation(enabled:boolean):Promise<boolean>{
+    if(modeChanging.current||(!nativeReady&&enabled))return false;
+    modeChanging.current=true;setSwitching(true);
+    try{
+      // Disable native live alerts before any simulated frame can reach the player.
+      if(enabled){player.current?.stopPreview();if(isTauri())await invoke('suspend_live_audio',{suspended:true});}
+      simulation.current=enabled;
+      clearState();
+      setConnection(enabled?'simulation':liveConnection.current);
+      setDemoIndex(0);
+      if(!enabled&&isTauri())await invoke('suspend_live_audio',{suspended:false});
+      setNativeError('');return true;
+    }catch(error){setNativeError('Could not switch live/simulation mode: '+String(error));return false;}
+    finally{modeChanging.current=false;setSwitching(false);}
+  }
+  async function stopReplay() {
     replayGeneration.current++;
     if(replayTimer.current!==null)clearTimeout(replayTimer.current);
-    replayTimer.current=null; setReplaying(false); stopDemo();
+    replayTimer.current=null;setReplaying(false);
+    await switchSimulation(false);
   }
-  function startReplay(samples:Sample[]) {
-    if(capture.active||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;
-    stopReplay(); simulation.current=true; setConnection('simulation'); setReplaying(true);
+  async function startReplay(samples:Sample[]) {
+    if(capture.active||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed'||modeChanging.current)return;
+    if(!await switchSimulation(true))return;
+    setReplaying(true);
     const generation=++replayGeneration.current;
     const origin=performance.now();
     let index=0;
     function next(){
       if(generation!==replayGeneration.current)return;
       const elapsed=performance.now()-origin;
-      while(index<samples.length && samples[index].at<=elapsed){
+      // Yield after a bounded batch rather than monopolizing the UI after a pause.
+      let count=0;
+      while(index<samples.length&&samples[index].at<=elapsed&&count++<128){
         const sample=samples[index++];
-        if(sample.state)applyFrame({...sample.state,timestamp:Date.now()},sample.at); else clearState();
+        if(sample.state)applyFrame({...sample.state,timestamp:Date.now()},sample.at);else clearState();
       }
       if(index===samples.length){
-        // Allow the last recorded warning to finish before resetting the voice engine.
-        if(player.current?.idle){stopReplay();return;}
+        if(player.current?.idle){void stopReplay();return;}
         replayTimer.current=setTimeout(next,250);return;
       }
       replayTimer.current=setTimeout(next,Math.max(1,samples[index].at-(performance.now()-origin)));
     }
     next();
   }
-  function simulate() {
-    if(replaying)return;
-    if (!simulation.current) { simulation.current = true; clearState(); setConnection('simulation'); setDemoIndex(0); }
-    const step = connection === 'simulation' ? demoIndex : 0;
-    const base = connection === 'simulation' ? ship : null;
-    applyFrame({ name: 'ANVIL F7C HORNET', manufacturer: 'ANVIL', ...base, ...demoSteps[step], timestamp: Date.now() });
-    setDemoIndex((step + 1) % demoSteps.length);
+  async function simulate() {
+    if(replaying||modeChanging.current)return;
+    const already=simulation.current;
+    if(!already&&!await switchSimulation(true))return;
+    const step=already?demoIndex:0;
+    const base=already?ship:null;
+    applyFrame({name:'ANVIL F7C HORNET',manufacturer:'ANVIL',...base,...demoSteps[step],timestamp:Date.now()});
+    setDemoIndex((step+1)%demoSteps.length);
   }
-  function stopDemo() { simulation.current = false; clearState(); setConnection(liveConnection.current); setDemoIndex(0); }
+  function stopDemo(){void switchSimulation(false);}
   function change<K extends keyof Settings>(key: K, value: Settings[K]) { setSettings(s => ({ ...s, [key]: value })); }
   const statusColor = connection === 'connected' ? 'green' : connection === 'simulation' ? 'amber' : 'red';
   return <div className="app-shell">
@@ -172,20 +209,22 @@ export default function App() {
         <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.2.2 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.5.0 / BETA CANDIDATE</small></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      {nativeError&&<div className="update-banner" role="alert"><span>Audio / native engine: {nativeError}</span><button onClick={()=>setNativeError('')}>DISMISS</button></div>}
       {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
       {tab === 'overview' && <>
         <div className="section-title">LIVE STATUS <span>01 / TELEMETRY</span></div>
         <div className="hero-panel"><div className="hero-copy"><span className="eyebrow">CURRENT VESSEL</span><h3>{ship?.name || 'NO VESSEL DETECTED'}</h3><p>{ship ? `${ship.manufacturer || 'UNKNOWN MANUFACTURER'} / ${connection === 'simulation' ? 'SIMULATION' : 'LIVE TELEMETRY'}` : 'Waiting for an active Star Citizen ship session.'}</p></div><div className="hero-mark"><Shield size={76} strokeWidth={0.75}/></div></div>
         <div className="metric-grid">
           <div className="panel"><div className="panel-title"><Shield size={16}/> DEFENSIVE SYSTEMS</div><Metric label="Shield integrity" value={metric(ship?.shields)} danger={(ship?.shields ?? 100) <= 25}/><Metric label="Hull integrity" value={metric(ship?.hull)} danger={(ship?.hull ?? 100) <= 25}/></div>
-          <div className="panel"><div className="panel-title"><Gauge size={16}/> FLIGHT SYSTEMS</div><Metric label="Velocity" value={metric(ship?.speed, '')}/><Metric label="Landing gear" value={ship?.landingGear?.toUpperCase() || '—'}/><Metric label="Flight mode" value={ship?.masterMode || '—'}/></div>
+          <div className="panel"><div className="panel-title"><Gauge size={16}/> FLIGHT SYSTEMS</div><Metric label="Velocity" value={metric(ship?.speed, '')}/><Metric label="Landing gear" value={ship?.landingGear?.toUpperCase() || '—'}/><Metric label="Flight mode" value={ship?.masterMode || '—'}/><Metric label="VTOL" value={ship?.vtol?.toUpperCase() || '—'}/><Metric label="Boost reserve" value={metric(ship?.boostReserve)} danger={ship?.boostCritical===true}/></div>
           <div className="panel"><div className="panel-title"><Cpu size={16}/> POWER & FUEL</div><Metric label="Main power" value={typeof ship?.powerOn !== 'boolean' ? '—' : ship.powerOn ? 'ONLINE' : 'OFFLINE'}/><Metric label="Hydrogen" value={metric(ship?.hydrogen)}/><Metric label="Quantum fuel" value={metric(ship?.quantumFuel)}/></div>
         </div>
-        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>{trayMuted?'TEMPORARILY MUTED':!settings.enabled?'VOICE DISABLED':'OFFLINE VOICE MODE / '+settings.chatter.toUpperCase()}</span></div><p className="hint">Bundled recordings play locally. Missing recordings use an installed local English system voice when available. Check Voice library for pack completeness.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" disabled={replaying} onClick={simulate}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button onClick={replaying?stopReplay:stopDemo}>STOP</button>}</div></section></div>
+        <div className="panel"><div className="panel-title">ENVIRONMENT / EXPERIMENTAL INSTRUMENTS</div><Metric label="Radar altitude (raw)" value={metric(ship?.radarAltitude,'')}/><Metric label="Vertical speed (raw)" value={metric(ship?.verticalSpeed,'')}/><Metric label="Atmospheric density (raw)" value={ship?.atmosphericDensity===undefined?'—':ship.atmosphericDensity.toPrecision(4)}/><Metric label="Cooling warning" value={ship?.coolingWarning===undefined?'—':ship.coolingWarning?'WARNING':'CLEAR'} danger={ship?.coolingWarning===true}/><Metric label="Proximity warning" value={ship?.proximityWarning===undefined?'—':ship.proximityWarning?'WARNING':'CLEAR'} danger={ship?.proximityWarning===true}/><p className="hint">Instrument units and availability are game-build dependent; no environmental warning thresholds are inferred.</p></div>
+        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>{trayMuted?'TEMPORARILY MUTED':!settings.enabled?'VOICE DISABLED':'OFFLINE VOICE MODE / '+settings.chatter.toUpperCase()}</span></div><p className="hint">Live rules and playback run natively on Windows. Missing recordings use the installed Windows speech voice. Check Voice library for pack completeness.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" disabled={replaying||switching||!nativeReady} onClick={()=>void simulate()}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button disabled={switching} onClick={replaying?()=>void stopReplay():stopDemo}>STOP</button>}</div></section></div>
       </>}
       {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventCatalog[a.id].label}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
@@ -194,9 +233,9 @@ export default function App() {
         <DesktopPanel controls={desktopControls}/>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} installBlocked={capture.active||replaying||(!capture.saved&&capture.samples.length>0)} onCheck={() => void updates.current?.check()} onInstall={() => {if(!capture.active&&!replaying&&(capture.saved||!capture.samples.length))void updates.current?.install();}}/>
       </>}
-      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{if(capture.active||capture.samples.length||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} updatePending={updateState.kind==='installing'||updateState.kind==='installed'} onSaved={snapshot=>{capture.markSaved(snapshot);refreshCapture(n=>n+1);}} onDiscard={()=>{capture.discard();refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying||switching} onStart={()=>{if(capture.active||capture.samples.length||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={samples=>void startReplay(samples)} onStopReplay={()=>void stopReplay()} updatePending={updateState.kind==='installing'||updateState.kind==='installed'} onSaved={snapshot=>{capture.markSaved(snapshot);refreshCapture(n=>n+1);}} onDiscard={()=>{capture.discard();refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.2</span></footer>
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.5.0</span></footer>
     </main>
   </div>;
 }
