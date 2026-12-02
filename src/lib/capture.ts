@@ -24,12 +24,15 @@ export class Capture {
   private startAt = 0;
   bytes = envelopeBytes;
   stopReason: CaptureStop = null;
+  saved = false;
   constructor(private readonly maxBytes=MAX_BYTES) {}
   start(now: number) {
-    this.samples=[];this.bytes=envelopeBytes;this.startAt=now;this.stopReason=null;
+    this.samples=[];this.bytes=envelopeBytes;this.startAt=now;this.stopReason=null;this.saved=false;
     this.active=Number.isFinite(now);
     if(!this.active)this.stopReason='invalid-clock';
   }
+  discard() { if(this.active)return;this.samples=[];this.bytes=envelopeBytes;this.stopReason=null;this.saved=false; }
+  markSaved(snapshot:Sample[]) { if(!this.active&&snapshot===this.samples)this.saved=true; }
   stop(reason:Exclude<CaptureStop,null>='manual') { if(this.active){this.active=false;this.stopReason=reason;} }
   expire(now:number) {
     if(!this.active)return;
