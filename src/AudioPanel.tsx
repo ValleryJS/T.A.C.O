@@ -37,6 +37,7 @@ export default function AudioPanel({player,settings,onDevice,onVolume,onRepeat,e
     const token=++generation.current;
     const startedAt=performance.now();
     let lastPlayed:number|null=null;
+    let playing=false;
     const finish=(message:string)=>{if(token===generation.current)clearTest(message);};
     function tick(){
       if(token!==generation.current)return;
@@ -44,15 +45,16 @@ export default function AudioPanel({player,settings,onDevice,onVolume,onRepeat,e
       if(now-startedAt>=SIMULATION_LIMIT_MS){finish('Simulation time limit reached.');return;}
       const step=threatStep(id,mode,startedAt,lastPlayed,now);
       if(step.tone){
-        lastPlayed=now;
+        if(playing){timer.current=setTimeout(tick,250);return;}
+        if(!player.idle){finish('Live announcements are busy. Test stopped.');return;}
+        lastPlayed=now;playing=true;
         const accepted=player.previewEffect(cb=>previewWarningTone(id,settings,cb),value=>{
           if(token!==generation.current)return;
           if(value==='loading')setStatus('Preparing simulated warning...');
           else if(value==='playing')setStatus('Simulated warning playing.');
           else if(value==='unavailable')finish('Audio unavailable. Check the selected output and Windows sound settings.');
           else if(value==='cancelled')finish('Test interrupted by another announcement.');
-          else if(mode==='once')finish('Preview ended.');
-          else setStatus('Simulated threat active; waiting for next tone.');
+          else {playing=false;if(mode==='once')finish('Preview ended.');else setStatus('Simulated threat active; waiting for next tone.');}
         });
         if(!accepted){finish('Live announcements are busy. Test stopped.');return;}
       }
