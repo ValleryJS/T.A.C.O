@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (beta candidate, unreleased)
+- Consolidated several planned milestones: native live rules, contextual monitoring and queue arbitration, native local Windows SAPI fallback, native demonstration, vessel profiles, first-flight setup, expanded telemetry and release validation.
+- 27 events and 54 voice scripts; both native and frontend catalogues are checked for parity.
+- Expose VTOL, boost and generic cooling/proximity indications and raw environmental measurements. Record RADR/MISL/HIT for verification only; automatic inbound threat detection stays disabled.
+- Correct vessel continuity across unrelated stream envelopes, seat exit and stale data. Native demo automatically returns to live after two minutes.
+- Local-only fonts and WebView production CSP; version/signature-manifest checks and signed draft validation before publication.
+- CI no longer builds every intermediate feature-branch commit. Live Windows/audio/telemetry and signed updates still need acceptance testing.
+
+
 ## 0.2.2 (unreleased)
 - Recording limits now enforce exact UTF-8 size, monotonic elapsed time and expiry even during silence.
 - Native JSON save dialog for telemetry and aggregate coverage; explicit save/cancel feedback, saved status and confirmed discard.
