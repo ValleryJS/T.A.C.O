@@ -50,7 +50,6 @@ export default function App() {
   const capture = useRef(new Capture()).current;
   const [stats,setStats] = useState<DiagnosticsState>({frames:0,empty:0,attempts:0,lastFrame:null,reason:'Waiting for connection',coverage:{frames:0,counts:{}}});
   const [,refreshCapture] = useState(0);
-  const [recordingSaved,setRecordingSaved]=useState(false);
   const [replaying,setReplaying] = useState(false);
   const replayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const replayGeneration = useRef(0);
@@ -130,7 +129,7 @@ export default function App() {
     replayTimer.current=null; setReplaying(false); stopDemo();
   }
   function startReplay(samples:Sample[]) {
-    if(capture.active)return;
+    if(capture.active||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;
     stopReplay(); simulation.current=true; setConnection('simulation'); setReplaying(true);
     const generation=++replayGeneration.current;
     const origin=performance.now();
@@ -193,9 +192,9 @@ export default function App() {
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventCatalog[id].label}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
         <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)} onRepeat={v=>change('warningRepeat',v)}/>
         <DesktopPanel controls={desktopControls}/>
-        <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} installBlocked={capture.active||replaying||(!recordingSaved&&capture.samples.length>0)} onCheck={() => void updates.current?.check()} onInstall={() => {if(!capture.active&&!replaying&&(recordingSaved||!capture.samples.length))void updates.current?.install();}}/>
+        <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} installBlocked={capture.active||replaying||(!capture.saved&&capture.samples.length>0)} onCheck={() => void updates.current?.check()} onInstall={() => {if(!capture.active&&!replaying&&(capture.saved||!capture.samples.length))void updates.current?.install();}}/>
       </>}
-      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{setRecordingSaved(false);capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onSaved={()=>setRecordingSaved(true)} onDiscard={()=>{capture.samples=[];setRecordingSaved(false);refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{if(capture.active||capture.samples.length||updates.current?.state.kind==='installing'||updates.current?.state.kind==='installed')return;capture.start(performance.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} updatePending={updateState.kind==='installing'||updateState.kind==='installed'} onSaved={snapshot=>{capture.markSaved(snapshot);refreshCapture(n=>n+1);}} onDiscard={()=>{capture.discard();refreshCapture(n=>n+1);}} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
       <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.2</span></footer>
     </main>
