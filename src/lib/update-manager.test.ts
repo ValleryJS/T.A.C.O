@@ -32,3 +32,15 @@ describe('update management', () => {
     expect(manager.state).toMatchObject({ kind: 'error', message: 'invalid signature' });
   });
 });
+
+it('does not contact the update endpoint in unsigned preview builds',async()=>{
+  let calls=0;const m=new UpdateManager(async()=>{calls++;return null;},async()=>false);
+  await m.check();await m.check();expect(m.state.kind).toBe('unsupported');expect(calls).toBe(0);
+});
+it('ignores late progress callbacks and clears the candidate after handoff',async()=>{
+  let report:((event:import('./update-manager').DownloadEvent)=>void)|undefined;
+  let installs=0;
+  const m=new UpdateManager(async()=>({version:'0.3.0',downloadAndInstall:async cb=>{report=cb;installs++;cb?.({event:'Progress',data:{chunkLength:50}});}}));
+  await m.check();await m.install();report?.({event:'Progress',data:{chunkLength:20}});await m.install();
+  expect(m.state).toEqual({kind:'installed',version:'0.3.0'});expect(installs).toBe(1);
+});
