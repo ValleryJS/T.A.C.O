@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.2.1 alpha  
+**Version:** 0.2.2 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -147,3 +147,9 @@ Diagnostics > Live decoded field coverage counts how many native vessel frames c
 ## Contextual announcements (v0.2.1)
 
 Sentinel now has 22 events with 44 voice scripts. Context monitoring uses only the existing normalized telemetry, not inferred attacker activity. Sustained critical shield/hull reminders require 20 seconds of valid observations at or below 10%, once per observed episode. Hull deterioration requires a measured loss of at least 10 percentage points, multiple downward observations, and a hull level above the low threshold, within a rolling six-second window. Partial shield recovery requires an observed low shield level (25% or below) followed by at least three seconds at or above 50% and below full recharge. Quiet mode suppresses routine recovery commentary; individual event toggles and master mute still apply. Gaps exceeding 2.5 seconds, missing relevant data and observed vessel changes reset continuity. Replay uses recording elapsed time, not replay processing speed. Pending warnings are discarded when fresh measurements no longer support their state; already-started lines and manual previews are not interrupted by reconciliation. These thresholds are initial design defaults, not Star Citizen specifications. No live incoming radar lock or missile detection is added.
+
+## Recording and updater reliability (v0.2.2)
+
+Recordings are limited to 30 minutes, 18,000 samples or 8 MiB of UTF-8 JSON, whichever limit is reached first. Duplicate empty frames are collapsed; elapsed time uses the monotonic clock. The Windows application saves exports through a native JSON save dialog. Cancellation does not mark a recording saved. Discard an in-memory recording before starting another. Recordings remain in memory until explicitly exported and are not crash-persistent. Updates cannot be installed while recording or replaying, or while an unsaved recording remains. New recordings/replay are disabled once installation begins. Manual app exit can still discard unsaved memory.
+
+Preview builds explicitly report that signed updates are unavailable and do not query the updater endpoint. Signed builds check on startup and approximately every six hours while running (subject to frontend scheduling); installation remains user-confirmed. The UI distinguishes handing an update to the installer from a verified installation. See RELEASE_READINESS.md for release gates.
