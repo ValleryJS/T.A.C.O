@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.4 alpha  
+**Version:** 0.1.5 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -103,3 +103,9 @@ Open Diagnostics to see connection attempts, frame counts and connection reasons
 ## Voice playback reliability (v0.1.4)
 
 Higher-priority warnings interrupt lower-priority playback. Pending warnings are priority ordered, limited to four, deduplicated and discarded when stale. Cooldowns start when playback actually begins; mute and personality changes cancel affected playback. A missing recording falls back once to an available local English system voice (no remote speech services). If no suitable voice exists, audio is skipped; playback is bounded by a 20-second watchdog. Volume changes apply to media immediately and to speech synthesis on a best-effort basis. Windows CI retains an npm-security-audit JSON artifact; findings are not automatically repaired.
+
+## Expanded event catalogue (v0.1.5)
+
+The 18-event catalogue is defined in `src/lib/events.ts`. Hydrogen and quantum fuel warnings trigger at 25% and 10% crossings when both decoded values are present and valid. Stealth is announced on a known flight-mode transition. Talkative mode adds a shield recharge announcement at 99%; balanced omits that event, and quiet omits all routine events. The live game may omit quantum fuel or other fields; the decoder cannot invent values or guarantee compatibility. No new protobuf tags were introduced.
+
+The isolated CI dependency migration candidate upgrades Vitest to 5.1.2 and generates a lockfile for review, runs tests/build and records a new audit. It does not modify the source branch or publish a release.
