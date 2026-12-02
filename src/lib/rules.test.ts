@@ -50,3 +50,8 @@ describe('expanded fuel and flight events', () => {
     expect(evaluate(state({hydrogen:50,quantumFuel:50}),state({hydrogen:9,quantumFuel:9}),{...defaults,chatter:'quiet',mutedEvents:['fuel_critical']}).map(x=>x.id)).toEqual(['quantum_fuel_critical']);
   });
 });
+
+it('recognizes explicit new system transitions but not ambiguous radar/missile indicators',()=>{
+  expect(evaluate(state({vtol:'retracted',boostCritical:false,coolingWarning:false,proximityWarning:false}),state({vtol:'deployed',boostCritical:true,coolingWarning:true,proximityWarning:true,radarAnnunciator:5,missileAnnunciator:6}),defaults).map(x=>x.id)).toEqual(['boost_critical','cooling_warning','proximity_warning','vtol_on']);
+  expect(evaluate(state({}),state({boostCritical:true,coolingWarning:true,radarAnnunciator:5,missileAnnunciator:6}),defaults)).toEqual([]);
+});
