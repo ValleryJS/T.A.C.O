@@ -5,7 +5,7 @@ use std::{io::Cursor, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}, mps
 use tauri::{ipc::Channel, AppHandle, State};
 
 const RATE: u32 = 44100;
-const EVENTS: &[&str] = &["power_on","power_off","gear_down","gear_up","flight","landed","nav","scm","stealth","fuel_low","fuel_critical","quantum_fuel_low","quantum_fuel_critical","shields_low","shields_critical","shields_recharged","hull_low","hull_critical"];
+const EVENTS: &[&str] = &["power_on","power_off","gear_down","gear_up","flight","landed","nav","scm","stealth","fuel_low","fuel_critical","quantum_fuel_low","quantum_fuel_critical","shields_low","shields_critical","shields_recharged","hull_low","hull_critical","hull_deteriorating","hull_still_critical","shields_still_critical","shields_recovering"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Tone { RadarLock, MissileIncoming }
