@@ -134,6 +134,7 @@ export function browserPlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):
       if(typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined'){finish();return;}
       const speakLocal=()=>{
       if(!live())return false;
+      if(utterance)return true;
       const voices=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith('en'));
       const voice=voices.find(v=>v.default)??voices[0];
       if(!voice)return false;
