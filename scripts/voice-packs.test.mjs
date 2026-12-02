@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {entries,audioPath,textHash,checkMp3,inspect} from './voice-packs.mjs';
 function sample(){const b=Buffer.alloc(1024);b.set([255,251,144,0]);return b;}
 test('catalogue has a unique clip per persona and event',()=>{
-  const all=entries();assert.equal(all.length,36);assert.equal(new Set(all.map(audioPath)).size,all.length);
+  const all=entries();assert.equal(all.length,44);assert.equal(new Set(all.map(audioPath)).size,all.length);
 });
 test('rejects invalid MP3 data and invalid ID3 header',()=>{
   assert.throws(()=>checkMp3(Buffer.from('not audio')));
