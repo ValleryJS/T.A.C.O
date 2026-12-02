@@ -69,6 +69,7 @@ pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
 pub async fn stream_forever(app: AppHandle) {
     loop {
         let _ = app.emit("sentinel://connection", "connecting");
+        let _ = app.emit("sentinel://diagnostic", "Connecting to local telemetry endpoint");
         let connection = tonic::transport::Endpoint::from_static("http://127.0.0.1:2942")
             .connect_timeout(Duration::from_secs(2))
             .connect().await;
@@ -78,6 +79,7 @@ pub async fn stream_forever(app: AppHandle) {
                 match tokio::time::timeout(Duration::from_secs(8), client.telemetry_stream(TelemetryStreamRequest {})).await {
                     Ok(Ok(response)) => {
                         let _ = app.emit("sentinel://connection", "connected");
+                        let _ = app.emit("sentinel://diagnostic", "Telemetry stream opened; awaiting frames");
                         let mut stream = response.into_inner();
                         loop {
                             match tokio::time::timeout(Duration::from_secs(10), stream.message()).await {
@@ -85,14 +87,17 @@ pub async fn stream_forever(app: AppHandle) {
                                     Some(state) => { let _ = app.emit("sentinel://telemetry", state); }
                                     None => { let _ = app.emit("sentinel://no-vessel", ()); }
                                 },
-                                _ => break,
+                                Ok(Ok(None)) => { let _ = app.emit("sentinel://diagnostic", "Telemetry stream ended"); break; }
+                                Ok(Err(status)) => { let _ = app.emit("sentinel://diagnostic", format!("Stream error: {:?}", status.code())); break; }
+                                Err(_) => { let _ = app.emit("sentinel://diagnostic", "No frames for 10 seconds; reconnecting"); break; }
                             }
                         }
                     }
-                    _ => {}
+                    Ok(Err(status)) => { let _ = app.emit("sentinel://diagnostic", format!("Stream request failed: {:?}", status.code())); }
+                    Err(_) => { let _ = app.emit("sentinel://diagnostic", "Stream request timed out"); }
                 }
             }
-            Err(_) => {}
+            Err(_) => { let _ = app.emit("sentinel://diagnostic", "Local telemetry endpoint unavailable"); }
         }
         let _ = app.emit("sentinel://connection", "disconnected");
         sleep(Duration::from_secs(3)).await;
