@@ -47,6 +47,7 @@ pub fn show_main(app: &AppHandle) {
 fn change_mute(app: &AppHandle, muted: bool) -> DesktopSnapshot {
     let state = app.state::<DesktopState>();
     state.muted.store(muted, Ordering::SeqCst);
+    app.state::<crate::audio::AudioState>().mute(muted);
     if let Some(tray) = app.tray_by_id("sentinel") {
         let _ = tray.set_tooltip(Some(if muted { "REDLINE Sentinel - temporarily muted" } else { "REDLINE Sentinel - ready" }));
     }
