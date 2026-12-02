@@ -2,30 +2,33 @@
 
 ## Build-verified baseline
 
-- [x] v0.2.1 Windows installer CI: run 46791018493 (77 automated tests passed; npm audit zero findings).
-- [x] Local gRPC client, simulation, diagnostics and decoded recording implemented.
-- [x] 22-event announcement catalogue, both personality scripts, priority/cooldown engine, native MP3 playback and warning tone previews implemented.
-- [x] Tray, opt-in login startup, audio output selection and signed updater code implemented.
+- [x] v0.2.2 Windows CI run 46792059338 succeeded, including tests and installer.
+- [x] Local gRPC client, simulation, coverage, recording/replay, native save and updater infrastructure implemented.
 
-## First usable in-game alpha gates
+## v0.5.0 candidate code
 
-- [ ] Install the latest verified preview on Windows; exercise simulation, voice preview, audio routing, mute, tray open/quit and recording export/replay.
-- [ ] Start Star Citizen and confirm the actual game build and local telemetry service; verify live frames while entering/leaving a vessel, taking off/landing and switching modes.
-- [ ] Compare decoded percentages and state transitions with the game UI; use Diagnostics field coverage and optional local recording to identify missing fields. Do not treat unknown or absent values as false/zero.
-- [ ] Verify native and fallback audio with the window visible, minimized and hidden. Native playback alone does not guarantee background event scheduling.
-- [ ] Test disconnect, reconnect, ship switching and warning queue cancellation with real data.
+- [x] Rust live scheduler and native audio arbitration.
+- [x] Native Windows SAPI fallback; bundled MP3 support.
+- [x] 27 events / 54 scripts, contextual rules and vessel-specific preferences.
+- [x] Native demo, first-flight setup, tray, startup and output controls.
+- [x] Additional experimental instrument fields and observational RADR/MISL/HIT diagnostics.
+- [x] Original radar/missile tones, manual repeat and clear.
+- [x] Signed release draft validation and version consistency checks.
+- [ ] v0.5.0 CI tests and Windows installer pass.
 
-## Distribution gates
+## Physical acceptance gates
 
-- [ ] Confirm signing configuration in GitHub Actions (never share private signing keys). Produce signed Windows release with matching installer, signature and latest.json.
-- [ ] Install one signed version, publish a newer signed version, verify in-app discovery, signature verification, upgrade and preserved settings. Unsigned preview installers are not auto-updating.
-- [ ] Select authorized ElevenLabs voices; generate and listen to all 44 scripts; approve assets and pass `npm run voices:check -- --require-complete`.
-- [ ] Verify native sound output, device changes, startup and uninstall behavior on Windows.
-- [ ] Confirm dependency/security checks and all current CI tests pass before public stable release.
+- [ ] Install the candidate on Windows; exercise both script personalities, native demo, tones, selected output, mute and tray.
+- [ ] Verify native and fallback playback minimized and hidden. Check that simulation exit and reconnection work.
+- [ ] Start the actual Star Citizen build and confirm telemetry availability; compare field values and transitions to the cockpit. Record field coverage and optionally a local recording.
+- [ ] Verify vessel transitions, missing values, fuel units, boost, VTOL and generic annunciator semantics. No claim of live compatibility until confirmed.
+- [ ] Verify signed release keys and publish a reviewed signed test version. Install it once, publish a newer version and test in-app signed upgrade and settings preservation.
+- [ ] Generate, listen to and approve all 54 final ElevenLabs clips with authorized voices; validate complete packs.
+- [ ] Verify install/uninstall, startup, device changes, and security checks before stable publication.
 
-## Optional threat integration
+## Optional incoming-threat integration
 
-- [ ] Find a build-specific, explicit incoming-lock and/or incoming-missile telemetry signal; validate actual semantics against the game. Do not infer this from damage or targeting readiness.
-- [ ] Only after verification, wire automatic warnings and cancellation to the proven signal. Until then, warning sounds are simulation-only.
+- [ ] Confirm an explicit reliable inbound signal through the actual game build and its documented schema. RADR/MISL/HIT fields are observational only, not a verified lock or launch signal.
+- [ ] Implement automatic threat lifecycle and cancellation only when verified.
 
-These are acceptance gates, not a numerical completion estimate. Code implementation, CI compilation and actual gameplay verification are distinct.
+The user-facing application is not complete simply because its code compiles. Testing releases below v1.0 use the same signed update channel, and must be clearly labeled. Production release remains gated on actual validation.
