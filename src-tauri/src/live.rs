@@ -179,5 +179,13 @@ mod tests{
         e.observe(frame(90.0),now,&s());e.observe(frame(8.0),now+Duration::from_secs(1),&s());assert!(e.next().is_some());
         e.observe(frame(90.0),now+Duration::from_secs(2),&s());assert!(e.next().is_none());
     }
+    #[test]fn native_vessel_mutes_do_not_affect_other_classes(){
+        let now=Instant::now();let mut e=Engine::default();let mut settings=s();
+        settings.ship_profiles.insert("A".into(),vec!["hull_critical".into()]);
+        e.observe(ShipState{class_name:Some("A".into()),..frame(90.0)},now,&settings);
+        e.observe(ShipState{class_name:Some("A".into()),..frame(5.0)},now+Duration::from_secs(1),&settings);assert!(e.next().is_none());
+        e.observe(ShipState{class_name:Some("B".into()),..frame(90.0)},now+Duration::from_secs(2),&settings);
+        e.observe(ShipState{class_name:Some("B".into()),..frame(5.0)},now+Duration::from_secs(3),&settings);assert_eq!(e.pop().unwrap().id,"hull_critical");
+    }
     #[test]fn native_catalogue_has_all_scripts(){assert_eq!(catalog().len(),27);for d in catalog().values(){assert!(d.lines.iter().all(|l|!l.is_empty()));}}
 }
