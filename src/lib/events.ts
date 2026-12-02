@@ -26,6 +26,10 @@ export const eventCatalog: Record<EventId, EventDefinition> = {
   shields_critical: {label:'Critical shields',priority:'critical',lines:['Shields critical.','Warning. Shield integrity critical.']},
   shields_recharged: {label:'Shields recharged',priority:'routine',talkativeOnly:true,lines:['Shields recharged.','Shield charge restored.']},
   hull_low: {label:'Low hull',priority:'caution',lines:['Hull integrity is low.','Caution. Hull integrity low.']},
+  hull_deteriorating: {label:'Deteriorating hull',priority:'caution',lines:['Hull integrity is dropping.','Caution. Hull integrity declining.']},
+  hull_still_critical: {label:'Sustained critical hull',priority:'critical',lines:['Hull integrity remains critical.','Warning. Hull integrity remains critical.']},
+  shields_still_critical: {label:'Sustained critical shields',priority:'critical',lines:['Shields are still critical.','Warning. Shield charge remains critical.']},
+  shields_recovering: {label:'Shield recovery',priority:'routine',lines:['Shields are recovering.','Shield charge recovering.']},
   hull_critical: {label:'Critical hull',priority:'critical',lines:['Critical hull damage.','Warning. Critical hull integrity.']},
 };
 export const eventIds = Object.keys(eventCatalog) as EventId[];
