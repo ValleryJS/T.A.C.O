@@ -22,7 +22,10 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm test
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Validate release credentials and configure signed updater
         shell: pwsh
         env:
