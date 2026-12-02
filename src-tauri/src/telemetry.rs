@@ -13,6 +13,8 @@ pub struct ShipState {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub class_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub manufacturer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
@@ -76,6 +78,7 @@ pub fn normalize(frame: TelemetryStreamResponse) -> Option<ShipState> {
     let state = flight.as_ref().and_then(|f| f.state.as_ref());
     Some(ShipState {
         name: (!vehicle.name.is_empty()).then_some(vehicle.name),
+        class_name: (!vehicle.class_name.is_empty()).then_some(vehicle.class_name),
         manufacturer: (!vehicle.manufacturer.is_empty()).then_some(vehicle.manufacturer),
         speed: instruments.and_then(|i| i.speed).filter(|v| v.is_finite() && *v >= 0.0),
         is_landed: state.and_then(|s| s.is_landed),
