@@ -21,12 +21,13 @@ type Active = Pending & { token:number; started:boolean; playback?:Playback; pre
 
 export class VoicePlayer {
   private active: Active | null = null;
+  private effect: {started:boolean;playback?:Playback;report:(status:PreviewStatus)=>void}|null=null;
   private queue: Pending[] = [];
   private cooldown = new Map<string, number>();
   private generation = 0;
   onPlayed?: (a: Announcement) => void;
   constructor(private settings:()=>Settings, private factory:PlaybackFactory=browserPlayback, private clock:()=>number=()=>performance.now()) {}
-  get idle() { return this.active===null && this.queue.length===0; }
+  get idle() { return this.active===null && this.effect===null && this.queue.length===0; }
 
   private allowed(p:Pending) {
     const s=this.settings();
@@ -37,6 +38,7 @@ export class VoicePlayer {
   enqueue(a:Announcement) {
     const p:Pending={a,queuedAt:this.clock(),persona:this.settings().persona};
     if(!this.allowed(p)||this.cooling(p)||(this.active?.a.id===a.id&&!this.active.preview)||this.queue.some(q=>q.a.id===a.id))return;
+    this.stopEffect();
     if(this.active?.preview)this.cancelActive();
     const critical=warningPairs.find(([low])=>low===a.id)?.[1];
     if(critical&&(this.active?.a.id===critical||this.queue.some(q=>q.a.id===critical)))return;
@@ -58,12 +60,32 @@ export class VoicePlayer {
   }
   preview(id:EventId, persona:Persona, onStatus:(status:PreviewStatus)=>void):boolean {
     if(!this.settings().enabled || (this.active&&!this.active.preview) || this.queue.length)return false;
+    this.stopEffect();
     if(this.active?.preview)this.cancelActive();
     const event=eventCatalog[id];
     this.start({a:{id,priority:event.priority,text:event.lines[persona==='redline'?0:1],at:Date.now()},queuedAt:this.clock(),persona},onStatus);
     return true;
   }
-  stopPreview() { if(this.active?.preview){this.cancelActive();this.drain();} }
+  previewEffect(factory:(callbacks:PlaybackCallbacks)=>Playback,report:(status:PreviewStatus)=>void):boolean {
+    if(!this.settings().enabled||(this.active&&!this.active.preview)||this.queue.length)return false;
+    this.stopPreview();
+    const effect:{started:boolean;playback?:Playback;report:(status:PreviewStatus)=>void}={started:false,report};
+    this.effect=effect;
+    report('loading');
+    try{
+      const playback=factory({
+        started:()=>{if(this.effect===effect&&!effect.started){effect.started=true;report('playing');}},
+        finished:()=>{if(this.effect===effect)this.stopEffect(effect.started?'finished':'unavailable');}
+      });
+      if(this.effect===effect)effect.playback=playback;else playback.cancel();
+    }catch{if(this.effect===effect)this.stopEffect('unavailable');}
+    return true;
+  }
+  private stopEffect(status:PreviewStatus='cancelled') {
+    const effect=this.effect;this.effect=null;
+    effect?.playback?.cancel();effect?.report(status);
+  }
+  stopPreview() { this.stopEffect();if(this.active?.preview){this.cancelActive();this.drain();} }
   private cancelActive(previewStatus:PreviewStatus='cancelled') {
     const old=this.active;
     this.active=null;
@@ -104,6 +126,7 @@ export class VoicePlayer {
     }
   }
   syncSettings() {
+    if(!this.settings().enabled)this.stopEffect();
     this.queue=this.queue.filter(q=>this.allowed(q)&&this.fresh(q));
     if(this.active&&(this.active.preview?!this.settings().enabled:!this.allowed(this.active)))this.cancelActive();
     this.active?.playback?.setVolume?.(this.settings().volume);
@@ -112,6 +135,7 @@ export class VoicePlayer {
   // A disconnected game must not stop an explicitly requested offline preview.
   resetTelemetry() { this.queue=[]; if(!this.active?.preview)this.cancelActive(); this.cooldown.clear(); }
   reset() {
+    this.stopEffect();
     this.queue=[];
     this.cancelActive();
     this.cooldown.clear();

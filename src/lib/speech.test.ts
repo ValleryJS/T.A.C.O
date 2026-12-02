@@ -139,3 +139,32 @@ describe('voice previews',()=>{
     expect(h.calls[1].cancel).not.toHaveBeenCalled();
   });
 });
+
+describe('non-verbal warning previews',()=>{
+  it('does not interrupt genuine voice announcements',()=>{
+    const h=harness();h.player.enqueue(event('flight','routine'));
+    const factory=vi.fn(()=>({cancel:vi.fn()}));
+    expect(h.player.previewEffect(factory,vi.fn())).toBe(false);expect(factory).not.toHaveBeenCalled();
+  });
+  it('gives live voice priority over a warning tone test and ignores stale callbacks',()=>{
+    const h=harness();const report=vi.fn();const cancel=vi.fn();
+    let callbacks:PlaybackCallbacks|undefined;
+    expect(h.player.previewEffect(cb=>{callbacks=cb;return {cancel};},report)).toBe(true);
+    callbacks!.started();expect(h.player.idle).toBe(false);
+    h.player.enqueue(event('hull_critical','critical'));
+    callbacks!.finished();expect(cancel).toHaveBeenCalledOnce();
+    expect(report.mock.calls.map(c=>c[0])).toEqual(['loading','playing','cancelled']);
+    expect(h.calls[0].a.id).toBe('hull_critical');expect(h.player.idle).toBe(false);
+    expect(h.history).toEqual([]);
+  });
+  it('honors the master mute and leaves no history or cooldown entry',()=>{
+    const h=harness();const report=vi.fn();const cancel=vi.fn();
+    h.player.previewEffect(cb=>{cb.started();return {cancel};},report);
+    h.settings({enabled:false});expect(cancel).toHaveBeenCalledOnce();expect(h.player.idle).toBe(true);
+    expect(h.history).toEqual([]);expect(h.player.previewEffect(()=>({cancel:vi.fn()}),vi.fn())).toBe(false);
+  });
+  it('preserves explicit tests across disconnected telemetry resets',()=>{
+    const h=harness();const cancel=vi.fn();h.player.previewEffect(()=>({cancel}),vi.fn());
+    h.player.resetTelemetry();expect(cancel).not.toHaveBeenCalled();h.player.stopPreview();expect(cancel).toHaveBeenCalledOnce();
+  });
+});

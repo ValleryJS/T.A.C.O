@@ -13,4 +13,6 @@ export interface Announcement { id: EventId; priority: Priority; text: string; a
 export interface Settings {
   persona: Persona; chatter: Chatter; volume: number; enabled: boolean;
   mutedEvents: EventId[];
+  audioDevice?: string;
+  warningVolume?: number;
 }

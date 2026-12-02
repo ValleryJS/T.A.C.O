@@ -1,5 +1,6 @@
 mod telemetry;
 mod desktop;
+mod audio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, WindowEvent};
 
@@ -19,6 +20,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::Builder::new().app_name("REDLINE Sentinel").build())
         .manage(TelemetryStarted::default())
         .manage(desktop::DesktopState::default())
+        .manage(audio::AudioState::default())
         .setup(|app| {
             // Preview builds intentionally ship without update signing credentials.
             // Official release builds set this at compile time in GitHub Actions.
@@ -39,7 +41,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![start_telemetry, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled])
+        .invoke_handler(tauri::generate_handler![start_telemetry, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled, audio::native_audio_devices, audio::native_audio_play, audio::native_audio_stop, audio::native_audio_volume])
         .run(tauri::generate_context!())
         .expect("error running REDLINE Sentinel");
 }

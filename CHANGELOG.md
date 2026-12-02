@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.9 (unreleased)
+- Native Rodio/CPAL audio worker for bundled MP3 voice recordings and synthesized cockpit sounds.
+- Persistent output-device selection and separate warning-tone volume.
+- Two original fighter-inspired manual test tones: radar lock and incoming missile. No unverified live threat detection.
+- Manual audio previews never interrupt live announcements or consume event cooldowns.
+- Native cancellation, bounded playback, session tray mute and explicit output errors.
+- Added regression tests for tone sample bounds, preview priority and audio settings.
+
+
 ## 0.1.8 (unreleased)
 - Fixed CI test discovery: Vitest runs frontend tests separately from the Node voice tooling suite.
 - Native tray with open, temporary mute, resume and explicit quit controls.

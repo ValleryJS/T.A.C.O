@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.8 alpha  
+**Version:** 0.1.9 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -131,3 +131,9 @@ The tool checks MP3 structure and SHA-256 hashes, not subjective delivery or com
 The native notification-area icon supports Open Sentinel, Mute announcements, Resume announcements and Quit Sentinel. Left-click restores the window. Opening another instance restores the existing one instead of starting another telemetry worker. Configuration > Desktop offers opt-in close-to-tray and Windows login startup; both default off for a fresh installation. The startup control reads the OS setting and only changes it after explicit user action. The temporary tray mute is separate from the persistent master voice setting and resets on app restart; resuming cannot override a disabled master voice setting. Closing with background mode disabled exits the process. Tray initialization failure leaves normal close behavior available.
 
 Windows WebView2 background throttling is not controlled by Tauri's backgroundThrottling configuration on Windows; the native telemetry worker remains active while hidden, but uninterrupted frontend audio/timers require manual Windows testing. Do not rely on hidden-window voice alerts until verified. The startup option must be tested with an installed executable and after updates/uninstall. The developer test command now runs Vitest only against src, followed by the Node voice tooling test suite.
+
+## Native audio and warning tones (v0.1.9)
+
+Configuration > Audio output selects the Windows default output or a named output device. Device changes take effect on the next playback. Ambiguous duplicate device names or disconnected selected devices cause an explicit native playback error rather than silently switching devices. Bundled recordings and warning tones use a native playback worker; missing recordings fall back to local English system speech, whose routing is controlled by Windows. Master voice mute and tray mute also stop warning previews. The native worker owns its output stream and bounds playback to 20 seconds; Windows audio, latency and device changes still require runtime testing. Event scheduling remains frontend-driven, so hidden-window alerts remain experimental.
+
+Configuration > Cockpit warning tones contains two manual preview sounds inspired by fictional fighter cockpit warnings: radar lock and incoming missile. The tones are original synthesized cues, not recordings of real military equipment. Warning volume is independently adjustable (default 45%). Preview tests do not enter history or consume cooldowns; live announcements take precedence. There is no confirmed radar-lock or incoming-missile telemetry mapping, so no automatic combat warning is enabled. Do not treat a manual tone as a detected threat. Confirm exact telemetry semantics before integrating automatic warnings.
