@@ -20,7 +20,7 @@ export class UpdateManager {
   onChange?: (state: UpdateState) => void;
   private candidate: UpdateCandidate | null = null;
   private busy = false;
-  constructor(private readonly fetchUpdate: () => Promise<UpdateCandidate | null>, private readonly supported: () => Promise<boolean> = async () => true) {}
+  constructor(private readonly fetchUpdate: () => Promise<UpdateCandidate | null>, private readonly supported?: () => Promise<boolean>) {}
 
   private setState(state: UpdateState) { this.state = state; this.onChange?.(state); }
   async check(): Promise<void> {
@@ -28,7 +28,7 @@ export class UpdateManager {
     this.busy = true;
     this.setState({ kind: 'checking' });
     try {
-      if (!await this.supported()) {
+      if (this.supported && !await this.supported()) {
         this.candidate = null;
         this.setState({kind:'unsupported',message:'This preview build does not contain the signed updater. Install an official signed release to enable automatic updates.'});
         return;
