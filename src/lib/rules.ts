@@ -37,5 +37,12 @@ export function evaluate(previous: ShipState | null, current: ShipState, setting
     if (current.masterMode === 'SCM') add('scm');
     if (current.masterMode === 'STEALTH') add('stealth');
   }
+  if(previous.vtol&&current.vtol&&previous.vtol!==current.vtol){
+    if(current.vtol==='deployed')add('vtol_on');
+    if(current.vtol==='retracted')add('vtol_off');
+  }
+  if(previous.boostCritical===false&&current.boostCritical===true)add('boost_critical');
+  if(previous.coolingWarning===false&&current.coolingWarning===true)add('cooling_warning');
+  if(previous.proximityWarning===false&&current.proximityWarning===true)add('proximity_warning');
   return result.sort((a,b) => ({ critical: 0, caution: 1, routine: 2 })[a.priority] - ({ critical: 0, caution: 1, routine: 2 })[b.priority]);
 }
