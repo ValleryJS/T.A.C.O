@@ -37,3 +37,9 @@ it('ignores malformed samples and keeps an explicit boundary after vessel data',
   const c=new Capture();c.start(0);c.add({timestamp:NaN},1);c.add({timestamp:2},2);c.add(null,3);c.add(null,4);
   expect(c.samples).toEqual([{at:2,state:{timestamp:2}},{at:3,state:null}]);
 });
+
+it('never marks a newer recording saved when an older save dialog completes',()=>{
+  const c=new Capture();c.start(0);c.add({timestamp:1},1);c.stop();const old=c.samples;
+  c.discard();expect(c.samples).toHaveLength(0);expect(c.bytes).toBe(new TextEncoder().encode(c.encode()).length);
+  c.start(5);c.add({timestamp:6},6);c.stop();c.markSaved(old);expect(c.saved).toBe(false);c.markSaved(c.samples);expect(c.saved).toBe(true);
+});
