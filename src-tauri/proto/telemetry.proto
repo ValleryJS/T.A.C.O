@@ -40,7 +40,7 @@ message VehicleFlightInstruments {
   optional float atmospheric_density = 9;
 }
 message VehicleThrusterBoost { optional float reserves = 3; optional bool critical = 4; }
-message VehicleAnnunciator { int32 cool = 5; int32 prox = 8; }
+message VehicleAnnunciator { int32 cool = 5; int32 radr = 7; int32 prox = 8; int32 hit = 9; int32 misl = 10; }
 message VehiclePowerState { optional bool powerplants = 1; }
 message VehicleShields { optional float level = 1; repeated float faces = 2; }
 message VehicleMasterModeState { int32 mode = 1; }
