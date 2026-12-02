@@ -10,12 +10,14 @@ import { evaluate } from './lib/rules';
 import { eventCatalog, eventIds } from './lib/events';
 import { loadSettings, saveSettings } from './lib/settings';
 import { VoicePlayer } from './lib/speech';
+import VoiceLibrary from './VoiceLibrary';
+import './voice-library.css';
 import UpdatePanel from './UpdatePanel';
 import { UpdateManager, type UpdateState } from './lib/update-manager';
-import type { Announcement, Chatter, EventId, Persona, Settings, ShipState } from './lib/types';
+import type { Announcement, Chatter, Persona, Settings, ShipState } from './lib/types';
 
 type Connection = 'disconnected' | 'connecting' | 'connected' | 'simulation';
-type Tab = 'overview' | 'announcements' | 'settings' | 'diagnostics';
+type Tab = 'overview' | 'announcements' | 'settings' | 'diagnostics' | 'voices';
 const events = eventIds;
 const demoSteps: Partial<ShipState>[] = [
   { powerOn: true, isLanded: true, landingGear: 'deployed', speed: 0, shields: 100, hull: 100, hydrogen: 83, quantumFuel: 80, masterMode: 'NAV' },
@@ -24,7 +26,7 @@ const demoSteps: Partial<ShipState>[] = [
   { shields: 24, masterMode: 'SCM' },
   { shields: 8, hull: 68 },
   { hull: 9, shields: 0, hydrogen: 8, quantumFuel: 8 },
-  { shields: 100, hull: 100, hydrogen: 83, isLanded: true, landingGear: 'deployed', speed: 0, masterMode: 'NAV' },
+  { shields: 100, hull: 100, hydrogen: 83, quantumFuel: 80, isLanded: true, landingGear: 'deployed', speed: 0, masterMode: 'NAV' },
 ];
 const metric = (v?: number, suffix = '%') => typeof v !== 'number' || !Number.isFinite(v) ? '—' : `${Math.round(v)}${suffix}`;
 
@@ -69,7 +71,7 @@ export default function App() {
     previous.current = next; setShip(next);
     announcements.forEach(a => player.current?.enqueue(a));
   }
-  function clearState() { previous.current = null; setShip(null); player.current?.reset(); }
+  function clearState() { previous.current = null; setShip(null); player.current?.resetTelemetry(); }
   useEffect(() => {
     if (!isTauri()) return;
     let active = true;
@@ -152,12 +154,13 @@ export default function App() {
         <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><Activity size={17}/> Overview</button>
         <button className={tab === 'announcements' ? 'active' : ''} onClick={() => setTab('announcements')}><Bell size={17}/> Announcements</button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={17}/> Configuration</button>
+        <button className={tab === 'voices' ? 'active' : ''} onClick={() => setTab('voices')}><AudioLines size={17}/> Voice library</button>
         <button className={tab === 'diagnostics' ? 'active' : ''} onClick={() => setTab('diagnostics')}><Radio size={17}/> Diagnostics</button>
       </nav>
-      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.5 / ALPHA</small></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+statusColor}/><span>{connection === 'simulation' ? 'SIMULATION ACTIVE' : connection === 'connected' ? 'TELEMETRY CONNECTED' : connection === 'connecting' ? 'CONNECTING' : 'AWAITING TELEMETRY'}</span><small>v0.1.6 / ALPHA</small></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
+      <header className="topbar"><div><span className="eyebrow">REDLINE SYSTEMS / SHIPBOARD INTELLIGENCE</span><h2>{tab === 'overview' ? 'System overview' : tab === 'announcements' ? 'Voice events' : tab === 'diagnostics' ? 'Diagnostics' : tab === 'voices' ? 'Voice library' : 'Configuration'}</h2></div><div className="top-status"><span className={'status-dot '+statusColor}/>{connection.toUpperCase()}</div></header>
       {updateState.kind === 'available' && <div className="update-banner"><span>Sentinel v{updateState.version} is available.</span><button onClick={() => setTab('settings')}>VIEW UPDATE</button></div>}
       {tab === 'overview' && <>
         <div className="section-title">LIVE STATUS <span>01 / TELEMETRY</span></div>
@@ -175,7 +178,8 @@ export default function App() {
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
       {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay}/>}
-      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.5</span></footer>
+      {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={settings.enabled} replaying={replaying}/>}
+      <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.1.6</span></footer>
     </main>
   </div>;
 }
