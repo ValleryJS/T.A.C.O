@@ -8,3 +8,8 @@ src-tauri/target/
 *.key
 *.key.pub
 *.key.pubkey
+
+# Local generation credentials and unapproved audio
+.env.*
+.voice-staging/
+public/voices/manifest.json
