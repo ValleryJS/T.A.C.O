@@ -44,6 +44,7 @@ struct Inbox {
     settings_revision:u64,
     epoch:u64,
     suspended:bool,
+    demo:bool,
     frames:VecDeque<(Instant,ShipState)>,
     app:Option<AppHandle>,
 }
@@ -76,10 +77,11 @@ impl AudioState{
     fn send(&self,m:Message)->Result<(),String>{self.tx.try_send(m).map_err(|_|"Native audio worker unavailable or busy".into())}
     pub fn mute(&self,muted:bool){
         self.muted.store(muted,Ordering::SeqCst);
-        self.reset_live();
+        if let Ok(mut i)=self.inbox.lock(){i.reset();}
+        let _=self.send(Message::Wake);
     }
     pub fn reset_live(&self){
-        if let Ok(mut i)=self.inbox.lock(){i.reset();}
+        if let Ok(mut i)=self.inbox.lock(){if !i.demo{i.reset();}}
         let _=self.send(Message::Wake);
     }
     pub fn observe(&self,frame:ShipState){
@@ -142,8 +144,8 @@ fn worker(rx:Receiver<Message>,mute:Arc<AtomicBool>,cancelled:Arc<AtomicU64>,inb
     let mut last_volume=0.8;
     let mut incoming:Option<Message>=None;
     loop{
-        let (settings,suspended,revision,frames,app)=match inbox.lock(){
-            Ok(mut i)=>(i.settings.clone(),i.suspended,i.epoch,std::mem::take(&mut i.frames),i.app.clone()),
+        let (settings,suspended,demo,revision,frames,app)=match inbox.lock(){
+            Ok(mut i)=>(i.settings.clone(),i.suspended,i.demo,i.epoch,std::mem::take(&mut i.frames),i.app.clone()),
             Err(_)=>break,
         };
         let now=Instant::now();
@@ -153,11 +155,11 @@ fn worker(rx:Receiver<Message>,mute:Arc<AtomicBool>,cancelled:Arc<AtomicU64>,inb
         }
         let muted=mute.load(Ordering::SeqCst)||!settings.enabled;
         if muted{engine.reset();stop(&mut active,Some("Audio muted"));}
-        else if !suspended{
+        else if !suspended||demo{
             for(at,frame)in frames{
-                if now.saturating_duration_since(at)<=Duration::from_secs(3){engine.observe(frame,at,&settings);}
+                if now.saturating_duration_since(at)<=Duration::from_secs(3)&&engine.observe(frame,at,&settings){if active.as_ref().is_some_and(|p|matches!(&p.owner,Owner::Live(_))){stop(&mut active,None);}}
             }
-            engine.prune(now,&settings);
+            if engine.prune(now,&settings)&&active.as_ref().is_some_and(|p|matches!(&p.owner,Owner::Live(_))){stop(&mut active,None);}
         }else{engine.reset();}
         if let Some(p)=&active{
             if matches!(&p.owner,Owner::Preview{token,..} if *token<=cancelled.load(Ordering::SeqCst)){stop(&mut active,None);}
@@ -168,7 +170,7 @@ fn worker(rx:Receiver<Message>,mute:Arc<AtomicBool>,cancelled:Arc<AtomicU64>,inb
             last_volume=settings.volume;
         }
         if let Some(p)=&active{if let Owner::Live(event)=&p.owner{engine.discard_duplicate(event.id);}}
-        if !muted&&!suspended{
+        if !muted&&(!suspended||demo){
             if let(Some(next),Some(app))=(engine.next(),app.as_ref()){
                 let can_play=match active.as_ref().map(|p|&p.owner){None|Some(Owner::Preview{..})=>true,Some(Owner::Live(p))=>next.priority>p.priority};
                 if can_play{
@@ -177,11 +179,11 @@ fn worker(rx:Receiver<Message>,mute:Arc<AtomicBool>,cancelled:Arc<AtomicU64>,inb
                     match voice_sound(app,event.id,&settings.persona).and_then(|sound|begin(sound,settings.audio_device.as_deref(),settings.volume)){
                         Ok(source)=>{
                             // A mute or mode change during output initialization invalidates playback.
-                            let valid=!mute.load(Ordering::SeqCst)&&inbox.lock().is_ok_and(|i|i.epoch==epoch&&i.settings.enabled&&!i.suspended);
+                            let valid=!mute.load(Ordering::SeqCst)&&inbox.lock().is_ok_and(|i|i.epoch==epoch&&i.settings.enabled&&(!i.suspended||i.demo));
                             if valid{
                                 engine.started(event,Instant::now());
                                 let text=live::line(event.id,&settings.persona).unwrap_or_default().to_owned();
-                                let _=app.emit("sentinel://announcement",live::Announcement{id:event.id.into(),priority:event.priority,text,at:event.timestamp});
+                                let _=app.emit("sentinel://announcement",live::Announcement{id:event.id.into(),priority:event.priority,text,at:event.timestamp,source:if demo{"simulation"}else{"live"}});
                                 active=Some(Playing{owner:Owner::Live(event),source,started:Instant::now()});
                             }else{source.stop();}
                         }
@@ -238,8 +240,19 @@ pub fn configure_live_audio(app:AppHandle,state:State<'_,AudioState>,settings:Li
 #[tauri::command]
 pub fn suspend_live_audio(state:State<'_,AudioState>,suspended:bool)->Result<(),String>{
     let mut i=state.inbox.lock().map_err(|_|"Native audio state unavailable")?;
-    if i.suspended!=suspended{i.suspended=suspended;i.reset();}
+    if i.suspended!=suspended||i.demo{i.suspended=suspended;i.demo=false;i.reset();}
     drop(i);let _=state.send(Message::Wake);Ok(())
+}
+#[tauri::command]
+pub fn native_demo_step(state:State<'_,AudioState>,index:usize)->Result<ShipState,String>{
+    if index>=7{return Err("Invalid demonstration step".into());}
+    let mut i=state.inbox.lock().map_err(|_|"Native audio state unavailable")?;
+    if !i.suspended{return Err("Suspend live announcements before starting a demonstration".into());}
+    if !i.demo||index==0{i.reset();i.demo=true;}
+    let frame=crate::live_demo::frame(index);
+    if i.frames.len()>=64{i.reset();}
+    i.frames.push_back((Instant::now(),frame.clone()));
+    drop(i);let _=state.send(Message::Wake);Ok(frame)
 }
 #[tauri::command]
 pub fn native_audio_devices()->Result<Vec<String>,String>{output_devices()}
