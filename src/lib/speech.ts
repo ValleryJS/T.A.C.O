@@ -1,4 +1,5 @@
 import type { Announcement, Priority, Settings } from './types';
+import { eventCatalog, warningPairs } from './events';
 
 const rank: Record<Priority, number> = {routine:1,caution:2,critical:3};
 const cooldownMs: Record<Priority, number> = {routine:45000,caution:45000,critical:15000};
@@ -28,17 +29,17 @@ export class VoicePlayer {
 
   private allowed(p:Pending) {
     const s=this.settings();
-    return s.enabled && s.persona===p.persona && !s.mutedEvents.includes(p.a.id) && !(s.chatter==='quiet' && p.a.priority==='routine');
+    return s.enabled && s.persona===p.persona && !s.mutedEvents.includes(p.a.id) && !(s.chatter==='quiet' && p.a.priority==='routine') && (!eventCatalog[p.a.id].talkativeOnly || s.chatter==='talkative');
   }
   private fresh(p:Pending) { return this.clock()-p.queuedAt <= ttlMs[p.a.priority]; }
   private cooling(p:Pending) { return (this.cooldown.get(p.a.id)??-Infinity)+cooldownMs[p.a.priority]>this.clock(); }
   enqueue(a:Announcement) {
     const p:Pending={a,queuedAt:this.clock(),persona:this.settings().persona};
     if(!this.allowed(p)||this.cooling(p)||this.active?.a.id===a.id||this.queue.some(q=>q.a.id===a.id))return;
-    const critical=a.id==='shields_low'?'shields_critical':a.id==='hull_low'?'hull_critical':undefined;
+    const critical=warningPairs.find(([low])=>low===a.id)?.[1];
     if(critical&&(this.active?.a.id===critical||this.queue.some(q=>q.a.id===critical)))return;
     // Do not play an obsolete low warning after the same system becomes critical.
-    const low=a.id==='shields_critical'?'shields_low':a.id==='hull_critical'?'hull_low':undefined;
+    const low=warningPairs.find(([,criticalId])=>criticalId===a.id)?.[0];
     if(low)this.queue=this.queue.filter(q=>q.a.id!==low);
     this.queue=this.queue.filter(q=>this.allowed(q)&&this.fresh(q));
     if(this.active && canPreempt(this.active.a.priority,a.priority)) {
