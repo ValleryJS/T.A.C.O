@@ -1,12 +1,12 @@
 {
   "name": "redline-sentinel",
   "private": true,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "vitest run && node --experimental-strip-types --test scripts/voice-packs.test.mjs",
+    "test": "vitest run src && node --experimental-strip-types --test scripts/voice-packs.test.mjs",
     "tauri": "tauri",
     "predev": "npm run voices:prepare",
     "prebuild": "npm run voices:prepare",

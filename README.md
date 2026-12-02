@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.7 alpha  
+**Version:** 0.1.8 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -125,3 +125,9 @@ Requires Node.js 22.12+ and installed npm dependencies. Only developers need Ele
 5. Commit approved MP3 and `.mp3.json` files under `public/voices/`. Never commit the staging folder or credentials. `npm run voices:check` validates approved assets; `npm run voices:check -- --require-complete` additionally requires every script in both packs. `npm run build` automatically generates the local runtime manifest. Missing assets are allowed during alpha development; malformed, stale, or unapproved expected assets fail validation.
 
 The tool checks MP3 structure and SHA-256 hashes, not subjective delivery or complete audio decoding. The Voice Library shows bundled recording availability; a local English system voice remains the fallback. See the [ElevenLabs text-to-speech API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert/) for request details.
+
+## Desktop integration (v0.1.8)
+
+The native notification-area icon supports Open Sentinel, Mute announcements, Resume announcements and Quit Sentinel. Left-click restores the window. Opening another instance restores the existing one instead of starting another telemetry worker. Configuration > Desktop offers opt-in close-to-tray and Windows login startup; both default off for a fresh installation. The startup control reads the OS setting and only changes it after explicit user action. The temporary tray mute is separate from the persistent master voice setting and resets on app restart; resuming cannot override a disabled master voice setting. Closing with background mode disabled exits the process. Tray initialization failure leaves normal close behavior available.
+
+Windows WebView2 background throttling is not controlled by Tauri's backgroundThrottling configuration on Windows; the native telemetry worker remains active while hidden, but uninterrupted frontend audio/timers require manual Windows testing. Do not rely on hidden-window voice alerts until verified. The startup option must be tested with an installed executable and after updates/uninstall. The developer test command now runs Vitest only against src, followed by the Node voice tooling test suite.

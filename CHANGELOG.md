@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.8 (unreleased)
+- Fixed CI test discovery: Vitest runs frontend tests separately from the Node voice tooling suite.
+- Native tray with open, temporary mute, resume and explicit quit controls.
+- Opt-in close-to-tray and Windows login startup; single-instance protection.
+- Temporary mute respects the saved master voice preference and resets on restart.
+- Native close-policy regression tests; tray initialization failure leaves normal window closing available.
+- Hidden WebView2 audio remains experimental and requires Windows runtime testing.
+
+
 ## 0.1.7 (unreleased)
 - Developer-only ElevenLabs generation with dry-run default, selective generation and separate staging.
 - Explicit approval after listening and confirming redistribution rights; no credentials included in the application.
