@@ -1,6 +1,6 @@
 [package]
 name = "redline-sentinel"
-version = "0.1.8"
+version = "0.1.9"
 description = "REDLINE Sentinel desktop telemetry companion"
 authors = ["REDLINE"]
 edition = "2021"
@@ -25,3 +25,6 @@ tauri-plugin-updater = "2.11"
 
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+
+rodio = { version = "=0.21.1", default-features = false, features = ["playback", "mp3"] }
+cpal = "0.16"
