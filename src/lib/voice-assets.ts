@@ -20,7 +20,7 @@ export function parseVoiceManifest(raw:unknown):VoiceAssetStatus {
   return assets;
 }
 export async function loadVoiceManifest(signal?:AbortSignal):Promise<VoiceAssetStatus>{
-  const response=await fetch(import.meta.env.BASE_URL+'voices/manifest.json',{signal});
+  const response=await fetch('/voices/manifest.json',{signal});
   if(!response.ok)throw Error('Voice manifest unavailable');
   return parseVoiceManifest(await response.json());
 }
