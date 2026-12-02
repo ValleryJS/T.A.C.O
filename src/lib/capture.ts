@@ -5,16 +5,18 @@ export const MAX_BYTES = 8 * 1024 * 1024;
 export const MAX_DURATION = 30 * 60 * 1000;
 const envelopeBytes = new TextEncoder().encode(JSON.stringify({format:'sentinel-telemetry',version:1,samples:[]})).length;
 export type CaptureStop = 'manual' | 'duration' | 'samples' | 'size' | 'invalid-clock' | null;
-const numeric = ['speed','shields','hull','hydrogen','quantumFuel'] as const;
+const numeric = ['speed','shields','hull','hydrogen','quantumFuel','boostReserve'] as const;
 export function sanitizeState(value: unknown): ShipState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid ship state');
   const v = value as Record<string, unknown>;
   if (typeof v.timestamp !== 'number' || !Number.isSafeInteger(v.timestamp) || v.timestamp < 0) throw new Error('Invalid timestamp');
   const s: ShipState = {timestamp: v.timestamp};
   for (const k of numeric) { const n = v[k]; if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && (k === 'speed' || n <= 100)) s[k] = n; }
+  for (const k of ['radarAltitude','verticalSpeed','atmosphericDensity'] as const) { const n=v[k]; if(typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e9) s[k]=n; }
   for (const k of ['name','manufacturer'] as const) if (typeof v[k] === 'string') s[k] = v[k].slice(0,200);
-  for (const k of ['isLanded','powerOn'] as const) if (typeof v[k] === 'boolean') s[k] = v[k];
+  for (const k of ['isLanded','powerOn','boostCritical','coolingWarning','proximityWarning'] as const) if (typeof v[k] === 'boolean') s[k] = v[k];
   if (v.landingGear === 'deployed' || v.landingGear === 'retracted' || v.landingGear === 'moving') s.landingGear = v.landingGear;
+  if (v.vtol === 'deployed' || v.vtol === 'retracted' || v.vtol === 'moving') s.vtol = v.vtol;
   if (v.masterMode === 'NAV' || v.masterMode === 'SCM' || v.masterMode === 'STEALTH') s.masterMode = v.masterMode;
   return s;
 }
