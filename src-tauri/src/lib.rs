@@ -1,6 +1,10 @@
 mod telemetry;
 mod desktop;
 mod audio;
+mod export;
+
+#[tauri::command]
+fn updater_enabled() -> bool { option_env!("SENTINEL_ENABLE_UPDATER") == Some("1") }
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, WindowEvent};
 
@@ -18,13 +22,14 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| desktop::show_main(app)))
         .plugin(tauri_plugin_autostart::Builder::new().app_name("REDLINE Sentinel").build())
+        .plugin(tauri_plugin_dialog::init())
         .manage(TelemetryStarted::default())
         .manage(desktop::DesktopState::default())
         .manage(audio::AudioState::default())
         .setup(|app| {
             // Preview builds intentionally ship without update signing credentials.
             // Official release builds set this at compile time in GitHub Actions.
-            if option_env!("SENTINEL_ENABLE_UPDATER") == Some("1") {
+            if updater_enabled() {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
             }
             if let Err(error) = desktop::setup(app) { eprintln!("Sentinel tray unavailable: {error}"); }
@@ -41,7 +46,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![start_telemetry, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled, audio::native_audio_devices, audio::native_audio_play, audio::native_audio_stop, audio::native_audio_volume])
+        .invoke_handler(tauri::generate_handler![start_telemetry, updater_enabled, export::export_diagnostics, desktop::desktop_state, desktop::set_close_to_tray, desktop::set_tray_muted, desktop::startup_enabled, desktop::set_startup_enabled, audio::native_audio_devices, audio::native_audio_play, audio::native_audio_stop, audio::native_audio_volume])
         .run(tauri::generate_context!())
         .expect("error running REDLINE Sentinel");
 }
