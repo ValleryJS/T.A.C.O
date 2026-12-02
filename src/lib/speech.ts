@@ -1,4 +1,4 @@
-import type { Announcement, EventId, Persona, Priority, Settings } from './types';
+import type { Announcement, EventId, Persona, Priority, Settings, ShipState } from './types';
 import { eventCatalog, warningPairs } from './events';
 
 const rank: Record<Priority, number> = {routine:1,caution:2,critical:3};
@@ -18,6 +18,27 @@ export type PlaybackFactory = (a:Announcement, settings:Settings, callbacks:Play
 type Pending = { a:Announcement; queuedAt:number; persona:Settings['persona'] };
 export type PreviewStatus = 'loading' | 'playing' | 'finished' | 'unavailable' | 'cancelled';
 type Active = Pending & { token:number; started:boolean; playback?:Playback; preview?: (status:PreviewStatus)=>void };
+
+// Remove queued state warnings when the latest measured state no longer supports them.
+function stillRelevant(id:EventId,frame:ShipState):boolean {
+  function within(value:number|undefined,min:number,max:number){
+    return typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
+  }
+  switch(id){
+    case 'hull_low':return within(frame.hull,0,25);
+    case 'hull_critical':case 'hull_still_critical':return within(frame.hull,0,10);
+    case 'hull_deteriorating':return within(frame.hull,25,100)&&frame.hull!==25;
+    case 'shields_low':return within(frame.shields,0,25);
+    case 'shields_critical':case 'shields_still_critical':return within(frame.shields,0,10);
+    case 'shields_recovering':return within(frame.shields,50,100);
+    case 'shields_recharged':return within(frame.shields,99,100);
+    case 'fuel_low':return within(frame.hydrogen,0,25);
+    case 'fuel_critical':return within(frame.hydrogen,0,10);
+    case 'quantum_fuel_low':return within(frame.quantumFuel,0,25);
+    case 'quantum_fuel_critical':return within(frame.quantumFuel,0,10);
+    default:return true;
+  }
+}
 
 export class VoicePlayer {
   private active: Active | null = null;
@@ -123,6 +144,13 @@ export class VoicePlayer {
       if(valid())active.playback=playback;else playback.cancel();
     } catch {
       if(valid()){this.cancelActive('unavailable');this.drain();}
+    }
+  }
+  reconcileFrame(frame:ShipState) {
+    this.queue=this.queue.filter(p=>stillRelevant(p.a.id,frame));
+    // Never cut an already spoken line or a manual preview mid-sentence.
+    if(this.active&&!this.active.preview&&!this.active.started&&!stillRelevant(this.active.a.id,frame)){
+      this.cancelActive();this.drain();
     }
   }
   syncSettings() {

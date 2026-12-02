@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { listAudioDevices, previewWarningTone, type ToneId } from './lib/native-audio';
-import type { VoicePlayer, PreviewStatus } from './lib/speech';
+import type { VoicePlayer } from './lib/speech';
 import type { Settings } from './lib/types';
 import { threatStep, SIMULATION_LIMIT_MS, type RepeatMode } from './lib/threat-simulation';
 

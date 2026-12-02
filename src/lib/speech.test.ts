@@ -168,3 +168,25 @@ describe('non-verbal warning previews',()=>{
     h.player.resetTelemetry();expect(cancel).not.toHaveBeenCalled();h.player.stopPreview();expect(cancel).toHaveBeenCalledOnce();
   });
 });
+
+describe('state reconciliation',()=>{
+  it('discards queued warnings when telemetry recovers',()=>{
+    const h=harness();h.player.enqueue(event('hull_critical','critical'));h.calls[0].cb.started();
+    h.player.enqueue(event('shields_still_critical','critical'));h.player.enqueue(event('fuel_low','caution'));
+    h.player.reconcileFrame({timestamp:2,hull:8,shields:90,hydrogen:75});
+    h.calls[0].cb.finished();expect(h.calls).toHaveLength(1);expect(h.player.idle).toBe(true);
+  });
+  it('cancels a pending state warning on missing data but preserves previews',()=>{
+    const h=harness();h.player.enqueue(event('hull_still_critical','critical'));
+    h.player.reconcileFrame({timestamp:2});expect(h.calls[0].cancel).toHaveBeenCalledOnce();
+    h.player.preview('hull_still_critical','redline',vi.fn());
+    h.player.reconcileFrame({timestamp:3});expect(h.calls[1].cancel).not.toHaveBeenCalled();
+  });
+  it('keeps already-started announcements and supported queued warnings',()=>{
+    const h=harness();h.player.enqueue(event('hull_critical','critical'));h.calls[0].cb.started();
+    h.player.enqueue(event('shields_still_critical','critical'));
+    h.player.reconcileFrame({timestamp:2,hull:75,shields:5});
+    expect(h.calls[0].cancel).not.toHaveBeenCalled();
+    h.calls[0].cb.finished();expect(h.calls[1].a.id).toBe('shields_still_critical');
+  });
+});

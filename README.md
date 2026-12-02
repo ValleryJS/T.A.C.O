@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.2.0 alpha  
+**Version:** 0.2.1 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -143,3 +143,7 @@ Configuration > Cockpit warning tones contains two manual preview sounds inspire
 Configuration > Cockpit warning tones now offers Once and Repeat modes. Start a radar lock or incoming missile test and use Clear to stop it. Repeat mode is limited to 30 seconds; nominal intervals are five seconds for radar lock and three seconds for incoming missiles. Tests never queue missed sounds and stop on mute, leaving the panel, hiding the window, or interruption by real announcements. These are explicitly simulated warnings, not detected threats. The repetition preference is saved; the simulated threat itself is never persisted. Live threat detection is still disabled.
 
 Diagnostics > Live decoded field coverage counts how many native vessel frames contain each currently supported normalized field, including explicit zero and false. Reset starts a fresh count. Export coverage writes aggregate counts only, without vessel names, measurements or account identifiers. The report excludes synthetic/replayed frames and cannot reveal unknown wire fields or prove live semantics. The community references in DEVELOPMENT_STATUS.md do not establish incoming lock or missile indicators for the existing decoder.
+
+## Contextual announcements (v0.2.1)
+
+Sentinel now has 22 events with 44 voice scripts. Context monitoring uses only the existing normalized telemetry, not inferred attacker activity. Sustained critical shield/hull reminders require 20 seconds of valid observations at or below 10%, once per observed episode. Hull deterioration requires a measured loss of at least 10 percentage points, multiple downward observations, and a hull level above the low threshold, within a rolling six-second window. Partial shield recovery requires an observed low shield level (25% or below) followed by at least three seconds at or above 50% and below full recharge. Quiet mode suppresses routine recovery commentary; individual event toggles and master mute still apply. Gaps exceeding 2.5 seconds, missing relevant data and observed vessel changes reset continuity. Replay uses recording elapsed time, not replay processing speed. Pending warnings are discarded when fresh measurements no longer support their state; already-started lines and manual previews are not interrupted by reconciliation. These thresholds are initial design defaults, not Star Citizen specifications. No live incoming radar lock or missile detection is added.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 (unreleased)
+- Fixed unused PreviewStatus import blocking the v0.2.0 production build.
+- Added contextual monitor with sustained critical shield/hull reminders, measured hull deterioration and partial shield recovery (22 events / 44 scripts).
+- Context resets on telemetry gaps, missing relevant fields, vessel changes and simulation boundaries; replay uses recorded elapsed time.
+- Reconcile pending state warnings against fresh telemetry before playback, without interrupting an already spoken line or manual preview.
+- Added contextual and queue reconciliation regression tests. No new protobuf fields or live incoming-threat detection.
+
+
 ## 0.2.0 (unreleased)
 - Added single-shot and repeating manual radar-lock and incoming-missile simulations, explicit clear control and 30-second repeat limit.
 - Tests stop on mute, panel exit, visibility changes, playback errors or interruption by a real announcement. Repetition never queues missed warnings.
