@@ -38,21 +38,13 @@ function nativePlayback(sound:Sound,device:string|undefined,initialVolume:number
   return {cancel(){if(cancelled)return;cancelled=true;clearTimeout(watchdog);stop();},setVolume(v){volume=v;if(!cancelled&&!done&&started)void invoke('native_audio_volume',{token,volume:v}).catch(()=>{});}};
 }
 
-// Recorded clips use the selected native output in the desktop app. Local speech
-// fallback is intentionally limited to missing recordings (including dev builds).
+// The native worker uses bundled recordings or Windows local SAPI speech.
+// Browser playback is only for the frontend-only development environment.
 export function nativeVoicePlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):Playback {
   if(!isTauri())return browserPlayback(a,s,cb);
-  let cancelled=false;
-  let volume=s.volume;
-  let fallback:Playback|undefined;
-  const native=nativePlayback({kind:'recording',id:a.id,persona:s.persona},s.audioDevice,volume,cb,error=>{
-    if(cancelled)return;
-    if(error.includes('Bundled recording unavailable')){
-      fallback=browserPlayback(a,{...s,volume},cb);
-      if(cancelled)fallback.cancel();
-    }else{console.warn('Native recording playback:',error);cb.finished();}
+  return nativePlayback({kind:'recording',id:a.id,persona:s.persona},s.audioDevice,s.volume,cb,error=>{
+    console.warn('Native recording playback:',error);cb.finished();
   });
-  return {cancel(){cancelled=true;native.cancel();fallback?.cancel();},setVolume(v){volume=v;native.setVolume?.(v);fallback?.setVolume?.(v);}};
 }
 
 export function previewWarningTone(id:ToneId,s:Settings,cb:PlaybackCallbacks):Playback {
