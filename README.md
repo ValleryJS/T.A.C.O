@@ -1,7 +1,7 @@
 # REDLINE Sentinel
 
 **Internal project:** T.A.C.O. (Tactical Assistance & Combat Operations)  
-**Version:** 0.1.3 alpha  
+**Version:** 0.1.4 alpha  
 **Platform:** Windows 10/11
 
 Sentinel is a local shipboard voice companion for Star Citizen. It watches the game's experimental telemetry feed and reacts to observable system-state changes. It never modifies Star Citizen, reads its process memory, or uploads telemetry to REDLINE servers.
@@ -15,7 +15,7 @@ Sentinel is a local shipboard voice companion for Star Citizen. It watches the g
 - Local persistent preferences for personality, volume, chatter frequency and per-event toggles.
 - Live diagnostics, announcement history and a manual simulation sequence to exercise warnings without a game connection.
 
-**Audio status:** ElevenLabs recordings are **not included yet**. For now, the audio engine looks for `/voices/redline/<event>.mp3` or `/voices/military/<event>.mp3` and falls back to Windows/WebView system speech if absent. This is a temporary validation mechanism, not the final voice pack. The placeholders are not intended to represent either final ElevenLabs voice.
+**Audio status:** ElevenLabs recordings are **not included yet**. For now, the audio engine looks for `/voices/redline/<event>.mp3` or `/voices/military/<event>.mp3` and falls back to a local English Windows/WebView system voice if available. This is a temporary validation mechanism, not the final voice pack. The placeholders are not intended to represent either final ElevenLabs voice.
 
 **Telemetry status:** The schema is a minimal, experimental subset extracted from community-documented 5.0 PTU descriptors. Star Citizen 4.10.3 LIVE and 5.0 PTU may differ. The app has not yet been validated against a running game client; fields that cannot be interpreted safely are not announced. The app does not currently detect missiles, enemies, weapons fire, location or arbitrary alerts.
 
@@ -99,3 +99,7 @@ Absent scalar fields remain unknown rather than being treated as zero. A silent 
 ## Diagnostics and recording
 
 Open Diagnostics to see connection attempts, frame counts and connection reasons. Start recording explicitly, then stop and export JSON. Import a recording to replay normalized vessel states at recorded intervals with simulated announcements. No automatic upload or persistent recording. Limits: 30 minutes or 18,000 samples; import maximum 8 MiB. This captures decoded states, not raw protobuf data; it cannot verify unknown schema fields. Export and playback in Windows still need manual verification.
+
+## Voice playback reliability (v0.1.4)
+
+Higher-priority warnings interrupt lower-priority playback. Pending warnings are priority ordered, limited to four, deduplicated and discarded when stale. Cooldowns start when playback actually begins; mute and personality changes cancel affected playback. A missing recording falls back once to an available local English system voice (no remote speech services). If no suitable voice exists, audio is skipped; playback is bounded by a 20-second watchdog. Volume changes apply to media immediately and to speech synthesis on a best-effort basis. Windows CI retains an npm-security-audit JSON artifact; findings are not automatically repaired.

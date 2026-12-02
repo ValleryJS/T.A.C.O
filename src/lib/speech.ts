@@ -1,51 +1,164 @@
 import type { Announcement, Priority, Settings } from './types';
+
+const rank: Record<Priority, number> = {routine:1,caution:2,critical:3};
+const cooldownMs: Record<Priority, number> = {routine:45000,caution:45000,critical:15000};
+const ttlMs: Record<Priority, number> = {routine:5000,caution:15000,critical:30000};
+const MAX_QUEUE = 4;
 export function canPreempt(active: Priority, incoming: Priority): boolean {
-  return ({ routine: 1, caution: 2, critical: 3 })[incoming] > ({ routine: 1, caution: 2, critical: 3 })[active];
+  return rank[incoming] > rank[active];
 }
 
+export interface Playback {
+  cancel(): void;
+  setVolume?(volume:number):void;
+}
+export interface PlaybackCallbacks { started():void; finished():void }
+export type PlaybackFactory = (a:Announcement, settings:Settings, callbacks:PlaybackCallbacks)=>Playback;
+type Pending = { a:Announcement; queuedAt:number; persona:Settings['persona'] };
+type Active = Pending & { token:number; started:boolean; playback?:Playback };
+
 export class VoicePlayer {
-  private playing: Announcement | null = null;
-  private queue: Announcement[] = [];
+  private active: Active | null = null;
+  private queue: Pending[] = [];
   private cooldown = new Map<string, number>();
-  private audio: HTMLAudioElement | null = null;
-  private settings: () => Settings;
+  private generation = 0;
   onPlayed?: (a: Announcement) => void;
-  constructor(settings: () => Settings) { this.settings = settings; }
-  enqueue(a: Announcement) {
-    if (!this.settings().enabled || this.settings().mutedEvents.includes(a.id)) return;
-    if ((this.cooldown.get(a.id) ?? -Infinity) + (a.priority === 'critical' ? 15000 : 45000) > a.at) return;
-    this.cooldown.set(a.id,a.at);
-    if (this.playing && canPreempt(this.playing.priority,a.priority)) this.stop();
-    if (this.playing) {
-      if (a.priority !== 'routine' && this.queue.length < 4) this.queue.push(a);
-      return;
+  constructor(private settings:()=>Settings, private factory:PlaybackFactory=browserPlayback, private clock:()=>number=()=>performance.now()) {}
+  get idle() { return this.active===null && this.queue.length===0; }
+
+  private allowed(p:Pending) {
+    const s=this.settings();
+    return s.enabled && s.persona===p.persona && !s.mutedEvents.includes(p.a.id) && !(s.chatter==='quiet' && p.a.priority==='routine');
+  }
+  private fresh(p:Pending) { return this.clock()-p.queuedAt <= ttlMs[p.a.priority]; }
+  private cooling(p:Pending) { return (this.cooldown.get(p.a.id)??-Infinity)+cooldownMs[p.a.priority]>this.clock(); }
+  enqueue(a:Announcement) {
+    const p:Pending={a,queuedAt:this.clock(),persona:this.settings().persona};
+    if(!this.allowed(p)||this.cooling(p)||this.active?.a.id===a.id||this.queue.some(q=>q.a.id===a.id))return;
+    const critical=a.id==='shields_low'?'shields_critical':a.id==='hull_low'?'hull_critical':undefined;
+    if(critical&&(this.active?.a.id===critical||this.queue.some(q=>q.a.id===critical)))return;
+    // Do not play an obsolete low warning after the same system becomes critical.
+    const low=a.id==='shields_critical'?'shields_low':a.id==='hull_critical'?'hull_low':undefined;
+    if(low)this.queue=this.queue.filter(q=>q.a.id!==low);
+    this.queue=this.queue.filter(q=>this.allowed(q)&&this.fresh(q));
+    if(this.active && canPreempt(this.active.a.priority,a.priority)) {
+      this.cancelActive();
+      this.start(p);
+    } else if(this.active) {
+      if(a.priority==='routine')return;
+      this.queue.push(p);
+      this.queue.sort((x,y)=>rank[y.a.priority]-rank[x.a.priority]);
+      this.queue=this.queue.slice(0,MAX_QUEUE);
+    } else {
+      this.start(p);
     }
-    this.play(a);
   }
-  private stop() {
-    this.audio?.pause(); this.audio = null;
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-    this.playing = null;
+  private cancelActive() {
+    const old=this.active;
+    this.active=null;
+    this.generation++;
+    old?.playback?.cancel();
   }
-  private next() { this.playing = null; this.audio = null; const next = this.queue.shift(); if (next) this.play(next); }
-  private play(a: Announcement) {
-    this.playing = a; this.onPlayed?.(a);
-    // Approved ElevenLabs assets can be added as /voices/{persona}/{event}.mp3.
-    // If absent, use local OS speech synthesis; there are no bundled recordings yet.
-    const audio = new Audio(`/voices/${this.settings().persona}/${a.id}.mp3`);
-    this.audio = audio; audio.volume = this.settings().volume;
-    audio.onended = () => this.next();
-    audio.onerror = () => {
-      if (this.playing !== a) return;
-      this.audio = null;
-      if (typeof speechSynthesis === 'undefined') { this.next(); return; }
-      const utterance = new SpeechSynthesisUtterance(a.text);
-      utterance.volume = this.settings().volume;
-      utterance.rate = this.settings().persona === 'military' ? 0.96 : 1.02;
-      utterance.onend = () => this.next(); utterance.onerror = () => this.next();
-      speechSynthesis.speak(utterance);
-    };
-    void audio.play().catch(() => audio.onerror?.(new Event('error')));
+  private drain() {
+    if(this.active)return;
+    while(this.queue.length) {
+      const p=this.queue.shift()!;
+      if(this.allowed(p)&&this.fresh(p)&&!this.cooling(p)){this.start(p);return;}
+    }
   }
-  reset() { this.stop(); this.queue = []; this.cooldown.clear(); }
+  private start(p:Pending) {
+    const token=++this.generation;
+    const active:Active={...p,token,started:false};
+    this.active=active;
+    const valid=()=>this.active?.token===token;
+    try {
+      const playback=this.factory(p.a,this.settings(),{
+        started:()=>{
+          if(!valid()||active.started)return;
+          active.started=true;
+          this.cooldown.set(p.a.id,this.clock());
+          this.onPlayed?.(p.a);
+        },
+        finished:()=>{
+          if(!valid())return;
+          this.cancelActive();
+          this.drain();
+        }
+      });
+      if(valid())active.playback=playback;else playback.cancel();
+    } catch {
+      if(valid()){this.cancelActive();this.drain();}
+    }
+  }
+  syncSettings() {
+    this.queue=this.queue.filter(q=>this.allowed(q)&&this.fresh(q));
+    if(this.active&&!this.allowed(this.active))this.cancelActive();
+    this.active?.playback?.setVolume?.(this.settings().volume);
+    this.drain();
+  }
+  reset() {
+    this.queue=[];
+    this.cancelActive();
+    this.cooldown.clear();
+  }
+}
+
+// One playback attempt per event. Audio failure may fall back to a local OS voice,
+// but cannot advance or interrupt a newer playback after cancellation.
+export function browserPlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):Playback {
+  let cancelled=false, fallback=false, done=false, mediaStarted=false;
+  let volume=s.volume;
+  let utterance:SpeechSynthesisUtterance|null=null;
+  let audio:HTMLAudioElement|null=null;
+  let timer:ReturnType<typeof setTimeout>;
+  let voiceTimer:ReturnType<typeof setTimeout>|undefined;
+  let voiceListener:(()=>void)|undefined;
+  const clearVoiceWait=()=>{if(voiceTimer!==undefined){clearTimeout(voiceTimer);voiceTimer=undefined;}if(voiceListener&&typeof speechSynthesis!=='undefined'){speechSynthesis.removeEventListener('voiceschanged',voiceListener);voiceListener=undefined;}};
+  const live=()=>!cancelled&&!done;
+  const finish=()=>{if(!live())return;done=true;clearTimeout(timer);cb.finished();};
+  const disposeAudio=()=>{
+    if(!audio)return;
+    audio.onended=null;audio.onerror=null;audio.pause();audio=null;
+  };
+  const cancel=()=>{
+    if(cancelled)return;
+    cancelled=true;clearTimeout(timer);clearVoiceWait();disposeAudio();
+    if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;utterance=null;
+      if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}
+  };
+  const useFallback=()=>{
+    if(!live()||fallback)return;
+    fallback=true;disposeAudio();
+    if(mediaStarted){finish();return;}
+    try {
+      if(typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined'){finish();return;}
+      const speakLocal=()=>{
+      if(!live())return false;
+      if(utterance)return true;
+      const voices=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith('en'));
+      const voice=voices.find(v=>v.default)??voices[0];
+      if(!voice)return false;
+      clearVoiceWait();
+      utterance=new SpeechSynthesisUtterance(a.text);
+      utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=volume;
+      utterance.rate=s.persona==='military'?0.96:1.02;
+      utterance.onstart=()=>{if(live())cb.started();};
+      utterance.onend=finish;utterance.onerror=finish;
+      speechSynthesis.speak(utterance);return true;
+      };
+      if(!speakLocal()){
+        voiceListener=()=>{try{void speakLocal();}catch{finish();}};
+        speechSynthesis.addEventListener('voiceschanged',voiceListener);
+        voiceTimer=setTimeout(()=>{clearVoiceWait();try{if(!speakLocal())finish();}catch{finish();}},1000);
+      }
+    } catch {finish();}
+  };
+  timer=setTimeout(()=>{if(!live())return;finish();cancel();},20000);
+  try {
+    audio=new Audio('/voices/'+s.persona+'/'+a.id+'.mp3');
+    audio.volume=volume;
+    audio.onended=finish;audio.onerror=useFallback;
+    void audio.play().then(()=>{if(live()&&!fallback){mediaStarted=true;cb.started();}},useFallback);
+  } catch {useFallback();}
+  return {cancel,setVolume(v){volume=v;if(audio)audio.volume=v;if(utterance)utterance.volume=v;}};
 }

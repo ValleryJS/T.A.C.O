@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 (unreleased)
+- Cancellation-safe voice playback; stale callbacks cannot advance a newer warning.
+- Priority-ordered, bounded queue with duplicate and stale warning suppression.
+- Cooldowns start on actual playback, using a monotonic clock.
+- Immediate mute and personality changes; best-effort active volume changes.
+- Local-only English speech fallback, with one attempt and a 20-second watchdog.
+- Replay waits for final queued audio to finish.
+- Windows CI retains npm security audit reports and cancels superseded builds.
+- Added voice engine regression tests.
+
 ## 0.1.3 (unreleased)
 - Diagnostics tab with connection reasons, frame counts and timestamps.
 - Opt-in bounded local JSON recording and timed replay.
