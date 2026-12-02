@@ -1,6 +1,7 @@
 import {useState,useRef} from 'react';
 import {Capture,decodeCapture,MAX_BYTES,type Sample} from './lib/capture';
-export interface DiagnosticsState { frames:number; empty:number; attempts:number; lastFrame:number|null; reason:string; }
+import {fields,type Coverage} from './lib/telemetry-coverage';
+export interface DiagnosticsState { frames:number; empty:number; attempts:number; lastFrame:number|null; reason:string; coverage:Coverage; }
 export default function Diagnostics({stats,capture,onStart,onStop,onReplay,onStopReplay,replaying}:{
   stats:DiagnosticsState; capture:Capture; onStart:()=>void; onStop:()=>void; onReplay:(samples:Sample[])=>void; onStopReplay:()=>void; replaying:boolean;
 }) {
@@ -22,6 +23,10 @@ export default function Diagnostics({stats,capture,onStart,onStop,onReplay,onSto
     <div className="metric"><span>Frames without vessel</span><strong>{stats.empty}</strong></div>
     <div className="metric"><span>Last frame</span><strong>{stats.lastFrame===null?'None':new Date(stats.lastFrame).toLocaleTimeString()}</strong></div>
     <p className="hint" role="status">{stats.reason}</p>
+    <div className="panel-title">LIVE DECODED FIELD COVERAGE</div>
+    <p className="hint">Session-wide counts from native live vessel frames only; simulation and replay are excluded. Presence does not validate field semantics or units.</p>
+    {fields.map(field=><div key={field} className="metric"><span>{field}</span><strong>{stats.coverage.frames===0?'Awaiting data':(stats.coverage.counts[field]??0)+' / '+stats.coverage.frames}</strong></div>)}
+    <p className="hint">Incoming radar lock and missile detection: no verified mapping. Automatic warnings disabled.</p>
     <div className="panel-title">LOCAL RECORDING & REPLAY</div>
     <p className="hint">Opt-in recording stores decoded ship data in memory only, up to 30 minutes or 18,000 samples. Export saves a JSON file locally. No upload. Recording includes vessel names and system values. Replay uses simulated alerts.</p>
     <p>{capture.active?'Recording':'Not recording'} / {capture.samples.length} samples</p>
