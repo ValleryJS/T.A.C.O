@@ -35,6 +35,8 @@ export class VoicePlayer {
   enqueue(a:Announcement) {
     const p:Pending={a,queuedAt:this.clock(),persona:this.settings().persona};
     if(!this.allowed(p)||this.cooling(p)||this.active?.a.id===a.id||this.queue.some(q=>q.a.id===a.id))return;
+    const critical=a.id==='shields_low'?'shields_critical':a.id==='hull_low'?'hull_critical':undefined;
+    if(critical&&(this.active?.a.id===critical||this.queue.some(q=>q.a.id===critical)))return;
     // Do not play an obsolete low warning after the same system becomes critical.
     const low=a.id==='shields_critical'?'shields_low':a.id==='hull_critical'?'hull_low':undefined;
     if(low)this.queue=this.queue.filter(q=>q.a.id!==low);
@@ -104,11 +106,14 @@ export class VoicePlayer {
 // One playback attempt per event. Audio failure may fall back to a local OS voice,
 // but cannot advance or interrupt a newer playback after cancellation.
 export function browserPlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):Playback {
-  let cancelled=false, fallback=false, done=false;
+  let cancelled=false, fallback=false, done=false, mediaStarted=false;
   let volume=s.volume;
   let utterance:SpeechSynthesisUtterance|null=null;
   let audio:HTMLAudioElement|null=null;
   let timer:ReturnType<typeof setTimeout>;
+  let voiceTimer:ReturnType<typeof setTimeout>|undefined;
+  let voiceListener:(()=>void)|undefined;
+  const clearVoiceWait=()=>{if(voiceTimer!==undefined){clearTimeout(voiceTimer);voiceTimer=undefined;}if(voiceListener&&typeof speechSynthesis!=='undefined'){speechSynthesis.removeEventListener('voiceschanged',voiceListener);voiceListener=undefined;}};
   const live=()=>!cancelled&&!done;
   const finish=()=>{if(!live())return;done=true;clearTimeout(timer);cb.finished();};
   const disposeAudio=()=>{
@@ -117,24 +122,34 @@ export function browserPlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):
   };
   const cancel=()=>{
     if(cancelled)return;
-    cancelled=true;clearTimeout(timer);disposeAudio();
+    cancelled=true;clearTimeout(timer);clearVoiceWait();disposeAudio();
     if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;utterance=null;
       if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();}
   };
   const useFallback=()=>{
     if(!live()||fallback)return;
     fallback=true;disposeAudio();
+    if(mediaStarted){finish();return;}
     try {
       if(typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined'){finish();return;}
+      const speakLocal=()=>{
+      if(!live())return false;
       const voices=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith('en'));
       const voice=voices.find(v=>v.default)??voices[0];
-      if(!voice){finish();return;}
+      if(!voice)return false;
+      clearVoiceWait();
       utterance=new SpeechSynthesisUtterance(a.text);
       utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=volume;
       utterance.rate=s.persona==='military'?0.96:1.02;
       utterance.onstart=()=>{if(live())cb.started();};
       utterance.onend=finish;utterance.onerror=finish;
-      speechSynthesis.speak(utterance);
+      speechSynthesis.speak(utterance);return true;
+      };
+      if(!speakLocal()){
+        voiceListener=()=>{try{void speakLocal();}catch{finish();}};
+        speechSynthesis.addEventListener('voiceschanged',voiceListener);
+        voiceTimer=setTimeout(()=>{clearVoiceWait();try{if(!speakLocal())finish();}catch{finish();}},1000);
+      }
     } catch {finish();}
   };
   timer=setTimeout(()=>{if(!live())return;finish();cancel();},20000);
@@ -142,7 +157,7 @@ export function browserPlayback(a:Announcement,s:Settings,cb:PlaybackCallbacks):
     audio=new Audio('/voices/'+s.persona+'/'+a.id+'.mp3');
     audio.volume=volume;
     audio.onended=finish;audio.onerror=useFallback;
-    void audio.play().then(()=>{if(live()&&!fallback)cb.started();},useFallback);
+    void audio.play().then(()=>{if(live()&&!fallback){mediaStarted=true;cb.started();}},useFallback);
   } catch {useFallback();}
   return {cancel,setVolume(v){volume=v;if(audio)audio.volume=v;if(utterance)utterance.volume=v;}};
 }
