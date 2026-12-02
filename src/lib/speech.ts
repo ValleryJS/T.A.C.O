@@ -1,4 +1,4 @@
-import type { Announcement, Priority, Settings } from './types';
+import type { Announcement, EventId, Persona, Priority, Settings } from './types';
 import { eventCatalog, warningPairs } from './events';
 
 const rank: Record<Priority, number> = {routine:1,caution:2,critical:3};
@@ -16,7 +16,8 @@ export interface Playback {
 export interface PlaybackCallbacks { started():void; finished():void }
 export type PlaybackFactory = (a:Announcement, settings:Settings, callbacks:PlaybackCallbacks)=>Playback;
 type Pending = { a:Announcement; queuedAt:number; persona:Settings['persona'] };
-type Active = Pending & { token:number; started:boolean; playback?:Playback };
+export type PreviewStatus = 'loading' | 'playing' | 'finished' | 'unavailable' | 'cancelled';
+type Active = Pending & { token:number; started:boolean; playback?:Playback; preview?: (status:PreviewStatus)=>void };
 
 export class VoicePlayer {
   private active: Active | null = null;
@@ -35,7 +36,8 @@ export class VoicePlayer {
   private cooling(p:Pending) { return (this.cooldown.get(p.a.id)??-Infinity)+cooldownMs[p.a.priority]>this.clock(); }
   enqueue(a:Announcement) {
     const p:Pending={a,queuedAt:this.clock(),persona:this.settings().persona};
-    if(!this.allowed(p)||this.cooling(p)||this.active?.a.id===a.id||this.queue.some(q=>q.a.id===a.id))return;
+    if(!this.allowed(p)||this.cooling(p)||(this.active?.a.id===a.id&&!this.active.preview)||this.queue.some(q=>q.a.id===a.id))return;
+    if(this.active?.preview)this.cancelActive();
     const critical=warningPairs.find(([low])=>low===a.id)?.[1];
     if(critical&&(this.active?.a.id===critical||this.queue.some(q=>q.a.id===critical)))return;
     // Do not play an obsolete low warning after the same system becomes critical.
@@ -54,11 +56,20 @@ export class VoicePlayer {
       this.start(p);
     }
   }
-  private cancelActive() {
+  preview(id:EventId, persona:Persona, onStatus:(status:PreviewStatus)=>void):boolean {
+    if(!this.settings().enabled || (this.active&&!this.active.preview) || this.queue.length)return false;
+    if(this.active?.preview)this.cancelActive();
+    const event=eventCatalog[id];
+    this.start({a:{id,priority:event.priority,text:event.lines[persona==='redline'?0:1],at:Date.now()},queuedAt:this.clock(),persona},onStatus);
+    return true;
+  }
+  stopPreview() { if(this.active?.preview){this.cancelActive();this.drain();} }
+  private cancelActive(previewStatus:PreviewStatus='cancelled') {
     const old=this.active;
     this.active=null;
     this.generation++;
     old?.playback?.cancel();
+    old?.preview?.(previewStatus);
   }
   private drain() {
     if(this.active)return;
@@ -67,33 +78,34 @@ export class VoicePlayer {
       if(this.allowed(p)&&this.fresh(p)&&!this.cooling(p)){this.start(p);return;}
     }
   }
-  private start(p:Pending) {
+  private start(p:Pending, preview?: (status:PreviewStatus)=>void) {
     const token=++this.generation;
-    const active:Active={...p,token,started:false};
+    const active:Active={...p,token,started:false,preview};
     this.active=active;
     const valid=()=>this.active?.token===token;
+    preview?.('loading');
     try {
-      const playback=this.factory(p.a,this.settings(),{
+      const playback=this.factory(p.a,preview?{...this.settings(),persona:p.persona}:this.settings(),{
         started:()=>{
           if(!valid()||active.started)return;
           active.started=true;
-          this.cooldown.set(p.a.id,this.clock());
-          this.onPlayed?.(p.a);
+          if(preview)preview('playing');
+          else {this.cooldown.set(p.a.id,this.clock());this.onPlayed?.(p.a);}
         },
         finished:()=>{
           if(!valid())return;
-          this.cancelActive();
+          this.cancelActive(active.started?'finished':'unavailable');
           this.drain();
         }
       });
       if(valid())active.playback=playback;else playback.cancel();
     } catch {
-      if(valid()){this.cancelActive();this.drain();}
+      if(valid()){this.cancelActive('unavailable');this.drain();}
     }
   }
   syncSettings() {
     this.queue=this.queue.filter(q=>this.allowed(q)&&this.fresh(q));
-    if(this.active&&!this.allowed(this.active))this.cancelActive();
+    if(this.active&&(this.active.preview?!this.settings().enabled:!this.allowed(this.active)))this.cancelActive();
     this.active?.playback?.setVolume?.(this.settings().volume);
     this.drain();
   }
