@@ -97,7 +97,7 @@ export default function App() {
     announcements.sort((a,b)=>rank[a.priority]-rank[b.priority]);
     player.current?.reconcileFrame(next);
     previous.current = next; setShip(next);
-    announcements.forEach(a => player.current?.enqueue(a));
+    announcements.forEach(a => player.current?.enqueue({...a,source:'simulation'}));
   }
   function clearState() { context.reset(); previous.current = null; setShip(null); player.current?.resetTelemetry(); }
   useEffect(() => {
@@ -106,7 +106,7 @@ export default function App() {
     const off: Array<() => void> = [];
     void Promise.all([
       listen<Announcement>('sentinel://announcement', e => {
-        if(active&&!simulation.current)setHistory(h=>[e.payload,...h].slice(0,60));
+        if(active&&((e.payload.source==='simulation')===simulation.current))setHistory(h=>[e.payload,...h].slice(0,60));
       }),
       listen<string>('sentinel://audio-error', e=>{if(active)setNativeError(e.payload);}),
       listen<ShipState>('sentinel://telemetry', e => {
@@ -147,11 +147,11 @@ export default function App() {
     try{
       // Disable native live alerts before any simulated frame can reach the player.
       if(enabled){player.current?.stopPreview();if(isTauri())await invoke('suspend_live_audio',{suspended:true});}
-      simulation.current=enabled;
       clearState();
+      if(!enabled&&isTauri())await invoke('suspend_live_audio',{suspended:false});
+      simulation.current=enabled;
       setConnection(enabled?'simulation':liveConnection.current);
       setDemoIndex(0);
-      if(!enabled&&isTauri())await invoke('suspend_live_audio',{suspended:false});
       setNativeError('');return true;
     }catch(error){setNativeError('Could not switch live/simulation mode: '+String(error));return false;}
     finally{modeChanging.current=false;setSwitching(false);}
@@ -192,8 +192,15 @@ export default function App() {
     if(!already&&!await switchSimulation(true))return;
     const step=already?demoIndex:0;
     const base=already?ship:null;
-    applyFrame({name:'ANVIL F7C HORNET',manufacturer:'ANVIL',...base,...demoSteps[step],timestamp:Date.now()});
-    setDemoIndex((step+1)%demoSteps.length);
+    if(isTauri()){
+      modeChanging.current=true;setSwitching(true);
+      try{const frame=await invoke<ShipState>('native_demo_step',{index:step});previous.current=frame;setShip(frame);setDemoIndex((step+1)%demoSteps.length);}
+      catch(error){setNativeError(String(error));}
+      finally{modeChanging.current=false;setSwitching(false);}
+    }else{
+      applyFrame({name:'ANVIL F7C HORNET',manufacturer:'ANVIL',...base,...demoSteps[step],timestamp:Date.now()});
+      setDemoIndex((step+1)%demoSteps.length);
+    }
   }
   function stopDemo(){void switchSimulation(false);}
   function change<K extends keyof Settings>(key: K, value: Settings[K]) { setSettings(s => ({ ...s, [key]: value })); }
@@ -224,9 +231,9 @@ export default function App() {
           <div className="panel"><div className="panel-title"><Cpu size={16}/> POWER & FUEL</div><Metric label="Main power" value={typeof ship?.powerOn !== 'boolean' ? '—' : ship.powerOn ? 'ONLINE' : 'OFFLINE'}/><Metric label="Hydrogen" value={metric(ship?.hydrogen)}/><Metric label="Quantum fuel" value={metric(ship?.quantumFuel)}/></div>
         </div>
         <div className="panel"><div className="panel-title">ENVIRONMENT / EXPERIMENTAL INSTRUMENTS</div><Metric label="Radar altitude (raw)" value={metric(ship?.radarAltitude,'')}/><Metric label="Vertical speed (raw)" value={metric(ship?.verticalSpeed,'')}/><Metric label="Atmospheric density (raw)" value={ship?.atmosphericDensity===undefined?'—':ship.atmosphericDensity.toPrecision(4)}/><Metric label="Cooling warning" value={ship?.coolingWarning===undefined?'—':ship.coolingWarning?'WARNING':'CLEAR'} danger={ship?.coolingWarning===true}/><Metric label="Proximity warning" value={ship?.proximityWarning===undefined?'—':ship.proximityWarning?'WARNING':'CLEAR'} danger={ship?.proximityWarning===true}/><p className="hint">Instrument units and availability are game-build dependent; no environmental warning thresholds are inferred.</p></div>
-        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>{trayMuted?'TEMPORARILY MUTED':!settings.enabled?'VOICE DISABLED':'OFFLINE VOICE MODE / '+settings.chatter.toUpperCase()}</span></div><p className="hint">Live rules and playback run natively on Windows. Missing recordings use the installed Windows speech voice. Check Voice library for pack completeness.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Use the simulation sequence to verify events and speech without launching Star Citizen.</p><div className="actions"><button className="primary" disabled={replaying||switching||!nativeReady} onClick={()=>void simulate()}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button disabled={switching} onClick={replaying?()=>void stopReplay():stopDemo}>STOP</button>}</div></section></div>
+        <div className="two-columns"><section className="panel"><div className="panel-title"><AudioLines size={16}/> VOICE ENGINE</div><div className="voice-status"><strong>{settings.persona === 'redline' ? 'REDLINE PERSONALITY' : 'ADVANCED MILITARY AI'}</strong><span>{trayMuted?'TEMPORARILY MUTED':!settings.enabled?'VOICE DISABLED':'OFFLINE VOICE MODE / '+settings.chatter.toUpperCase()}</span></div><p className="hint">Live rules and playback run natively on Windows. Missing recordings use the installed Windows speech voice. Check Voice library for pack completeness.</p></section><section className="panel"><div className="panel-title"><Radio size={16}/> CONNECTION TEST</div><p className="hint">Step through a native demonstration to verify the rules and playback without launching Star Citizen. All events are explicitly simulated.</p><div className="actions"><button className="primary" disabled={replaying||switching||!nativeReady} onClick={()=>void simulate()}>SIMULATE NEXT EVENT</button>{connection === 'simulation' && <button disabled={switching} onClick={replaying?()=>void stopReplay():stopDemo}>STOP</button>}</div></section></div>
       </>}
-      {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventCatalog[a.id].label}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
+      {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventCatalog[a.id].label}{a.source==='simulation'?' / TEST':''}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventCatalog[id].label}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
         <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)} onRepeat={v=>change('warningRepeat',v)}/>
