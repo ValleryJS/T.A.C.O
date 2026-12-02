@@ -2,7 +2,7 @@ export type Persona = 'redline' | 'military';
 export type Chatter = 'quiet' | 'balanced' | 'talkative';
 export type Priority = 'routine' | 'caution' | 'critical';
 export interface ShipState {
-  name?: string; manufacturer?: string; speed?: number; isLanded?: boolean;
+  name?: string; className?: string; manufacturer?: string; speed?: number; isLanded?: boolean;
   landingGear?: 'deployed' | 'retracted' | 'moving';
   powerOn?: boolean; shields?: number; hull?: number; hydrogen?: number;
   quantumFuel?: number; masterMode?: 'SCM' | 'NAV' | 'STEALTH';
@@ -19,4 +19,5 @@ export interface Settings {
   audioDevice?: string;
   warningVolume?: number;
   warningRepeat?: 'once' | 'repeat';
+  shipProfiles?: Record<string, EventId[]>;
 }
