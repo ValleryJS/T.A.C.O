@@ -9,11 +9,12 @@ import {Capture, type Sample} from './lib/capture';
 import { evaluate } from './lib/rules';
 import { ContextMonitor } from './lib/context';
 import { eventCatalog, eventIds } from './lib/events';
-import { loadSettings, saveSettings } from './lib/settings';
+import { loadSettings, saveSettings, shipSettings } from './lib/settings';
 import { VoicePlayer } from './lib/speech';
 import VoiceLibrary from './VoiceLibrary';
 import DesktopPanel, {useDesktop} from './DesktopPanel';
 import AudioPanel from './AudioPanel';
+import VesselProfiles from './VesselProfiles';
 import {updateCoverage} from './lib/telemetry-coverage';
 import { nativeVoicePlayback } from './lib/native-audio';
 import './voice-library.css';
@@ -92,7 +93,8 @@ export default function App() {
   function applyFrame(next: ShipState, observedAt=performance.now()) {
     if (previous.current?.name && next.name && previous.current.name !== next.name) clearState();
     if(isTauri()&&!simulation.current){previous.current=next;setShip(next);return;}
-    const announcements = [...evaluate(previous.current, next, settingsRef.current), ...context.update(next, settingsRef.current, observedAt)];
+    const resolved=shipSettings(settingsRef.current,next);
+    const announcements = [...evaluate(previous.current, next, resolved), ...context.update(next, resolved, observedAt)];
     const rank = {critical:0,caution:1,routine:2};
     announcements.sort((a,b)=>rank[a.priority]-rank[b.priority]);
     player.current?.reconcileFrame(next);
@@ -238,6 +240,7 @@ export default function App() {
       {tab === 'announcements' && <><div className="section-title">ANNOUNCEMENT HISTORY <span>LOCAL SESSION</span></div><div className="panel history">{history.length === 0 ? <p className="empty">No announcements yet. Events appear here as telemetry changes.</p> : history.map((a,i) => <div key={`${a.at}-${i}`} className="history-row"><span className={'severity '+a.priority}>{a.priority.toUpperCase()}</span><div><strong>{eventCatalog[a.id].label}{a.source==='simulation'?' / TEST':''}</strong><p>{a.text}</p></div><time>{new Date(a.at).toLocaleTimeString()}</time></div>)}</div></>}
       {tab === 'settings' && <><div className="section-title">VOICE & BEHAVIOUR <span>02 / CONFIGURATION</span></div><div className="panel settings-panel"><label>Voice personality</label><div className="choices">{([['redline','REDLINE Personality','Natural, restrained, subtly dry.'],['military','Advanced Military AI','Precise and procedural.']] as const).map(([id,title,sub]) => <button key={id} className={settings.persona === id ? 'chosen' : ''} onClick={() => { change('persona',id as Persona); player.current?.reset(); }}><strong>{title}</strong><small>{sub}</small></button>)}</div><label>Communication frequency</label><div className="segmented">{(['quiet','balanced','talkative'] as Chatter[]).map(c => <button key={c} className={settings.chatter === c ? 'chosen' : ''} onClick={() => change('chatter',c)}>{c.toUpperCase()}</button>)}</div><label htmlFor="volume">Output volume <span>{Math.round(settings.volume*100)}%</span></label><div className="volume"><Volume2 size={18}/><input id="volume" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => change('volume',Number(e.target.value))}/></div><label className="switch-row"><span>Voice announcements <small>Enable or mute the entire voice engine.</small></span><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled',e.target.checked)}/></label></div>
         <div className="section-title">EVENT CONTROL <span>{events.length} EVENTS</span></div><div className="panel event-grid">{events.map(id => <label key={id} className="switch-row"><span>{eventCatalog[id].label}</span><input type="checkbox" checked={!settings.mutedEvents.includes(id)} onChange={e => change('mutedEvents',e.target.checked ? settings.mutedEvents.filter(x => x !== id) : [...settings.mutedEvents,id])}/></label>)}</div>
+        <VesselProfiles settings={settings} ship={connection==='connected'?ship:null} onChange={v=>change('shipProfiles',v)}/>
         <AudioPanel player={player.current!} settings={settings} enabled={effectiveEnabled} replaying={replaying} onDevice={v=>change('audioDevice',v)} onVolume={v=>change('warningVolume',v)} onRepeat={v=>change('warningRepeat',v)}/>
         <DesktopPanel controls={desktopControls}/>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} installBlocked={capture.active||replaying||(!capture.saved&&capture.samples.length>0)} onCheck={() => void updates.current?.check()} onInstall={() => {if(!capture.active&&!replaying&&(capture.saved||!capture.samples.length))void updates.current?.install();}}/>
