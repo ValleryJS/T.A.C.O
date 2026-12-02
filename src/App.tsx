@@ -187,7 +187,7 @@ export default function App() {
         <DesktopPanel controls={desktopControls}/>
         <div className="section-title updater-heading">SOFTWARE <span>03 / MAINTENANCE</span></div><UpdatePanel state={updateState} onCheck={() => void updates.current?.check()} onInstall={() => void updates.current?.install()}/>
       </>}
-      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay}/>}
+      {tab==='diagnostics'&&<Diagnostics stats={stats} capture={capture} replaying={replaying} onStart={()=>{capture.start(Date.now());refreshCapture(n=>n+1);}} onStop={()=>{capture.stop();refreshCapture(n=>n+1);}} onReplay={startReplay} onStopReplay={stopReplay} onResetCoverage={()=>setStats(s=>({...s,coverage:{frames:0,counts:{}}}))}/>}
       {tab==='voices'&&<VoiceLibrary player={player.current!} persona={settings.persona} enabled={effectiveEnabled} replaying={replaying}/>}
       <footer><span><Wifi size={13}/> LOCAL CONNECTION ONLY</span><span>{connection === 'connected' ? <><Wifi size={13}/> TELEMETRY ACTIVE</> : <><WifiOff size={13}/> NO LIVE DATA</>}</span><span>REDLINE / SENTINEL / 0.2.0</span></footer>
     </main>
