@@ -84,6 +84,10 @@ class BasePlayer:
     def voice_busy(self, now):
         return self.voice_name is not None and now < self.voice_until
 
+    def stop_voice(self):
+        """Clear only the spoken callout, leaving the background warning intact."""
+        self.voice_name, self.voice_until = None, 0.0
+
     def update(self, now):
         """Called every engine tick. Only the single-channel fallback needs it."""
 
@@ -253,6 +257,11 @@ class MixerPlayer(_FilePlayer):
             self.voice_clip, self.voice_pos = clip, 0
         self.voice_name, self.voice_until = name, now + len(clip) / self.rate
 
+    def stop_voice(self):
+        with self.lock:
+            self.voice_clip = None
+        super().stop_voice()
+
     def stop(self):
         with self.lock:
             self.loop_clip = self.voice_clip = None
@@ -360,6 +369,11 @@ class WinsoundPlayer(_FilePlayer):
                 winsound.PlaySound(self._loop_file, winsound.SND_FILENAME | winsound.SND_ASYNC
                                    | winsound.SND_LOOP | winsound.SND_NODEFAULT)
             self._loop_sounding = True
+
+    def stop_voice(self):
+        if not self._loop_sounding and winsound:
+            winsound.PlaySound(None, 0)
+        super().stop_voice()
 
     def stop(self):
         if winsound:

@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 
 ROOT=Path(__file__).resolve().parent
-VERSION=sys.argv[1] if len(sys.argv)>1 else '0.1.1-alpha'
+VERSION=sys.argv[1] if len(sys.argv)>1 else '0.1.2-alpha'
 
 
 def main():

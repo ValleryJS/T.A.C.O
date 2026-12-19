@@ -33,10 +33,10 @@ confirm_seconds = 1.5         # a condition must hold this long before its alert
                               # (pull_up and terrain use their own, shorter time - see below)
 clear_seconds = 0.5           # ...and must be gone this long before the alert stops
 missing_field_after_seconds = 30   # see field_map.toml
-# Most urgent first. Only the most urgent active alert plays at a time.
+# Most urgent first. The most urgent due callout gets the voice channel.
 # There are two sound layers: the looping warnings (missile, lock) play in the background,
 # and the spoken callouts play ON TOP. The most urgent of each kind plays.
-priority = ["pull_up", "terrain", "missile", "chaff", "lock", "sink_rate", "too_low_gear",
+priority = ["pull_up", "missile", "chaff", "terrain", "lock", "sink_rate", "too_low_gear",
             "surfaces_warning", "drives_critical", "drives_damaged", "weapon_inop",
             "flares_out", "chaff_out", "bingo_fuel", "bingo_quantum", "boost_low",
             "flares_low", "chaff_low", "decoupled", "coupled", "touchdown", "takeoff", "gear_up", "gear_down",
@@ -140,24 +140,33 @@ countermeasure_types = { chaff = "NOISE", flares = "DECOY" }
 #   max_plays        one-shot alerts: say it at most N times per episode (0 = no limit).
 #                    The count starts again once the alert has cleared.
 #   confirm_seconds  (optional) override the engine's confirm time for this alert
+#   stop_on_clear    stop speech promptly when the condition clears, re-arm immediately
+#   suppresses       redundant spoken alerts blocked while this one is active and audible
 
 [alerts.pull_up]              # seconds to impact < the ship's pull_up_seconds (see [ship_classes])
-sound = "pull_up.wav"
+sound = "sentinel/urgent/pull_up.wav"
 loop = false
-min_descent_mps = 50          # AND dropping at least this fast, m/s (was 30, still too eager
-                              # 2026-11-28; gentle 12-22 m/s dips flying low never count)
-repeat_seconds = 2
-cooldown_seconds = 2
+min_descent_mps = 50          # fast dive: ship-specific stopping envelope
+imminent_min_descent_mps = 10 # slower approaches: actual radar altitude + descent + forward speed
+imminent_min_speed_mps = 60
+imminent_seconds = 3.0       # slower descent also commands pull up with <= 3 s to impact
+critical_seconds = 2.0       # accelerate the call cadence when impact is very close
+critical_repeat_seconds = 1.1
+repeat_seconds = 1.65
+cooldown_seconds = 0
+stop_on_clear = true
+suppresses = ["terrain", "sink_rate", "too_low_gear"]
 confirm_seconds = 0.3         # short, because radar altitude is spike-filtered
 
 [alerts.terrain]              # proximity light on AND low AND fast AND descending
-sound = "terrain.wav"
+sound = "sentinel/urgent/terrain.wav"
 loop = false
 below_m = 200                 # radar altitude, m
 speed_above_mps = 80          # m/s
 vs_below_mps = -10            # descending at least 10 m/s (level / climbing flight is fine)
-repeat_seconds = 3
-cooldown_seconds = 3
+repeat_seconds = 2.5
+cooldown_seconds = 0
+stop_on_clear = true
 confirm_seconds = 0.3         # short, because radar altitude is spike-filtered
 # Fall-back when there is no radar altitude (APPROXIMATE): prox light on, near a planet,
 # descending, and fast.
@@ -172,10 +181,11 @@ cooldown_seconds = 0
 confirm_seconds = 0.3         # missiles need a fast warning
 
 [alerts.chaff]                # "Chaff, flares" spoken OVER the missile warning
-sound = "chaff_flares.wav"
+sound = "sentinel/urgent/chaff_flares.wav"
 loop = false
-repeat_seconds = 2            # every 2 s, counted from the start of each callout...
-max_plays = 2                 # ...but only 2 times per missile warning
+repeat_seconds = 3          # action reminder continues while missile indication remains active
+max_plays = 0                # unlimited for the episode
+stop_on_clear = true
 cooldown_seconds = 0
 confirm_seconds = 0.3         # starts together with the missile warning
 
@@ -186,13 +196,14 @@ cooldown_seconds = 0
 confirm_seconds = 0.5
 
 [alerts.sink_rate]            # seconds to impact < the ship's sink_rate_seconds (see [ship_classes])
-sound = "sink_rate.wav"
+sound = "sentinel/urgent/sink_rate.wav"
 loop = false
 min_descent_mps = 60          # AND falling at least this fast, m/s (was 25, then 40)
 min_dive_angle_deg = 30       # AND at least this steep, degrees nose-down (0 = level, 90 = straight
                               # down). Real dives were 70-80 deg; a fast approach was 17 deg.
 repeat_seconds = 3
 cooldown_seconds = 3
+stop_on_clear = true
 
 [alerts.too_low_gear]         # "Warning, deploy landing gear": low AND slow AND gear up
 sound = "deploy_landing_gear.wav"   # was "too_low_gear.wav" ("Too low, gear") until 2026-11-28
@@ -235,11 +246,12 @@ cooldown_seconds = 20
 confirm_seconds = 0.5
 
 [alerts.drives_critical]      # "Primary drives critical": THR light MAJOR (see rules.py: quantum
-sound = "primary_drives_critical.wav"  # jumps also blink it MAJOR for up to ~5 s - those are ignored)
+sound = "sentinel/urgent/primary_drives_critical.wav"  # short quantum transients ignored)
 loop = false
 major_alone_seconds = 8       # MAJOR without an earlier "damaged" must last this long, s
-repeat_seconds = 0
-cooldown_seconds = 60
+repeat_seconds = 8
+cooldown_seconds = 8
+stop_on_clear = true
 confirm_seconds = 1.5
 
 [alerts.drives_damaged]       # "Primary drives damaged": THR light MINOR

@@ -1,8 +1,8 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.1-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.2-alpha rebuild preview
 
-SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required.
+SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
 ## Run on Windows
 
@@ -50,13 +50,13 @@ python -m unittest discover -s tests -q
 python -m grpc_tools.protoc -Ithird_party/cig --include_imports --descriptor_set_out=schema/sc_telemetry_5.0.desc third_party/cig/sc/game/telemetry/v1/api.proto third_party/cig/sc/game/telemetry/v1/types.proto
 ```
 
-On Windows: `python build_release.py 0.1.1-alpha`.
+On Windows: `python build_release.py 0.1.2-alpha`.
 
 Automated tests cover warning rules, audio mixing (buffers), telemetry frame decoding, real loopback gRPC authorization including invalid credentials, schema mappings, simulation, redaction and missing data. Live game timing/field behavior, physical audio playback, Windows packaging and signed installer/updater still need real acceptance tests. This is a preview, not production flight software.
 
 ## Credits and terms
 
-- **TurboSock / SC Betty** ([upstream](https://github.com/TurboSock/sc-betty), source revision `d02b715`): original application/rules, voice and warning sounds. Code MIT, sounds CC BY 4.0. Original voice and synth tones are reused unchanged from the supplied v1.0 Windows distribution. See `LICENSE`, `CREDITS.md`.
+- **TurboSock / SC Betty** ([upstream](https://github.com/TurboSock/sc-betty), source revision `d02b715`): original application/rules, voice and warning sounds. Code MIT, sounds CC BY 4.0. Original voice and synth tones are retained unchanged from the supplied v1.0 Windows distribution; five urgent callouts have separate, faster CC BY 4.0 adaptations. See `LICENSE`, `CREDITS.md`.
 - **Cloud Imperium Games / RSI**: official 5.0 protocol definitions and compiled descriptor, used under the Star Citizen Developer Terms and Licence. The descriptor was generated; no changes made to the original proto source. See `third_party/cig/LICENSE` and `NOTICE`. Read those terms before developing or distributing an integration. Free, non-commercial use only under those terms.
 - **REDLINE SENTINEL**: original dashboard, protocol profile/controller, new tone generation and supplementary warning rules.
 

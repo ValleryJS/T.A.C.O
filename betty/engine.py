@@ -170,6 +170,8 @@ class Engine:
                     track.confirmed = False
                     track.false_since = None
                     track.plays = 0            # next episode counts from zero again
+                    if track.cfg.get("stop_on_clear"):
+                        track.last_played = None  # new critical episode must warn immediately
                     self._changed(track, now)
 
     def _changed(self, track, now):
@@ -182,6 +184,8 @@ class Engine:
 
     def _wants_sound(self, track, now):
         """Does this confirmed one-shot alert want to speak right now?"""
+        if track.cfg.get("stop_on_clear") and track.true_since is None:
+            return False  # do not start a fresh urgent callout during recovery debounce
         quiet = track.cfg.get("quiet_seconds", 0)
         if quiet:
             # Speak once, and only if it had been quiet this long before (every new true
@@ -193,9 +197,13 @@ class Engine:
         if track.last_played is None:
             return True
         since = now - track.last_played
+        repeat = track.cfg.get("repeat_seconds", 0)
+        override = track.result.repeat_seconds if track.result else None
+        # Never turn a user-configured one-shot into a repeater.
+        if repeat > 0 and override is not None:
+            repeat = min(repeat, override)
         if since < track.cfg.get("cooldown_seconds", 0):
             return False
-        repeat = track.cfg.get("repeat_seconds", 0)
         if repeat <= 0:
             # once per episode: only again if it cleared in between (see _choose_sound)
             return False
@@ -219,9 +227,19 @@ class Engine:
             else:
                 p.loop(want_loop, self.tracks[want_loop].cfg["sound"], now)
 
+        # A critical warning owns its redundant lower-level callouts throughout
+        # the episode, not just during a clip. A muted critical alert must not
+        # suppress an audible lower-level warning.
+        suppressed = {other for n, t in self.tracks.items()
+                      if t.confirmed and t.true_since is not None and p.gain(n) > 0
+                      for other in t.cfg.get("suppresses", [])}
+        current = self.tracks.get(p.voice_name)
+        if current and current.cfg.get("stop_on_clear") and not current.confirmed and p.voice_busy(now):
+            p.stop_voice()
+
         # Voice layer: the most urgent one-shot that wants to speak.
         wanting = [n for n in self.priority
-                   if self.tracks[n].confirmed and not self.tracks[n].cfg.get("loop")
+                   if n not in suppressed and self.tracks[n].confirmed and not self.tracks[n].cfg.get("loop")
                    and p.gain(n) > 0 and self._wants_sound(self.tracks[n], now)]
         if wanting:
             top = wanting[0]

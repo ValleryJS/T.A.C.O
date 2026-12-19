@@ -38,7 +38,7 @@ def scrub_frame(frame):
 
 def demo_frame(elapsed):
     """Deterministic game-shaped test flight; never connects to the game."""
-    # A calm baseline, then gear transition, threat, fuel warning, terrain dive, recovery.
+    # A calm baseline, then gear transition, threat, fuel warning, shallow terrain approach and recovery.
     t = elapsed % 40
     missile = 8 <= t < 15
     diving = 25 <= t < 30
@@ -46,7 +46,7 @@ def demo_frame(elapsed):
         'health':.87,'shields':{'level':.65},'master_mode':{'mode':'VEHICLE_MASTER_MODE_SCM','spooled':True},
         'power':{'engines':True,'powerplants':True,'shield_generators':True,'weapons':True,'coolers':True,'life_support':True,'sensors':True},
         'annunciators':{'misl':'ANNUNCIATOR_STATE_MAJOR_FLASHING' if missile else 'ANNUNCIATOR_STATE_NOMINAL','prox':'ANNUNCIATOR_STATE_MAJOR_ON' if diving else 'ANNUNCIATOR_STATE_NOMINAL','thr':'ANNUNCIATOR_STATE_NOMINAL','qdrv':'ANNUNCIATOR_STATE_OFF','hit':'ANNUNCIATOR_STATE_NOMINAL'},
-        'flight':{'state':{'is_landed':False,'gear':'VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED' if t<4 else 'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED'},'settings':{'ifcs_coupled':{'enabled':True,'active':True}}, 'instruments':{'speed':180 if diving else 120,'radar_altitude':max(70,600-(t-25)*115) if diving else 1200,'altitude':1800,'vertical_speed_indicator':-120 if diving else 0,'hydrogen_fuel':.12 if 17<=t<24 else .85,'quantum_fuel':.72,'atmospheric_density':.5,'boost':{'reserves':.82,'critical':False}}}}}, 'actor':{'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_SEATED','crew_role':'ACTOR_CREW_ROLE_PILOT'},'vitals':{'oxygen':{'current':99,'max':100},'health':{'current':100,'max':100}}},'game':{'state':'GAME_STATE_IN_GAME'}}
+        'flight':{'state':{'is_landed':False,'gear':'VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED' if t<4 else 'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED'},'settings':{'ifcs_coupled':{'enabled':True,'active':True}}, 'instruments':{'speed':130 if diving else 120,'radar_altitude':max(35,175-(t-25)*30) if diving else 1200,'altitude':1800,'vertical_speed_indicator':-30 if diving else 0,'hydrogen_fuel':.12 if 17<=t<24 else .85,'quantum_fuel':.72,'atmospheric_density':.5,'boost':{'reserves':.82,'critical':False}}}}}, 'actor':{'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_SEATED','crew_role':'ACTOR_CREW_ROLE_PILOT'},'vitals':{'oxygen':{'current':99,'max':100},'health':{'current':100,'max':100}}},'game':{'state':'GAME_STATE_IN_GAME'}}
 
 
 class Controller:

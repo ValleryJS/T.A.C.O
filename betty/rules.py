@@ -18,6 +18,7 @@ class Result:
     approximate: bool = False
     sounds: list = None        # optional: play these clips (one sentence) instead of the alert's sound
     on_played: object = None   # optional: called after the engine has played it
+    repeat_seconds: float = None  # optional shorter cadence as a hazard worsens
 
 
 OFF = Result(False)
@@ -137,9 +138,21 @@ def sink_rate(s, cfg, states):
 
 
 def pull_up(s, cfg, states):
-    """Seconds to impact below the ship's pull_up_seconds (fast alert, 0.3 s confirm) -
-    unless the pilot is already braking out of the dive (braking_out)."""
-    return Result(too_close(s, cfg) and not braking_out(s, cfg))
+    """Fast dives use the ship stopping envelope. Slower, fast-moving approaches
+    can also be critical when actual radar altitude gives little time to impact.
+    Never escalate on the approximate terrain fallback alone or while safely braking.
+    """
+    if braking_out(s, cfg):
+        return OFF
+    tti = time_to_impact(s, cfg.get("imminent_min_descent_mps", 10))
+    imminent = (tti is not None and tti <= cfg.get("imminent_seconds", 0)
+                and _gt(s.get("speed"), cfg.get("imminent_min_speed_mps", 60)))
+    if not (too_close(s, cfg) or imminent):
+        return OFF
+    # The single urgent clip is already short. As the ground gets closer, repeat
+    # it sooner (but never interrupt itself mid-word).
+    critical = tti is not None and tti <= cfg.get("critical_seconds", 0)
+    return Result(True, repeat_seconds=cfg.get("critical_repeat_seconds") if critical else None)
 
 
 def too_low_gear(s, cfg, states):
@@ -167,7 +180,8 @@ def terrain(s, cfg, states):
     descending = _lt(s.get("vertical_speed"), cfg.get("vs_below_mps", -10))
     radar = s.get_filtered("radar_altitude")     # spike-filtered (fast alert)
     if radar is not None:
-        return Result(prox and fast and descending and radar < cfg["below_m"])
+        return Result(prox and fast and descending and radar < cfg["below_m"]
+                      and not braking_out(s, cfg))
     if not cfg.get("fallback_enabled", True):
         return OFF
     near_planet = _lt(s.get("altitude"), cfg["fallback_near_planet_below_m"])
