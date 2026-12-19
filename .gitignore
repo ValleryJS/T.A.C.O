@@ -1,15 +1,11 @@
-node_modules/
+.venv/
+__pycache__/
+*.pyc
+build/
 dist/
-target/
-src-tauri/target/
-.DS_Store
-.env
-*.log
-*.key
-*.key.pub
-*.key.pubkey
-
-# Local generation credentials and unapproved audio
-.env.*
-.voice-staging/
-public/voices/manifest.json
+release/
+logs/
+cache/
+Recorder/
+ui_state.json
+*.tmp

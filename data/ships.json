@@ -1,0 +1,2071 @@
+{
+ "source": "https://robertsspaceindustries.com/ship-matrix/index",
+ "downloaded": "2026-11-28 20:09",
+ "count": 258,
+ "ships": [
+  {
+   "name": "Avenger Stalker",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interceptor"
+  },
+  {
+   "name": "Avenger Titan",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Avenger Titan Renegade",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Avenger Warlock",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Eclipse",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Bomber"
+  },
+  {
+   "name": "Gladius",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Gladius Pirate Edition",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Gladius Valiant",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Hammerhead",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Heavy Gunship"
+  },
+  {
+   "name": "Idris-M",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Capital",
+   "type": "Combat",
+   "focus": "Frigate"
+  },
+  {
+   "name": "Idris-P",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Capital",
+   "type": "Combat",
+   "focus": "Frigate"
+  },
+  {
+   "name": "Javelin",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Capital",
+   "type": "Destroyer",
+   "focus": "Destroyer"
+  },
+  {
+   "name": "Nautilus",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "large",
+   "type": "combat",
+   "focus": "Minelayer"
+  },
+  {
+   "name": "Nautilus Solstice Edition",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "large",
+   "type": "combat",
+   "focus": "Minelayer"
+  },
+  {
+   "name": "Reclaimer",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Capital",
+   "type": "Industrial",
+   "focus": "Heavy Salvage"
+  },
+  {
+   "name": "Redeemer",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Gunship"
+  },
+  {
+   "name": "Retaliator",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Modular"
+  },
+  {
+   "name": "Sabre",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "Sabre Comet",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "Sabre Firebird",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "Sabre Peregrine",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Sabre Raven",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Sabre Raven EX",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Tiburon",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Heavy Gunship"
+  },
+  {
+   "name": "Vanguard Harbinger",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter / Bomber"
+  },
+  {
+   "name": "Vanguard Hoplite",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "Vanguard Sentinel",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter / Bomber"
+  },
+  {
+   "name": "Vanguard Warden",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Vulcan",
+   "manufacturer_code": "AEGS",
+   "manufacturer": "Aegis Dynamics",
+   "size": "medium",
+   "type": "multi",
+   "focus": "Medium Repair / Medium Refuel"
+  },
+  {
+   "name": "Anvil Ballista Dunestalker",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "vehicle",
+   "type": "combat",
+   "focus": "Military"
+  },
+  {
+   "name": "Anvil Ballista Snowblind",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "vehicle",
+   "type": "combat",
+   "focus": "Military"
+  },
+  {
+   "name": "Arrow",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Asgard",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "Ballista",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": null,
+   "type": "Combat",
+   "focus": "Anti-Air"
+  },
+  {
+   "name": "C8 Pisces",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "C8R Pisces",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "C8X Pisces Expedition",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Carrack",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Carrack Expedition",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Carrack Expedition w/C8X",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "large",
+   "type": "exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Carrack w/C8X",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "large",
+   "type": "exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Centurion",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": null,
+   "type": "Combat",
+   "focus": "Anti-Air"
+  },
+  {
+   "name": "Crucible",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "large",
+   "type": "support",
+   "focus": "Heavy Repair"
+  },
+  {
+   "name": "F7A Hornet Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7A Hornet Mk II",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C Hornet Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C Hornet Mk II",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C Hornet Wildfire Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C-M Super Hornet Heartseeker Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C-M Super Hornet Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C-M Super Hornet Mk II",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "F7C-R Hornet Tracker Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "F7C-R Hornet Tracker Mk II",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "F7C-S Hornet Ghost Mk I",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "F7C-S Hornet Ghost Mk II",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "F8C Lightning",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "F8C Lightning Executive Edition",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Gladiator",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Bomber"
+  },
+  {
+   "name": "Hawk",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Hurricane",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Legionnaire",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "small",
+   "type": "combat",
+   "focus": "Boarding"
+  },
+  {
+   "name": "Liberator",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Capital",
+   "type": "Transporter",
+   "focus": "Light Carrier"
+  },
+  {
+   "name": "Odin",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "capital",
+   "type": "combat",
+   "focus": "Battlecruiser"
+  },
+  {
+   "name": "Paladin",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "medium",
+   "type": "combat",
+   "focus": "Gunship"
+  },
+  {
+   "name": "Spartan",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": null,
+   "type": "Combat",
+   "focus": "Passenger"
+  },
+  {
+   "name": "Terrapin",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Support",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Terrapin Medic",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Small",
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "Valkyrie",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "Valkyrie Liberator Edition",
+   "manufacturer_code": "ANVL",
+   "manufacturer": "Anvil Aerospace",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "ATLS",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Ground",
+   "focus": "Cargo"
+  },
+  {
+   "name": "ATLS GEO",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Ground",
+   "focus": "Mining"
+  },
+  {
+   "name": "ATLS IKTI Akuma",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Ground",
+   "focus": "Combat"
+  },
+  {
+   "name": "Argo Mole Carbon Edition",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Medium Mining"
+  },
+  {
+   "name": "Argo Mole Talus Edition",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Medium Mining"
+  },
+  {
+   "name": "CSV-SM",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "MOLE",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Medium Mining"
+  },
+  {
+   "name": "MOTH",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Medium Salvage"
+  },
+  {
+   "name": "MPUV Cargo",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "MPUV Personnel",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Passenger"
+  },
+  {
+   "name": "MPUV Tractor",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "RAFT",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "SRV",
+   "manufacturer_code": "ARGO",
+   "manufacturer": "Argo Astronautics",
+   "size": "Medium",
+   "type": "Support",
+   "focus": "Recovery"
+  },
+  {
+   "name": "Defender",
+   "manufacturer_code": "BANU",
+   "manufacturer": "Banu",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Merchantman",
+   "manufacturer_code": "BANU",
+   "manufacturer": "Banu",
+   "size": "large",
+   "type": "transport",
+   "focus": "Heavy Freight"
+  },
+  {
+   "name": "HoverQuad",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Passenger"
+  },
+  {
+   "name": "Mustang Alpha",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Multi-Role",
+   "focus": "Starter / Light Freight"
+  },
+  {
+   "name": "Mustang Alpha Vindicator",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Multi-Role",
+   "focus": "Starter / Light Freight"
+  },
+  {
+   "name": "Mustang Beta",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Mustang Delta",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Mustang Gamma",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Mustang Omega",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Nomad",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Starter / Light Freight"
+  },
+  {
+   "name": "Pioneer",
+   "manufacturer_code": "CNOU",
+   "manufacturer": "Consolidated Outland",
+   "size": "capital",
+   "type": "multi",
+   "focus": "Heavy Construction"
+  },
+  {
+   "name": "A1 Spirit",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Bomber"
+  },
+  {
+   "name": "A2 Hercules",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Heavy Bomber"
+  },
+  {
+   "name": "Ares Inferno",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Ares Ion",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "C1 Spirit",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "C2 Hercules",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "E1 Spirit",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Passenger"
+  },
+  {
+   "name": "Genesis",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "large",
+   "type": "transport",
+   "focus": "Passenger"
+  },
+  {
+   "name": "Intrepid",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Small",
+   "type": "Starter",
+   "focus": "Starter / Light Freight"
+  },
+  {
+   "name": "M2 Hercules",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Mercury",
+   "manufacturer_code": "CRUS",
+   "manufacturer": "Crusader Industries",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Buccaneer",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Caterpillar",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Clipper",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Generalist"
+  },
+  {
+   "name": "Corsair",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Cutlass Black",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Medium",
+   "type": "Multi-Role",
+   "focus": "Light Freight / Medium Fighter"
+  },
+  {
+   "name": "Cutlass Blue",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Cutlass Red",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Medium",
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "Cutlass Steel",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "Cutter",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Starter / Pathfinder"
+  },
+  {
+   "name": "Cutter Rambler",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Cutter Scout",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Dragonfly Black",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Dragonfly Yellowjacket",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Golem",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Starter / Light Mining"
+  },
+  {
+   "name": "Golem OX",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Herald",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Medium Data"
+  },
+  {
+   "name": "Ironclad",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Heavy Freight"
+  },
+  {
+   "name": "Ironclad Assault",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Heavy Dropship"
+  },
+  {
+   "name": "Kraken",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "capital",
+   "type": "industrial",
+   "focus": "Multi-Role / Light Carrier"
+  },
+  {
+   "name": "Kraken Privateer",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "capital",
+   "type": "industrial",
+   "focus": "Multi-Role / Light Carrier"
+  },
+  {
+   "name": "Marauder",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Mule",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Pitbull",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Snub Fighter"
+  },
+  {
+   "name": "Vulture",
+   "manufacturer_code": "DRAK",
+   "manufacturer": "Drake Interplanetary",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Light Salvage"
+  },
+  {
+   "name": "Blade",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Glaive",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Prowler",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Dropship"
+  },
+  {
+   "name": "Prowler Utility",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Stinger",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Talon",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Talon Shrike",
+   "manufacturer_code": "ESPR",
+   "manufacturer": "Esperia",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Hyūn",
+   "manufacturer_code": "GAMA",
+   "manufacturer": "Gatac Manufacture",
+   "size": "Large",
+   "type": "Industrial",
+   "focus": "Generalist"
+  },
+  {
+   "name": "Railen",
+   "manufacturer_code": "GAMA",
+   "manufacturer": "Gatac Manufacture",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Syulen",
+   "manufacturer_code": "GAMA",
+   "manufacturer": "Gatac Manufacture",
+   "size": "Medium",
+   "type": "Multi-Role",
+   "focus": "Starter / Pathfinder"
+  },
+  {
+   "name": "Tyilui",
+   "manufacturer_code": "GAMA",
+   "manufacturer": "Gatac Manufacture",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Snub Carrier"
+  },
+  {
+   "name": "Basher",
+   "manufacturer_code": "GREY",
+   "manufacturer": "Grey's Market",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Shiv",
+   "manufacturer_code": "GREY",
+   "manufacturer": "Grey's Market",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "MDC",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Anti-Air"
+  },
+  {
+   "name": "MTC",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "PTV",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Passenger"
+  },
+  {
+   "name": "ROC",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Light Mining"
+  },
+  {
+   "name": "ROC-DS",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Light Mining"
+  },
+  {
+   "name": "STV",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Passenger"
+  },
+  {
+   "name": "UTV",
+   "manufacturer_code": "GRIN",
+   "manufacturer": "Greycat Industrial",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Passenger"
+  },
+  {
+   "name": "L-21 Wolf",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "L-22 Alpha Wolf",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "P-52 Merlin",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Snub Fighter"
+  },
+  {
+   "name": "P-72 Archimedes",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "P-72 Archimedes Emerald",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "S-65 Stingray",
+   "manufacturer_code": "KRIG",
+   "manufacturer": "Kruger Intergalactic",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Endeavor",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "capital",
+   "type": "industrial",
+   "focus": "Heavy Science"
+  },
+  {
+   "name": "Expanse",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "small",
+   "type": "industrial",
+   "focus": "Refinery"
+  },
+  {
+   "name": "Fortune",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Light Salvage"
+  },
+  {
+   "name": "Freelancer",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Freelancer DUR",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Freelancer MAX",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Freelancer MIS",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Gunship"
+  },
+  {
+   "name": "Hull A",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Hull B",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Hull C",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Heavy Freight"
+  },
+  {
+   "name": "Hull D",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "capital",
+   "type": "transport",
+   "focus": "Heavy Freight"
+  },
+  {
+   "name": "Hull E",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "capital",
+   "type": "transport",
+   "focus": "Heavy Freight"
+  },
+  {
+   "name": "Odyssey",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "large",
+   "type": "exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Prospector",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Light Mining"
+  },
+  {
+   "name": "Reliant Kore",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Starter / Light Freight"
+  },
+  {
+   "name": "Reliant Mako",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Support",
+   "focus": "Reporting"
+  },
+  {
+   "name": "Reliant Sen",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Industrial",
+   "focus": "Light Science"
+  },
+  {
+   "name": "Reliant Tana",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Starfarer",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Large",
+   "type": "Support",
+   "focus": "Heavy Refueling"
+  },
+  {
+   "name": "Starfarer Gemini",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Large",
+   "type": "Support",
+   "focus": "Heavy Refueling"
+  },
+  {
+   "name": "Starlancer MAX",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "medium",
+   "type": "transport",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Starlancer TAC",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Gunship"
+  },
+  {
+   "name": "Starlite",
+   "manufacturer_code": "MISC",
+   "manufacturer": "MISC",
+   "size": "Small",
+   "type": "Support",
+   "focus": "Light Refueling"
+  },
+  {
+   "name": "Fury",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "snub",
+   "type": "combat",
+   "focus": "Snub Fighter"
+  },
+  {
+   "name": "Fury LX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "snub",
+   "type": "competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Fury MX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "snub",
+   "type": "combat",
+   "focus": "Snub Fighter"
+  },
+  {
+   "name": "Guardian",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Guardian MX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Guardian QI",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Pulse",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Pulse LX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Racing"
+  },
+  {
+   "name": "Razor",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Razor EX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Stealth Fighter"
+  },
+  {
+   "name": "Razor LX",
+   "manufacturer_code": "MRAI",
+   "manufacturer": "Mirai",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "100i",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Starter / Pathfinder"
+  },
+  {
+   "name": "125a",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "135c",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "300i",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Luxury Touring"
+  },
+  {
+   "name": "315p",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "325a",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interceptor"
+  },
+  {
+   "name": "350r",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "400i",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "600i Explorer",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "600i Touring",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Luxury Touring"
+  },
+  {
+   "name": "85X",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Touring"
+  },
+  {
+   "name": "890 Jump",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Capital",
+   "type": "Exploration",
+   "focus": "Luxury Touring"
+  },
+  {
+   "name": "G12",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Touring"
+  },
+  {
+   "name": "G12a",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Military"
+  },
+  {
+   "name": "G12r",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "vehicle",
+   "type": "competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "M50",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "M80",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "X1",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Passenger"
+  },
+  {
+   "name": "X1 Force",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Passenger"
+  },
+  {
+   "name": "X1 Velocity",
+   "manufacturer_code": "ORIG",
+   "manufacturer": "Origin Jumpworks",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Apollo Medivac",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "Apollo Triage",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "Arrastra",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "large",
+   "type": "industrial",
+   "focus": "Mining / Refining"
+  },
+  {
+   "name": "Aurora Mk I CL",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Transporter",
+   "focus": "Light Freight"
+  },
+  {
+   "name": "Aurora Mk I ES",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Multi-Role",
+   "focus": "Starter / Pathfinder"
+  },
+  {
+   "name": "Aurora Mk I LN",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Aurora Mk I LX",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Aurora Mk I MR",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Aurora Mk I SE",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Aurora Mk II",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Multi-Role",
+   "focus": "Starter / Light Fighter"
+  },
+  {
+   "name": "Constellation Mk IV Andromeda",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Multi-Role",
+   "focus": "Medium Freight / Gun Ship"
+  },
+  {
+   "name": "Constellation Mk IV Aquila",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Constellation Mk IV Phoenix",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Exploration",
+   "focus": "Luxury Touring"
+  },
+  {
+   "name": "Constellation Mk IV Taurus",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Constellation Mk V Centaurus",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Multi-Role",
+   "focus": "Medium Freight / Gun Ship"
+  },
+  {
+   "name": "Galaxy",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Multi-Role",
+   "focus": "Modular"
+  },
+  {
+   "name": "Hermes",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Lynx",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": null,
+   "type": "Transporter",
+   "focus": "Luxury Touring"
+  },
+  {
+   "name": "Mantis",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Meteor",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Orion",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "capital",
+   "type": "industrial",
+   "focus": "Heavy Mining"
+  },
+  {
+   "name": "Perseus",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Large",
+   "type": "Combat",
+   "focus": "Heavy Gunship"
+  },
+  {
+   "name": "Polaris",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Capital",
+   "type": "Combat",
+   "focus": "Corvette"
+  },
+  {
+   "name": "Salvation",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Industrial",
+   "focus": "Starter / Light Salvage"
+  },
+  {
+   "name": "Scorpius",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Scorpius Antares",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Heavy Fighter"
+  },
+  {
+   "name": "Skylark",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Snub Fighter"
+  },
+  {
+   "name": "Ursa",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": null,
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Ursa Fortuna",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": null,
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Ursa Medivac",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": null,
+   "type": "Support",
+   "focus": "Medical"
+  },
+  {
+   "name": "Zeus Mk II CL",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Medium",
+   "type": "Transporter",
+   "focus": "Medium Freight"
+  },
+  {
+   "name": "Zeus Mk II ES",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "Medium",
+   "type": "Exploration",
+   "focus": "Expedition"
+  },
+  {
+   "name": "Zeus Mk II MR",
+   "manufacturer_code": "RSI",
+   "manufacturer": "Roberts Space Industries",
+   "size": "medium",
+   "type": "combat",
+   "focus": "Interdiction"
+  },
+  {
+   "name": "Cyclone",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Passenger"
+  },
+  {
+   "name": "Cyclone AA",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Anti-Air"
+  },
+  {
+   "name": "Cyclone MT",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Anti-Air"
+  },
+  {
+   "name": "Cyclone RC",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Cyclone RN",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Exploration",
+   "focus": "Pathfinder"
+  },
+  {
+   "name": "Cyclone TR",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Anti-Vehicle"
+  },
+  {
+   "name": "Nova",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": null,
+   "type": "Combat",
+   "focus": "Heavy Tank"
+  },
+  {
+   "name": "Ranger CV",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Touring"
+  },
+  {
+   "name": "Ranger RC",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Racing"
+  },
+  {
+   "name": "Ranger TR",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": "vehicle",
+   "type": "ground",
+   "focus": "Combat"
+  },
+  {
+   "name": "Storm",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": null,
+   "type": "Combat",
+   "focus": "Light Tank"
+  },
+  {
+   "name": "Storm AA",
+   "manufacturer_code": "TMBL",
+   "manufacturer": "Tumbril",
+   "size": null,
+   "type": "Combat",
+   "focus": "Light Tank"
+  },
+  {
+   "name": "Scythe",
+   "manufacturer_code": "VNCL",
+   "manufacturer": "Vanduul",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  },
+  {
+   "name": "Khartu-al",
+   "manufacturer_code": "XNAA",
+   "manufacturer": "Aopoa",
+   "size": "Medium",
+   "type": "Combat",
+   "focus": "Light Fighter"
+  },
+  {
+   "name": "Nox",
+   "manufacturer_code": "XNAA",
+   "manufacturer": "Aopoa",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "Nox Kue",
+   "manufacturer_code": "XNAA",
+   "manufacturer": "Aopoa",
+   "size": "Small",
+   "type": "Competition",
+   "focus": "Racing"
+  },
+  {
+   "name": "San'tok.yāi",
+   "manufacturer_code": "XNAA",
+   "manufacturer": "Aopoa",
+   "size": "Small",
+   "type": "Combat",
+   "focus": "Medium Fighter"
+  }
+ ]
+}

@@ -1,0 +1,206 @@
+# SC Betty - FIELD MAP
+#
+# The alert rules use simple names ("radar_altitude"). This file says where each one
+# lives inside a telemetry frame. When a game patch renames or moves a field, fix it
+# HERE - no code changes needed.
+#
+# To list every field the current schema has:   Show Fields.bat
+#
+# Keys per field:
+#   path          where the value sits in a frame (sections: vehicle, weapons, events, actor, ...)
+#   default       the value to use when its message arrives but this field is left out
+#                 (the game's protocol drops zeros / false to save space)
+#   unit          for humans only
+#   strip_prefix  for state names: turns "ANNUNCIATOR_STATE_MAJOR_ON" into "MAJOR_ON"
+#   invalid_above numbers above this mean "no reading" (the game sends 3.4e38 in deep space)
+#   checked       what we know about the field, from the 2026-11-25 LIVE 4.10 recording
+#
+# If a mapped field never shows up (30 s after its section starts arriving), SC Betty logs
+# it once and switches off the alerts that need it. It does not crash.
+
+[fields.ship_model]
+path = "vehicle.state.class_name"
+default = ""
+checked = "seen: 'ANVL_Lightning_F8C' (vehicle.state.name is the same plus an id number)"
+
+[fields.vehicle_type]
+path = "vehicle.state.type"
+default = "VEHICLE_TYPE_UNSPECIFIED"
+strip_prefix = "VEHICLE_TYPE_"
+checked = "seen: SPACESHIP (F8C). GROUND / GRAVLEV / BOAT are in the schema, not yet seen"
+
+[fields.locomotion]
+path = "actor.state.locomotion"
+default = "ACTOR_LOCOMOTION_STATE_UNSPECIFIED"
+strip_prefix = "ACTOR_LOCOMOTION_STATE_"
+checked = "seen: ON_FOOT / SEATED. EVA is in the schema"
+
+[fields.crew_role]
+path = "actor.state.crew_role"
+default = "ACTOR_CREW_ROLE_UNSPECIFIED"
+strip_prefix = "ACTOR_CREW_ROLE_"
+checked = "seen: PILOT in the F8C pilot seat; UNSPECIFIED in the Idris-P pilot seat (seat named Seat_CoPilot!). GUNNER / CREW in the schema"
+
+[fields.coupled]
+# "enabled" = the mode YOU chose. ("active" = what the flight computer does right now: the game
+# forces it to coupled during quantum travel - 2026-11-29 Ironclad: it said "Coupled" at the jump
+# start and "Decoupled" on arrival while you stayed decoupled the whole time.)
+path = "vehicle.state.flight.settings.ifcs_coupled.enabled"
+default = false
+checked = "AC 2026-11-28: true, then false after switching to decoupled. PU 2026-11-25: false almost the whole flight, true for 1-5 s after quantum jumps - meaning in the PU unclear"
+
+[fields.engines_on]
+path = "vehicle.state.power.engines"
+default = false
+checked = "seen: false while the ship is shut down, true when flying"
+
+[fields.hydrogen_fuel]
+path = "vehicle.state.flight.instruments.hydrogen_fuel"
+default = 0.0
+unit = "0..1 (1 = full)"
+checked = "seen: 0.999 -> 0.958 in 8 min of AC combat; reads exactly 0 when dead / engines off"
+
+[fields.quantum_fuel]
+path = "vehicle.state.flight.instruments.quantum_fuel"
+default = 0.0
+unit = "0..1 (1 = full)"
+checked = "ALWAYS 0 on LIVE 4.10 (PU and AC) - bingo quantum stays silent until it reports a real value"
+
+[fields.boost_reserves]
+path = "vehicle.state.flight.instruments.boost.reserves"
+default = 0.0
+unit = "0..1 (1 = full)"
+checked = "seen: 1.00 down to 0.00, refills to 0.99-1.00"
+
+[fields.boost_critical]
+path = "vehicle.state.flight.instruments.boost.critical"
+default = false
+checked = "seen: the game sets it at 25 % reserve; can flicker off/on within 0.1 s"
+
+[fields.countermeasures]
+path = "weapons.countermeasures"
+default = []
+checked = "seen: [DECOY 48, NOISE 5] on the F8C; counts drop when used"
+
+[fields.vtol]
+path = "vehicle.state.flight.state.vtol"
+default = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_UNSPECIFIED"
+strip_prefix = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"
+checked = "seen (Corsair 2026-11-28): DEPLOYING -> DEPLOYED -> RETRACTING -> RETRACTED as VTOL is switched"
+
+[fields.transformation]
+path = "vehicle.state.flight.state.transformation"
+default = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_UNSPECIFIED"
+strip_prefix = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"
+optional = true               # most ships never send it - don't warn when it's missing
+checked = "never sent so far (not by the Corsair - its wings show as wing guns instead)"
+
+[fields.weapon_list]
+path = "weapons.weapons"
+default = []
+checked = "seen: one entry per gun (name, powered, ready). Corsair wing S5 guns only listed with wings out"
+
+[fields.thr_light]
+path = "vehicle.state.annunciators.thr"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "seen: MINOR_ON after hits (damage), MAJOR_ON after a crash; ALSO MAJOR_ON for 0.2-5.1 s after quantum jumps (no damage)"
+
+[fields.qdrv_light]
+path = "vehicle.state.annunciators.qdrv"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "seen: OFF normally; NOMINAL while quantum (NAV) mode is engaged - incl. whole jumps, when THR sits on MAJOR (2026-11-29)"
+
+[fields.power_state]
+path = "vehicle.state.power"
+default = {}
+checked = "seen (Valkyrie 2026-11-29): every switch on/off - powerplants, engines, weapons, coolers, life_support, sensors, shield_generators/emitters"
+
+[fields.atmospheric_density]
+path = "vehicle.state.flight.instruments.atmospheric_density"
+default = 0.0
+checked = "seen: exactly 0 in space; 1.2 at a PU pad; 0.35 on the AC map; went 0 at ~26 km climbing out"
+
+[fields.radar_altitude]
+path = "vehicle.state.flight.instruments.radar_altitude"
+default = 0.0
+unit = "m above the ground"
+invalid_above = 1e30
+checked = "seen; ~3 m when parked, 154 m in a climb; 3.4e38 in space"
+
+[fields.altitude]
+path = "vehicle.state.flight.instruments.altitude"
+default = 0.0
+unit = "m (above sea level / planet datum)"
+invalid_above = 1e30
+checked = "seen; 1315 m at the pad; 3.4e38 in space. Used only for the terrain fall-back"
+
+[fields.vertical_speed]
+path = "vehicle.state.flight.instruments.vertical_speed_indicator"
+default = 0.0
+unit = "m/s, + = climbing, - = descending"
+checked = "seen; sign matched altitude change in 3880 of 3880 samples"
+
+[fields.speed]
+path = "vehicle.state.flight.instruments.speed"
+default = 0.0
+unit = "m/s"
+checked = "seen; up to 1075 (NAV max). Unit m/s is a strong guess, not proven"
+
+[fields.gear]
+path = "vehicle.state.flight.state.gear"
+default = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_UNSPECIFIED"
+strip_prefix = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"
+checked = "seen: DEPLOYED / RETRACTING / RETRACTED / DEPLOYING"
+
+[fields.is_landed]
+path = "vehicle.state.flight.state.is_landed"
+default = false
+checked = "seen; true while on the pad"
+
+[fields.prox_light]
+path = "vehicle.state.annunciators.prox"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "seen: NOMINAL / MINOR_ON / MAJOR_ON"
+
+[fields.missile_light]
+path = "vehicle.state.annunciators.misl"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "present but only ever NOMINAL - no missiles in the test flight. UNVERIFIED"
+
+[fields.hit_light]
+path = "vehicle.state.annunciators.hit"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "seen: NOMINAL / MAJOR_FLASHING during combat"
+
+# G-safe and ESP: "enabled" = YOUR setting, "active" = what the flight computer does right now.
+# The game forces BOTH off for the whole quantum jump (2026-12-08 Corsair 17:31:13-17:35:09; F8C
+# 2026-11-29 jumps too) - the only signal that covers the whole jump in every ship. G-safe alone
+# also drops briefly in normal flight, so the jump test needs both.
+[fields.gsafe_on]
+path = "vehicle.state.flight.settings.ifcs_g_safe.enabled"
+default = true
+optional = true
+checked = "seen: true (your setting) all through every jump on file"
+
+[fields.gsafe_active]
+path = "vehicle.state.flight.settings.ifcs_g_safe.active"
+default = true
+optional = true
+checked = "seen: false for whole quantum jumps; also false for 1-7 s in normal flight (2026-11-28 F8C)"
+
+[fields.esp_on]
+path = "vehicle.state.flight.settings.ifcs_esp.enabled"
+default = true
+optional = true
+checked = "seen: true (your setting) all through every jump on file"
+
+[fields.esp_active]
+path = "vehicle.state.flight.settings.ifcs_esp.active"
+default = true
+optional = true
+checked = "seen: false only during quantum jumps (start to drop-out), 2026-11-29 + 2026-12-08"

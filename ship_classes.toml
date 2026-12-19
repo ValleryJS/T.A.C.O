@@ -1,0 +1,73 @@
+# SC Betty - SHIP CLASSES: YOUR OVERRIDES
+#
+# Ships are classified AUTOMATICALLY from the official RSI ship matrix (data/ships.json,
+# refresh with Update Ships.bat):
+#     snub, small -> small      medium -> medium      large, capital -> heavy
+# Everything in THIS file always wins over the automatic size.
+#
+# Names are the ship's model name exactly as the feed reports it (shown in the status line
+# and the log), e.g. "ANVL_Lightning_F8C" - not your ship's custom name. Upper/lower case
+# doesn't matter. A ship that matches nothing is "medium", and its name is logged ONCE:
+#     unknown ship model 'XXXX_Something' - using medium. Add it to ship_classes.toml
+#
+# The seconds for each class are in settings.toml [ship_classes].
+
+[ships]
+# Your fleet - official size vs how it handles when landing:
+"ANVL_Asgard"  = "medium"    # official Large (-> heavy). Dropship that lands like a medium.
+"ARGO_RAFT"    = "medium"    # official Medium already - kept here so a ship-list change can't move it.
+"DRAK_Vulture" = "medium"    # official Small. Heavy-bodied salvager, slower to arrest a descent.
+"VNCL_Scythe"  = "small"     # Captured Vanduul Scythe. Official Medium. Your call 2026-11-28.
+"ARGO_MOTH"    = "heavy"     # official Medium. Your call 2026-11-28.
+# Feed names for these are GUESSES (CIG's usual pattern). If the log shows a slightly
+# different name for one of them, fix it here.
+
+# Whole families by the START of the feed name. Used when there is no exact name above.
+[families]
+# "DRAK_Cutlass_" = "medium"
+
+[no_ground_alerts]
+# Ground vehicles and hover bikes: sink rate, pull up, too low gear and terrain are OFF.
+# This is a BACKUP - the feed's own vehicle type (GROUND / GRAVLEV) switches them off too.
+#
+# Two kinds of entry:
+#   "Ursa"     a ship NAME: matches when all its words are in the feed name or in the
+#              ship-list name it matched (incl. the maker). "Ursa" covers Ursa, Ursa
+#              Fortuna and Ursa Medivac. "Cyclone" covers every Cyclone.
+#   "ORIG_X1"  contains "_": matches feed names that START with it.
+names = [
+  # --- ground vehicles (2026-11-28 list)
+  "ROC",              # ROC + ROC-DS. Ship matrix wrongly says "Medium" ship
+  "Greycat ROC",
+  "Ursa",             # Ursa, Ursa Fortuna, Ursa Medivac (not "Medivac": the Apollo Medivac flies)
+  "Nova",
+  "Spartan",
+  "Lynx",
+  "Cyclone",          # all 6 variants - ship matrix says "Medium" ship
+  "Storm",            # Storm + Storm AA
+  "Ballista",         # incl. Snowblind / Dunestalker
+  "Centurion",
+  "Mule",             # ship matrix says "Medium" ship
+  "PTV",              # ship matrix says "Medium" ship
+  "STV",              # ship matrix says "Medium" ship
+  "MTC",              # ship matrix says "Medium" ship
+  "Ranger",           # Tumbril Ranger CV / RC / TR
+  # --- other ground vehicles in ships.json (no size, or type "ground")
+  "G12",              # Origin G12
+  "G12a",
+  "G12r",
+  "ATLS",             # ATLS / ATLS GEO / ATLS IKTI Akuma (power suits)
+  "MDC",
+  # --- hover bikes / gravlev (feed-name starts, GUESS patterns)
+  "ORIG_X1",          # X1, X1 Velocity, X1 Force
+  "XNAA_Nox",         # Nox, Nox Kue
+  "DRAK_Dragonfly",   # Dragonfly Black / Yellowjacket
+  "MRAI_Pulse",       # Pulse, Pulse LX
+  "CNOU_HoverQuad",   # HoverQuad
+]
+
+[wing_guns]
+# Ships whose wings (control surfaces) don't have their own field in the feed, but whose wing
+# guns only appear in the weapons list while the wings are out. Value = part of the gun name.
+# If you refit those guns to a different size, change the value.
+"DRAK_Corsair" = "_S5"      # 2026-11-28: the two size-5 wing cannons appear when the wings extend

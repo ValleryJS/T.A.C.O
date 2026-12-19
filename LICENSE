@@ -1,0 +1,30 @@
+SC Betty - Copyright (c) 2026 TurboSock
+
+CODE (everything except the sounds\ and public_sounds\ folders and the art\ folder): MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+SOUNDS AND ART (sounds\, public_sounds\, art\, sc_betty.ico): Creative Commons Attribution 4.0
+International (CC BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+You may share and adapt them, also in your own projects, if you credit "TurboSock / SC Betty".
+
+Star Citizen(R), Roberts Space Industries(R) and Cloud Imperium(R) are trademarks of Cloud
+Imperium Rights LLC. SC Betty is an unofficial fan project, not affiliated with or endorsed by
+Cloud Imperium Games.
+
+REDLINE SENTINEL additions to the application source are distributed under the MIT terms above.
+Additional original tone files under sounds/sentinel are available under CC BY 4.0, credited to REDLINE SENTINEL.
+The official CIG protocol files under third_party/cig and their generated schema/sc_telemetry_5.0.desc are instead governed by third_party/cig/LICENSE and NOTICE.

@@ -1,71 +1,63 @@
-# REDLINE Sentinel
+# REDLINE SENTINEL
 
-Windows shipboard voice and telemetry companion for Star Citizen. T.A.C.O. is the internal repository name. Sentinel runs locally, reads the game's local gRPC stream, and does not inject code or send game actions.
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.0-alpha rebuild preview
 
-**Development milestone: v0.5.0 beta candidate.** The previous v0.2.2 Windows installer build passed. The larger native-engine refactor requires its own CI and physical Windows testing; this is not a verified live-game release.
+SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required.
 
-## Install and first flight
+## Run on Windows
 
-Download a Windows installer from [GitHub Releases](https://github.com/ValleryJS/T.A.C.O/releases) when a signed release has been published. CI preview artifacts are available under [Actions](https://github.com/ValleryJS/T.A.C.O/actions); unsigned previews do not contain the updater.
-
-1. For 4.10.3 LIVE, the community documents the opt-in command `setx GRPC_CLIENT_SERVER_ENABLED true` in Windows Command Prompt. Restart the launcher and game. For supported 5.0 PTU builds, the community documents `server.game.telemetry.enabled=1` in the PTU user.cfg. These are build-specific community instructions, not a guarantee of current game support.
-2. Open Sentinel's First flight tab. Preview voice lines and the two fictional fighter-style tones. Step through the native demo in Overview. Return to live mode before playing.
-3. Enter a ship and compare Sentinel's fields with the game's cockpit. Export coverage or a local recording from Diagnostics to investigate discrepancies. Test minimized and hidden-window operation before disabling the original game voice.
-4. Choose a voice personality, frequency, volume, output device, optional vessel-specific mutes, and desktop behavior in Configuration.
-
-Community schema references: [Star Citizen telemetry deck](https://github.com/Sokren/sc-telemetry-deck), [5.0.202.205 wire reference](https://gist.github.com/zolij/5191b9c4ca28c6b476bb679dca34e2a9). This project uses a narrow read-only protobuf subset. No live game session or actual field semantics have been verified by the developer in this environment.
-
-## Features
-
-- Native Rust live event scheduler: threshold transitions, sustained damage reminders, shield recovery, bounded priority queue, cooldowns and stale-state rejection.
-- 27 events / 54 scripts in REDLINE Personality and Advanced Military AI. Per-event and per-vessel-class mute overrides. Unknown fields never imply equipment or a zero value.
-- Native MP3 playback and offline Windows SAPI fallback. Both scripts are selectable; the default Windows voice is temporary, not the final two ElevenLabs voices. The selected MP3 output device applies to bundled recordings and warning tones; SAPI follows Windows speech output.
-- Native tray controls, explicit quit, single instance, optional close-to-tray and Windows startup. Background playback is architecturally independent of WebView timers but still requires physical testing.
-- Native demo, recording/replay, field coverage, local JSON export. The demo suppresses live warnings and ends after two minutes. Replay is a separate explicitly simulated mode. Recording is memory-only, UI-side, bounded to 30 minutes, 18,000 samples or 8 MiB.
-- Experimental boost, VTOL, cooling and proximity indicators; radar altitude, vertical speed and atmospheric density are displayed as raw values when available. RADR/MISL/HIT annunciator enums are recorded for investigation only.
-- Original radar-lock and incoming-missile test tones with independent volume and bounded repeat mode. **Automatic incoming-threat detection is not enabled.** No reliable inbound event has been established.
-- Signed update checks on startup and approximately every six hours, one-click installation with recording guards.
-
-## Developer setup
-
-Requires Windows 10/11, Node.js 22.12+, Rust stable and the Tauri Windows build prerequisites (MSVC and WebView2).
+**Source preview:** install [64-bit Python 3.12](https://www.python.org/downloads/), extract the source archive, and run `Install and Launch.bat`. It creates a local virtual environment and installs the pinned dependencies. Then use `Launch SENTINEL.bat`. Alternatively:
 
 ```powershell
-npm ci
-npm test
-npm run release:check
-npm run build
-cargo test --manifest-path src-tauri/Cargo.toml
-npm run tauri dev
-npm run tauri build
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe launcher.pyw
 ```
 
-The Windows CI workflow builds on pull requests, main and manual dispatch, not every intermediate feature-branch commit. It tests frontend, tooling and Rust, records npm audit, and uploads an unsigned installer. The native catalogue mirrors the frontend catalogue and a test checks that they remain identical.
+The Windows GitHub Actions workflow builds and uploads an unsigned portable preview ZIP (not a signed installer or a production release). Extract an artifact into a writable folder and run `REDLINE SENTINEL.exe`. No Python installation is needed for a successful frozen build.
 
-## Approved voice packs
+### Star Citizen 5.0 (default)
 
-Only developers need ElevenLabs credentials. Never include API keys in the installed app or repository. Choose voices with appropriate rights for redistribution.
+1. In your installed game's `user.cfg`, add `server.game.telemetry.enabled = 1`.
+2. Fully restart the game and RSI Launcher.
+3. In the game, go to **Options > Comms**, copy the telemetry passphrase. Paste it into SENTINEL's **Connection** page, select `5.0`, port `2942`, and choose Connect.
+4. Spawn into the game. A green LIVE indicator means real frames are arriving. Authentication errors explicitly ask for a new passphrase. No command-trigger setting is necessary. A passphrase is kept in process memory only and never saved to settings or logs.
 
-- `npm run voices:generate` lists the scripts and character count without API calls.
-- Set `ELEVENLABS_API_KEY`, `ELEVENLABS_REDLINE_VOICE_ID` and `ELEVENLABS_MILITARY_VOICE_ID` in your local developer environment. Optional `ELEVENLABS_MODEL_ID` defaults to `eleven_multilingual_v2`.
-- Generate one sample: `npm run voices:generate -- --pack=redline --event=flight --execute`. Generate all: `npm run voices:generate -- --execute`. This can incur charges.
-- Listen to the files in `.voice-staging/voices/`. Confirm voice quality and redistribution rights. Approve with `npm run voices:approve -- --confirm` (or use pack/event filters). Replacing existing clips requires `--force`.
-- Commit only approved MP3 and matching metadata under `public/voices/`. Run `npm run voices:check -- --require-complete` to validate all 54 recordings. The build prepares the manifest automatically.
+5.0 uses the official [StarDeck protocol](https://github.com/cig-oss/sc-stardeck-plugin/tree/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1), via only `TelemetryStream`. The client connects exclusively to localhost, disables HTTP proxying for gRPC and does not inject, read game memory or send commands. No game files are modified by SENTINEL.
 
-The validator checks file structure and content hashes, not subjective delivery or complete decoding. No approved ElevenLabs recordings are bundled yet.
+### Legacy 4.10
 
-## Signed releases and updates
+Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENABLED=true`, fully restart the game and launcher, then connect without a passphrase. Includes the 4.10.201.48085 descriptor from the original application. This is a compatibility profile, not a guarantee of continued support on later builds. Do not mix 4.10 and 5.0 descriptors: wire field numbers changed.
 
-On a trusted local developer machine after `npm ci`, run `npx tauri signer generate -w sentinel-updater.key`. Preserve the private key and password securely; do not commit them. In repository Settings > Secrets and variables > Actions, configure:
+## Warning system
 
-- Repository variable `TAURI_SIGNING_PUBLIC_KEY`: full contents of the public key file.
-- Repository secret `TAURI_SIGNING_PRIVATE_KEY`: full contents of the private key file.
-- Repository secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: matching password if used.
+- Flight, terrain, descent, gear, VTOL, coupling, takeoff/landing and atmosphere callouts. Existing ship-class-based heuristics are retained and require live flight validation.
+- Missile annunciator warning loop with overlapping voice reminder, hit/proximity, countermeasures, propulsion and weapon INOP. The `misl` warning uses active annunciator states; **separate radar-lock detection is disabled** because minor vs major does not establish a documented lock/launch distinction. The lock tone can be previewed offline.
+- Fuel/boost levels, system power transitions, quantum travel (official state preferred in 5.0).
+- 5.0 shield, hull, oxygen and health critical alerts using distinct original electronic sounds; no mismatched synthesized speech.
+- Confirmation, clear delay, cooldowns and independent voice/loop output. Muted alerts do not block other alerts. No-data timeout clears session/audio, optional readings stay unknown rather than being fabricated.
+- Warning library includes per-alert mute/volume, master volume and previews. Previews are offline only to avoid interrupting real warnings. Changes persist in `ui_state.json` within this portable build folder.
+- Simulation uses deterministic synthetic frames only. Its state is explicitly labeled SIMULATION. It requires no game or network. Run it from Dashboard to hear a test flight cycle.
+- Recordings are opt-in, local and limited to warning-related telemetry. See PRIVACY.md. The original CLI/replay modules remain for developer regression tests; use the desktop application for 5.0 live connections.
 
-Use the same signing key for future updates. After review and Windows runtime verification, run **Publish Windows release** from main and confirm publication. The workflow tests, audits, builds a signed draft, checks the installer/signature/manifest consistency, and publishes only after those checks pass. Existing tags/releases are not overwritten. A failed draft must be inspected before retrying. Stable versions require complete approved voice packs. Signed testing versions below 1.0 are published on the same update channel as stable versions (the GitHub latest endpoint); they are explicitly labeled testing releases. A signed updater does not imply Windows Authenticode signing.
+## Development and verification
 
-The actual signed installation and upgrade still need a Windows acceptance test. CI preview installers are deliberately not auto-updating.
+Python 3.12, tkinter, protobuf/gRPC dynamic descriptors, NumPy and PortAudio. `betty/` contains the adapted MIT SC Betty rule/mixer code and SENTINEL-specific UI/controller/profiles. `schema/` contains separately selected versioned descriptors. `third_party/cig/` contains the unmodified official protocol sources and required license/notice. The 5.0 generated descriptor is compiled from those sources, not extracted from the game binary.
 
-## Verification
+```bash
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -q
+python -m grpc_tools.protoc -Ithird_party/cig --include_imports --descriptor_set_out=schema/sc_telemetry_5.0.desc third_party/cig/sc/game/telemetry/v1/api.proto third_party/cig/sc/game/telemetry/v1/types.proto
+```
 
-See [RELEASE_READINESS.md](RELEASE_READINESS.md) and [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Do not describe the application as fully functional in-game until actual telemetry, audio, background operation and signed installation are validated. Never treat a generic annunciator as verified incoming radar lock or missile detection.
+On Windows: `python build_release.py 0.1.0-alpha`.
+
+Automated tests cover warning rules, audio mixing (buffers), telemetry frame decoding, real loopback gRPC authorization including invalid credentials, schema mappings, simulation, redaction and missing data. Live game timing/field behavior, physical audio playback, Windows packaging and signed installer/updater still need real acceptance tests. This is a preview, not production flight software.
+
+## Credits and terms
+
+- **TurboSock / SC Betty** ([upstream](https://github.com/TurboSock/sc-betty), source revision `d02b715`): original application/rules, voice and warning sounds. Code MIT, sounds CC BY 4.0. Original voice and synth tones are reused unchanged from the supplied v1.0 Windows distribution. See `LICENSE`, `CREDITS.md`.
+- **Cloud Imperium Games / RSI**: official 5.0 protocol definitions and compiled descriptor, used under the Star Citizen Developer Terms and Licence. The descriptor was generated; no changes made to the original proto source. See `third_party/cig/LICENSE` and `NOTICE`. Read those terms before developing or distributing an integration. Free, non-commercial use only under those terms.
+- **REDLINE SENTINEL**: original dashboard, protocol profile/controller, new tone generation and supplementary warning rules.
+
+Independent unofficial fan project, not endorsed or supported by RSI or Cloud Imperium Games. Star Citizen and related marks belong to their owners. No game artwork or CIG logos are included. Support: [repository issues](https://github.com/ValleryJS/T.A.C.O/issues). For sensitive or privacy matters, contact the repository owner privately instead of posting secrets or raw diagnostic data publicly.
