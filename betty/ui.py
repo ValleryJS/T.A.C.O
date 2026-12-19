@@ -114,7 +114,7 @@ class SentinelWindow:
         p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8)
 
     def build_about(self):
-        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v0.1.0 rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Missile warning annunciator severity is not a verified lock event. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
+        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v0.1.1-alpha rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Missile warning annunciator severity is not a verified lock event. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
         l=label(r,text,11,MUTED);l.configure(wraplength=730,justify='left');l.pack(fill='x',padx=18,pady=(0,18))
 
     def connect(self):
@@ -168,6 +168,46 @@ class SentinelWindow:
         self.root.after(50,self.refresh)
 
 
-def run():
-    root=tk.Tk();c=Controller();SentinelWindow(root,c);root.mainloop()
-    return 0
+def run(startup_smoke=False):
+    root = tk.Tk()
+    if not startup_smoke:
+        c = Controller()
+        SentinelWindow(root, c)
+        root.mainloop()
+        return 0
+
+    # Exercise the same desktop startup, settings, descriptors, audio initialization,
+    # UI construction and simulation as the normal launcher. Never connect to a game.
+    errors = []
+    root.report_callback_exception = lambda exc, value, tb: errors.append(value)
+    c = None
+    try:
+        c = Controller()
+        window = SentinelWindow(root, c)
+        root.update_idletasks()
+        root.update()
+        if 'OFFLINE' not in window.status.cget('text'):
+            raise RuntimeError('Startup did not reach the offline dashboard')
+        window.demo()
+        deadline = time.monotonic() + 0.75
+        while time.monotonic() < deadline:
+            root.update()
+            if errors:
+                raise RuntimeError('Desktop callback failed') from errors[0]
+            time.sleep(0.025)
+        if c.last_frame is None or 'SIMULATION' not in window.status.cget('text'):
+            raise RuntimeError('Startup smoke test did not receive simulated telemetry')
+        window.show('Warning library')
+        root.update_idletasks()
+        root.update()
+        if errors:
+            raise RuntimeError('Warning library callback failed') from errors[0]
+        if len(window.preview_buttons) < 20:
+            raise RuntimeError('Warning library did not load')
+        return 0
+    finally:
+        try:
+            if c is not None:
+                c.close()
+        finally:
+            root.destroy()

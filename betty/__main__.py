@@ -14,6 +14,7 @@ Commands (the .bat files run these for you):
 """
 import argparse
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import sys
 import time
@@ -34,7 +35,7 @@ def setup_logging():
     os.makedirs(config.app_path("logs"), exist_ok=True)
     fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S")
     log.setLevel(logging.INFO)
-    handlers = [__import__("logging.handlers",fromlist=["RotatingFileHandler"]).RotatingFileHandler(config.app_path("logs", "sentinel.log"), maxBytes=2_000_000, backupCount=2, encoding="utf-8")]
+    handlers = [RotatingFileHandler(config.app_path("logs", "sentinel.log"), maxBytes=2_000_000, backupCount=2, encoding="utf-8")]
     if sys.stdout is not None:          # no console when started by the launcher (pythonw)
         handlers.append(logging.StreamHandler(sys.stdout))
     for h in handlers:

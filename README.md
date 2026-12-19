@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.0-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.1-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required.
 
@@ -14,7 +14,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe launcher.pyw
 ```
 
-The Windows GitHub Actions workflow builds and uploads an unsigned portable preview ZIP (not a signed installer or a production release). Extract an artifact into a writable folder and run `REDLINE SENTINEL.exe`. No Python installation is needed for a successful frozen build.
+The Windows GitHub Actions workflow builds an unsigned portable preview ZIP (not a signed installer or a production release), extracts the archive into a temporary directory, launches its executable, and verifies the dashboard and simulated telemetry before upload. Extract an artifact into a writable folder and run `REDLINE SENTINEL.exe`. No Python installation is needed for a successful frozen build.
 
 ### Star Citizen 5.0 (default)
 
@@ -50,7 +50,7 @@ python -m unittest discover -s tests -q
 python -m grpc_tools.protoc -Ithird_party/cig --include_imports --descriptor_set_out=schema/sc_telemetry_5.0.desc third_party/cig/sc/game/telemetry/v1/api.proto third_party/cig/sc/game/telemetry/v1/types.proto
 ```
 
-On Windows: `python build_release.py 0.1.0-alpha`.
+On Windows: `python build_release.py 0.1.1-alpha`.
 
 Automated tests cover warning rules, audio mixing (buffers), telemetry frame decoding, real loopback gRPC authorization including invalid credentials, schema mappings, simulation, redaction and missing data. Live game timing/field behavior, physical audio playback, Windows packaging and signed installer/updater still need real acceptance tests. This is a preview, not production flight software.
 

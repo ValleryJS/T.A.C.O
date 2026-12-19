@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1-alpha (startup hotfix)
+
+- Fix PyInstaller startup crash caused by dynamically importing `logging.handlers`. Use a static import and explicit hidden-import packaging guard.
+- Require the extracted Windows executable to initialize logging, open its real dashboard, process simulation frames, open the warning library, and close successfully before artifact upload.
+
 ## 0.1.0-alpha (rebuild preview)
 
 - Rebase around SC Betty's MIT warning engine and CC BY 4.0 original audio pack.
