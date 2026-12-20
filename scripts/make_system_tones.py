@@ -27,3 +27,16 @@ for frequency, duration in [(485, .135), (655, .135), (865, .165)]:
 with wave.open(str(folder / 'pilot_online.wav'), 'wb') as w:
     w.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
     w.writeframes(struct.pack('<' + 'h' * len(data), *data))
+
+# Original short warning signatures for experimental major system annunciators.
+for name, notes in {'power_fault':(520,520,380),'cooling_fault':(730,540,730),
+                    'radar_fault':(940,720),'shield_fault':(620,880,620),
+                    'weapon_fault':(860,860,580),'quantum_fault':(480,760,480)}.items():
+    rate=8000; data=[]
+    for freq in notes:
+        n=int(rate*.12)
+        for i in range(n):
+            env=min(1,i/80,(n-i)/80);data.append(int(11000*env*math.sin(2*math.pi*freq*i/rate)))
+        data.extend([0]*int(rate*.055))
+    with wave.open(str(folder/(name+'.wav')),'wb') as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(struct.pack(f'<{len(data)}h',*data))

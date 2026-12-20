@@ -8,14 +8,16 @@ import threading
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
-from . import config
+from . import config, preferences, preflight
+from .sound import output_devices
+from .tray import Tray
 from .controller import Controller
 from .credentials import CredentialStore
 from . import updater
 from .version import VERSION
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
-NICE={'missile':'Incoming missile warning','lock':'Radar lock (MISL)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','pilot_online':'Pilot seat online • tone','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone'}
+NICE={'missile':'Incoming missile warning','lock':'Radar lock (MISL)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','pilot_online':'Pilot seat online • tone','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone','power_fault':'Power system caution','cooling_fault':'Cooling system caution','radar_fault':'Radar / sensors caution','shield_fault':'Shield system caution','weapon_fault':'Weapon system caution','quantum_fault':'Quantum drive caution'}
 
 def nice(name): return NICE.get(name,name.replace('_',' ').capitalize())
 
@@ -74,6 +76,8 @@ class BootSplash:
 class SentinelWindow:
     def __init__(self,root,controller,credential_store=None,enable_updates=True):
         self.root,self.c=root,controller
+        self.tray=Tray(); self.closing=False; self.preflight_heard=False; self.preflight_played=False
+        self.preflight_next=0
         self.credential_store=credential_store or CredentialStore()
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
         self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
@@ -87,7 +91,7 @@ class SentinelWindow:
         brand=tk.Frame(sidebar,bg='#14171c');brand.pack(fill='x',padx=20,pady=(26,30))
         label(brand,'REDLINE',11,RED,'#14171c',True).pack(anchor='w');label(brand,'SENTINEL',22,TEXT,'#14171c',True).pack(anchor='w')
         self.nav={}
-        for page in ('Dashboard','Warning library','Connection','Recordings','Updates','About'):
+        for page in ('Dashboard','Warning library','Connection','Pre-flight','Settings','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
         label(sidebar,'LOCAL / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
@@ -98,8 +102,8 @@ class SentinelWindow:
         footer=tk.Frame(main,bg=BG);footer.pack(fill='x',padx=26,pady=(0,16))
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
-        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
-        root.protocol('WM_DELETE_WINDOW',self.close);self.refresh()
+        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
+        root.protocol('WM_DELETE_WINDOW',self.request_close);self.refresh()
         if self.update_enabled: root.after(1000,self.check_updates)
 
     def page_frame(self,name):
@@ -109,6 +113,7 @@ class SentinelWindow:
         if self.page: self.pages[self.page].pack_forget()
         self.page=name;self.pages[name].pack(fill='both',expand=True);self.heading.config(text=name)
         for n,b in self.nav.items(): b.configure(bg='#302024' if n==name else '#14171c',fg=RED if n==name else TEXT)
+        if name=='Pre-flight':self.refresh_preflight()
 
     def build_dashboard(self):
         p=self.page_frame('Dashboard');top=card(p);top.pack(fill='x',pady=(0,12))
@@ -116,7 +121,7 @@ class SentinelWindow:
         self.context=label(top,'Connect to Star Citizen or run a simulated flight.',10,MUTED);self.context.pack(anchor='w',padx=18,pady=(0,2))
         self.misl_status=label(top,'MISL: no telemetry',10,MUTED);self.misl_status.pack(anchor='w',padx=18,pady=(0,12))
         actions=tk.Frame(top,bg=PANEL);actions.pack(fill='x',padx=18,pady=(0,16))
-        button(actions,'Configure connection',lambda:self.show('Connection'),True).pack(side='left');button(actions,'Run simulation',self.demo).pack(side='left',padx=8)
+        button(actions,'Configure connection',lambda:self.show('Connection'),True).pack(side='left');button(actions,'Run simulation',self.demo).pack(side='left',padx=8);button(actions,'Pre-flight check',lambda:self.show('Pre-flight')).pack(side='left')
         metrics=tk.Frame(p,bg=BG);metrics.pack(fill='x',pady=(0,12))
         for i,(name,caption) in enumerate([('speed','SPEED'),('radar_altitude','RADAR ALTITUDE'),('vertical_speed','VERTICAL SPEED'),('hydrogen_fuel','HYDROGEN'),('quantum_fuel','QUANTUM'),('shield_level','SHIELDS'),('hull_health','HULL'),('fps','TELEMETRY')]):
             col=i%4;row=i//4;metrics.columnconfigure(col,weight=1,uniform='metric')
@@ -147,7 +152,7 @@ class SentinelWindow:
             if q and q not in nice(n).lower() and q not in n:continue
             cfg=self.c.settings['alerts'][n];r=card(self.alerts_frame);r.pack(fill='x',pady=(0,5));r.columnconfigure(0,weight=1)
             label(r,nice(n),11,TEXT,PANEL,True).grid(row=0,column=0,sticky='w',padx=12,pady=8)
-            label(r,'PREVIEW ONLY' if not cfg.get('enabled',True) else 'LOOP' if cfg.get('loop') else 'VOICE / TONE',9,MUTED).grid(row=0,column=1,padx=8)
+            label(r,('EXPERIMENTAL' if cfg.get('enabled') else 'EXPERIMENTAL • OFF') if cfg.get('experimental') else 'PREVIEW ONLY' if not cfg.get('enabled',True) else 'LOOP' if cfg.get('loop') else 'VOICE / TONE',9,MUTED).grid(row=0,column=1,padx=8)
             muted=tk.BooleanVar(value=n in self.c.player.mutes);ttk.Checkbutton(r,text='Mute',variable=muted,command=lambda n=n,v=muted:self.c.mute(n,v.get())).grid(row=0,column=2,padx=5)
             value=self.c.ui_state['volumes'].get(n,100);vlabel=label(r,f'{value}%',10,MUTED);vlabel.grid(row=0,column=4,padx=6)
             self.slider(r,value,lambda v,n=n,l=vlabel:(l.config(text=f'{round(float(v))}%'),self.c.volume(n,v))).grid(row=0,column=3,padx=5)
@@ -155,7 +160,7 @@ class SentinelWindow:
 
     def build_connection(self):
         p=self.page_frame('Connection');form=card(p);form.pack(fill='x',pady=(0,12));label(form,'Game telemetry',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,8))
-        self.profile=tk.StringVar(value='5.0');self.passphrase=tk.StringVar(value=self.credential_store.load());self.port=tk.StringVar(value='2942')
+        self.profile=tk.StringVar(value=self.c.prefs['profile']);self.passphrase=tk.StringVar(value=self.credential_store.load());self.port=tk.StringVar(value=str(self.c.prefs['port']))
         self.remember=tk.BooleanVar(value=self.credential_store.available)
         for caption,var,kind in [('Protocol profile',self.profile,'combo'),('Port (localhost)',self.port,'text'),('Telemetry passphrase',self.passphrase,'secret')]:
             r=tk.Frame(form,bg=PANEL);r.pack(fill='x',padx=18,pady=6);label(r,caption,11).pack(anchor='w',pady=(0,5))
@@ -171,6 +176,112 @@ class SentinelWindow:
 
     def instruct(self):
         value=self.profile.get();self.instructions.config(text=('Star Citizen 5.0: enable telemetry in the game installation user.cfg with server.game.telemetry.enabled = 1. Restart the launcher and game. Copy the passphrase from Options > Comms. No trigger actions are needed.' if value=='5.0' else 'Legacy 4.10: set the Windows user environment variable GRPC_CLIENT_SERVER_ENABLED=true and restart the launcher/game. Uses the bundled 4.10 schema. No passphrase.'))
+
+    def build_settings(self):
+        p=self.page_frame('Settings');r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'Startup and background',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,5))
+        self.auto_connect=tk.BooleanVar(value=self.c.prefs['auto_connect'])
+        self.close_to_tray=tk.BooleanVar(value=self.c.prefs['close_to_tray'])
+        ttk.Checkbutton(r,text='Automatically connect to local telemetry on startup',variable=self.auto_connect,command=self.save_startup_settings).pack(anchor='w',padx=18,pady=5)
+        t=ttk.Checkbutton(r,text='Close window to system tray (keeps warnings running)',variable=self.close_to_tray,command=self.save_startup_settings);t.pack(anchor='w',padx=18,pady=5)
+        if not self.tray.available:t.configure(state='disabled')
+        ar=tk.Frame(r,bg=PANEL);ar.pack(fill='x',padx=18,pady=(4,14))
+        self.tray_btn=button(ar,'Minimize to tray',self.hide_to_tray);self.tray_btn.pack(side='left');self.tray_btn.configure(state='normal' if self.tray.available else 'disabled')
+        button(ar,'Exit SENTINEL',self.close).pack(side='left',padx=8)
+        r=card(p);r.pack(fill='x',pady=(0,12));label(r,'Audio output',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,4))
+        self.output=tk.StringVar(value=self.c.output)
+        self.output_combo=ttk.Combobox(r,textvariable=self.output,state='readonly');self.output_combo.pack(fill='x',padx=18,pady=5,ipady=4)
+        ar=tk.Frame(r,bg=PANEL);ar.pack(fill='x',padx=18,pady=(4,8));button(ar,'Refresh devices',self.refresh_devices).pack(side='left');self.apply_output_btn=button(ar,'Apply output',self.apply_output,True);self.apply_output_btn.pack(side='left',padx=8)
+        self.audio_status=label(r,self.c.audio_error or self.c.audio_notice or 'Separate output for SENTINEL warnings.',10,MUTED);self.audio_status.configure(wraplength=690,justify='left');self.audio_status.pack(fill='x',padx=18,pady=(0,12))
+        self.refresh_devices()
+        r=card(p);r.pack(fill='x');label(r,'Experimental malfunction warnings',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,4))
+        self.experimental=tk.BooleanVar(value=self.c.prefs['experimental'])
+        self.experimental_check=ttk.Checkbutton(r,text='Enable six new 5.0 system cautions',variable=self.experimental,command=self.apply_experimental);self.experimental_check.pack(anchor='w',padx=18,pady=4)
+        note=label(r,'Power, cooling, radar, shield, weapon and quantum drive major indicators. Original electronic tones; unverified in live flight. Disabled by default.',10,MUTED);note.configure(wraplength=680,justify='left');note.pack(fill='x',padx=18,pady=(2,14))
+
+    def save_startup_settings(self):
+        try:self.c.save_preferences(auto_connect=self.auto_connect.get(),close_to_tray=self.close_to_tray.get())
+        except OSError:
+            self.auto_connect.set(self.c.prefs['auto_connect']);self.close_to_tray.set(self.c.prefs['close_to_tray']);messagebox.showerror('Settings','Could not save preferences.',parent=self.root)
+
+    def refresh_devices(self):
+        try: choices=['System default',*output_devices()]
+        except Exception: choices=['System default']
+        if self.c.output not in choices:choices.append(self.c.output)
+        self.output_combo.configure(values=choices)
+        if self.output.get() not in choices:self.output.set(self.c.output)
+
+    def apply_output(self):
+        if self.update_installing:return
+        try:self.c.select_output(self.output.get())
+        except Exception as exc:
+            self.audio_status.config(text=str(exc) if isinstance(exc,ValueError) else 'Could not open this playback device. Previous output retained.',fg=GOLD);self.output.set(self.c.output);return
+        self.preflight_heard=False;self.preflight_played=False;self.audio_status.config(text='Playback output selected. Verify it in Pre-flight.',fg=GREEN)
+
+    def apply_experimental(self):
+        if self.update_installing:return
+        try:self.c.set_experimental(self.experimental.get());self.render_rows()
+        except (ValueError,OSError) as exc:self.experimental.set(self.c.prefs['experimental']);messagebox.showwarning('Warnings',str(exc),parent=self.root)
+
+    def build_preflight(self):
+        p=self.page_frame('Pre-flight');r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'Pre-flight systems check',18,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,4))
+        label(r,'Local diagnostics only. No interaction with the game controls.',10,MUTED).pack(anchor='w',padx=18,pady=(0,10))
+        self.preflight_values={}
+        for name,caption in [('telemetry','Telemetry link'),('audio','Audio stream'),('sounds','Warning sound files'),('warning_engine','Warning engine'),('engine_test','Simulated warning test'),('heard','Speaker confirmation')]:
+            row=tk.Frame(r,bg=PANEL2);row.pack(fill='x',padx=18,pady=3)
+            label(row,caption,11,TEXT,PANEL2).pack(side='left',padx=12,pady=8)
+            val=label(row,'NOT TESTED',10,MUTED,PANEL2,True);val.pack(side='right',padx=12);self.preflight_values[name]=val
+        ar=tk.Frame(r,bg=PANEL);ar.pack(fill='x',padx=18,pady=14)
+        button(ar,'Run self-test',self.run_preflight,True).pack(side='left');self.test_tone_btn=button(ar,'Play test tone',self.test_tone);self.test_tone_btn.pack(side='left',padx=8)
+        self.heard_btn=button(ar,'Confirm heard',self.confirm_heard);self.heard_btn.pack(side='left');self.heard_btn.configure(state='disabled')
+        label(p,'The audible test is available only while disconnected. A simulated test never proves live game compatibility.',10,MUTED,BG).pack(anchor='w')
+
+    def run_preflight(self):
+        try:passed=preflight.engine_test()
+        except Exception:passed=False
+        self.preflight_values['engine_test'].config(text='PASS (SIMULATED)' if passed else 'FAILED',fg=GREEN if passed else RED)
+        self.refresh_preflight()
+
+    def refresh_preflight(self):
+        if not hasattr(self,'preflight_values'):return
+        for key,value in preflight.checks(self.c).items():
+            self.preflight_values[key].config(text=value,fg=GREEN if value in ('READY','LIVE') or key=='warning_engine' else GOLD)
+        self.preflight_values['heard'].config(text='CONFIRMED' if self.preflight_heard else 'AWAITING CONFIRMATION' if self.preflight_played else 'NOT TESTED',fg=GREEN if self.preflight_heard else MUTED)
+        self.test_tone_btn.config(state='normal' if self.c.mode=='Offline' and self.preflight_values['audio'].cget('text')=='READY' else 'disabled')
+        self.heard_btn.config(state='normal' if self.preflight_played and not self.preflight_heard and self.c.mode=='Offline' else 'disabled')
+
+    def test_tone(self):
+        if self.c.mode!='Offline' or preflight.checks(self.c)['audio']!='READY':return
+        self.c.player.stop();self.c.player.play_once('preflight','sentinel/pilot_online.wav',time.time())
+        self.preflight_played=True;self.preflight_heard=False;self.refresh_preflight()
+
+    def confirm_heard(self):
+        if self.preflight_played and self.c.mode=='Offline':self.preflight_heard=True;self.refresh_preflight()
+
+    def auto_connect_startup(self):
+        if self.c.mode!='Offline' or self.update_installing:return
+        args=preferences.auto_connection(self.c.prefs,self.credential_store.load())
+        if args is None:return
+        try:self.c.start_live(*args);self.render_rows()
+        except (OSError,ValueError):self.show('Connection');self.connection_msg.config(text='Automatic connection unavailable. Check your connection settings.')
+
+    def hide_to_tray(self):
+        if not self.tray.available:return
+        try:self.tray.start()
+        except Exception:messagebox.showwarning('System tray','Could not create the tray icon. SENTINEL remains open.',parent=self.root)
+
+    def request_close(self):
+        if self.c.prefs['close_to_tray'] and self.tray.available and not self.update_installing:self.hide_to_tray()
+        else:self.close()
+
+    def poll_tray(self):
+        for command in self.tray.drain():
+            if command=='ready':self.root.withdraw()
+            elif command=='restore':self.root.deiconify();self.root.lift()
+            elif command=='exit':self.close();return False
+            elif command=='error':self.root.deiconify();messagebox.showwarning('System tray','Tray icon unavailable; SENTINEL remains open.',parent=self.root)
+        return True
 
     def build_recordings(self):
         p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8)
@@ -246,6 +357,8 @@ class SentinelWindow:
             self.c.start_live(self.profile.get(),value,int(self.port.get()))
         except Exception as e:
             messagebox.showerror('Connection',str(e),parent=self.root);return
+        try:self.c.save_preferences(profile=self.profile.get(),port=int(self.port.get()))
+        except OSError:messagebox.showwarning('Connection','Connection started, but settings could not be saved.',parent=self.root)
         if self.profile.get()=='5.0':
             try:
                 if self.remember.get() and self.credential_store.available: self.credential_store.save(value)
@@ -281,9 +394,12 @@ class SentinelWindow:
         path=self.c.recorder.folder;os.makedirs(path,exist_ok=True)
         if hasattr(os,'startfile'):os.startfile(path)
         else:messagebox.showinfo('Recorded files',path,parent=self.root)
-    def close(self):self.c.close();self.root.destroy()
+    def close(self):
+        if self.closing:return
+        self.closing=True;self.tray.stop();self.c.close();self.root.destroy()
 
     def refresh(self):
+        if self.closing or not self.poll_tray():return
         try:self.c.poll()
         except Exception as e: self.c.stop();self.detail.config(text='Session error: '+str(e)[:110]);self.root.after(500,self.refresh);return
         self.poll_updates()
@@ -317,6 +433,10 @@ class SentinelWindow:
         for t,n,a,approx,m in list(c.history)[:40]:self.history.insert('end',f"{time.strftime('%H:%M:%S',time.localtime(t))}  {'ON' if a else 'OFF'}  {nice(n)}{' (sim)' if m=='Simulation' else ''}")
         for b in self.preview_buttons:b.config(state='normal' if mode=='Offline' else 'disabled')
         self.rec_btn.config(text='Stop recording' if c.recorder.active else 'Start recording');self.rec_status.config(text=f'Recording: {c.recorder.frames} frames' if c.recorder.active else f'Last recording: {c.recorder.frames} frames' if c.recorder.frames else 'Not recording')
+        offline=(mode=='Offline' and not self.update_installing)
+        self.apply_output_btn.config(state='normal' if offline else 'disabled');self.experimental_check.config(state='normal' if offline else 'disabled')
+        if self.page=='Pre-flight' and time.monotonic()>=self.preflight_next:
+            self.preflight_next=time.monotonic()+1;self.refresh_preflight()
         self.root.after(50,self.refresh)
 
 
@@ -326,8 +446,9 @@ def run(startup_smoke=False):
         splash=BootSplash(root);splash.stage('Loading telemetry and audio…',.35);root.update()
         c = Controller()
         splash.stage('Loading warning library…',.7);root.update()
-        SentinelWindow(root, c)
+        window=SentinelWindow(root, c)
         splash.finish()
+        root.after(100,window.auto_connect_startup)
         root.mainloop()
         return 0
 
@@ -355,6 +476,20 @@ def run(startup_smoke=False):
             time.sleep(0.025)
         if c.last_frame is None or 'SIMULATION' not in window.status.cget('text'):
             raise RuntimeError('Startup smoke test did not receive simulated telemetry')
+        window.show('Pre-flight');window.run_preflight()
+        if window.preflight_values['engine_test'].cget('text')!='PASS (SIMULATED)':raise RuntimeError('Pre-flight self-test failed')
+        window.show('Settings');root.update_idletasks();root.update()
+        if window.tray.available:
+            window.tray.start()
+            deadline=time.monotonic()+8
+            while not window.tray.ready and time.monotonic()<deadline:
+                time.sleep(.025)
+            if not window.tray.ready:raise RuntimeError('Packaged tray icon failed to initialize')
+            window.poll_tray();root.update_idletasks()
+            if root.state()!='withdrawn':raise RuntimeError('Tray did not hide the window')
+            window.tray.post('restore');window.poll_tray();root.update_idletasks()
+            if root.state()=='withdrawn':raise RuntimeError('Tray did not restore the window')
+            window.tray.stop()
         window.show('Warning library')
         root.update_idletasks()
         root.update()
@@ -366,6 +501,7 @@ def run(startup_smoke=False):
     finally:
         try:
             if c is not None:
+                if "window" in locals():window.tray.stop()
                 c.close()
         finally:
             root.destroy()

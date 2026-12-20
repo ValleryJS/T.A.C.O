@@ -16,7 +16,7 @@ if len(sys.argv)>1 and sys.argv[1]!=VERSION:
 
 def main():
     if sys.platform!='win32': raise SystemExit('Build on Windows: PyInstaller does not cross-compile.')
-    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','logging.handlers','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
+    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','logging.handlers','--hidden-import','pystray._win32','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
     # Independent helper: the main executable and its DLLs can be replaced only after it exits.
     subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed','--name','SentinelUpdater','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'updater_launcher.py')],cwd=ROOT)
     app=ROOT/'dist'/'REDLINE SENTINEL'

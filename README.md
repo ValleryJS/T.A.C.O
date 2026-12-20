@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.6-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.7-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -34,6 +34,14 @@ Older builds lack the updater and must install 0.1.6-alpha once. GitHub Actions 
 ### Legacy 4.10
 
 Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENABLED=true`, fully restart the game and launcher, then connect without a passphrase. Includes the 4.10.201.48085 descriptor from the original application. This is a compatibility profile, not a guarantee of continued support on later builds. Do not mix 4.10 and 5.0 descriptors: wire field numbers changed.
+
+## Desktop readiness and settings
+
+- **Settings:** automatic connection on launch (default on when a valid saved passphrase is available, or the last configured legacy profile is selected), optional close-to-tray, explicit minimize and exit. The tray keeps the app and warnings running; Exit actually closes the session. A rejected passphrase stops automatic retries. Disconnect stops the current session.
+- **Audio output:** choose a stereo-capable playback endpoint by host API and device name. Refresh and apply while disconnected. Unavailable saved devices fall back to the system default on launch if possible. Verify actual playback with the pre-flight test tone; the app does not claim that a connected stream is audible.
+- **Pre-flight:** check actual telemetry status, audio-stream readiness, configured WAV files and an isolated simulated warning-engine run. The offline test tone requires manual confirmation. Simulation is never labeled live.
+- **Experimental malfunction warnings (5.0):** opt in from Settings while disconnected. Six distinct original tones indicate sustained MAJOR power, cooling, radar/sensors, shields, weapons and quantum drive annunciators from CIG. Unknown, OFF and MINOR do not trigger them; quantum travel suppresses the quantum caution. Live meanings and timings require player confirmation. The warning library allows preview even when the experiment is disabled. Legacy 4.10 is unchanged.
+- Non-secret desktop preferences (`preferences.json`) are stored locally and preserved by the updater. No secret is written there.
 
 ## Warning system
 

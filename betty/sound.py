@@ -193,12 +193,35 @@ def _fastest_output(sd):
     return None
 
 
+def output_devices(sd=None):
+    """Stable display key (host API + device name), only stereo-capable output endpoints."""
+    if sd is None:
+        import sounddevice as sd
+    apis=sd.query_hostapis()
+    result={}
+    duplicates=set()
+    for i,dev in enumerate(sd.query_devices()):
+        if dev['max_output_channels']<2:continue
+        key=f"{apis[dev['hostapi']]['name']} | {dev['name']}"
+        if key in result:duplicates.add(key)
+        result[key]=i
+    for key in duplicates:result.pop(key) # ambiguous names: do not silently select wrong device
+    return result
+
+
+def resolve_output(sd,key):
+    if key=='System default':return _fastest_output(sd)
+    devices=output_devices(sd)
+    if key not in devices:raise ValueError('Selected playback device is not available. Refresh the list or choose System default.')
+    return devices[key]
+
+
 class MixerPlayer(_FilePlayer):
     """Two-layer player: background loop + voice on top. start_stream=False = no audio device
     (used by the tests, which call render() directly)."""
 
     def __init__(self, folder, cache_folder, loop_volume=1.0, voice_volume=1.0, start_stream=True,
-                 rate=None):
+                 rate=None, output="System default"):
         super().__init__(folder, cache_folder)
         import numpy as np
         self.np = np
@@ -213,12 +236,14 @@ class MixerPlayer(_FilePlayer):
         self.stream = None
         if start_stream:
             import sounddevice as sd
-            device = _fastest_output(sd)
+            device = resolve_output(sd,output)
             info = sd.query_devices(device)
             self.rate = int(rate or info["default_samplerate"])
             self.stream = sd.OutputStream(device=device, samplerate=self.rate, channels=2, dtype="float32",
                                           latency="low", callback=self._callback)
-            self.stream.start()
+            try:self.stream.start()
+            except Exception:
+                self.stream.close();raise
             log.info("sound: two-layer mixer on '%s' (%s) at %d Hz, %.0f ms output delay",
                      info["name"], sd.query_hostapis(info["hostapi"])["name"], self.rate,
                      self.stream.latency * 1000)

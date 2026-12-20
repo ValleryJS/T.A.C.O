@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.7-alpha (avionics readiness)
+
+- Auto-connect to local telemetry on launch using saved Windows credentials and the last selected protocol/port; Settings can disable it.
+- Windows notification-area icon with Open and Exit, manual minimize and optional close-to-tray.
+- Select and persist a stereo-capable playback device without restarting; failed selections retain the prior output.
+- Pre-flight readiness checks, isolated warning-engine exercise, optional offline audible confirmation and explicit live/simulation status.
+- Six opt-in experimental 5.0 major system indicator cautions: power, cooling, sensors, shields, weapons and quantum. Distinct original tones; no fault inferred from missing/off/minor data.
+
 ## 0.1.6-alpha (portable updates and boot sequence)
 
 - Add an opt-in Windows updater with automatic preview discovery, SHA-256/size validation, safe staged extraction, filesystem rollback and preserved local user settings/recordings. Publish versioned unsigned GitHub prereleases only after Windows tests, executable startup and updater replacement gates.

@@ -11,3 +11,5 @@ ui_state.json
 *.tmp
 *.dpapi
 telemetry-*.tmp
+
+preferences.json

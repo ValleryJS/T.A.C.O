@@ -201,7 +201,7 @@ def _preserve(install, new):
         elif prior.is_file() and incoming.is_file():
             # Unsupported/missing base prevents safe three-way migration. Leave live install unchanged.
             raise ValueError(f'Missing original default for {name}; cannot safely preserve settings.')
-    for name in ('ui_state.json',):
+    for name in ('ui_state.json','preferences.json'):
         if (install/name).is_file(): shutil.copy2(install/name,new/name)
     for name in ('Recorder','logs'):
         if (install/name).is_dir(): shutil.copytree(install/name,new/name,dirs_exist_ok=True)

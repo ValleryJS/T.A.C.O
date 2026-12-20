@@ -105,10 +105,11 @@ class TestTerrain(unittest.TestCase):
 class TestUnknownValues(unittest.TestCase):
     def test_no_data_never_fires(self):
         from betty.state import GameState
-        from helpers import field_map
-        empty = GameState(field_map())
+        from betty.profiles import prepare
+        cfgs, fields, schema = prepare(S, "5.0", experimental=True)
+        empty = GameState(fields, schema=schema)
         for name, (func, _) in rules.RULES.items():
-            cfg = dict(S["alerts"][name], seconds=10, min_descent_mps=5)
+            cfg = dict(cfgs["alerts"][name], seconds=10, min_descent_mps=5)
             self.assertFalse(func(empty, cfg, STATES).active, name)
 
     def test_left_out_zero_means_zero(self):

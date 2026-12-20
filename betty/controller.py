@@ -3,7 +3,7 @@ from collections import deque
 from copy import deepcopy
 import logging
 import time
-from . import config
+from . import config, preferences
 from .connection import TelemetryConnection
 from .engine import Engine
 from .profiles import prepare
@@ -51,19 +51,28 @@ def demo_frame(elapsed):
 
 
 class Controller:
-    def __init__(self, base_settings=None, player=None):
+    def __init__(self, base_settings=None, player=None, preferences_path=None):
         self.base_settings = base_settings or config.load_settings()
         self.ui_state = config.load_ui_state()
+        self.preferences_path=preferences_path
+        self.prefs=preferences.load(preferences_path)
         self.audio_error = ''
+        self.audio_notice = ''
+        self.output = self.prefs['output']
         if player is not None:
             self.player = player
         else:
             try:
-                self.player = MixerPlayer(config.app_path('sounds'),config.app_path('cache'))
+                self.player = self._new_player(self.output)
             except Exception as exc:
                 log.warning('Audio output unavailable: %s',type(exc).__name__)
-                self.player = FakePlayer()
-                self.audio_error = 'No audio output. Check your default Windows playback device and restart SENTINEL.'
+                try:
+                    if self.output=='System default':raise exc
+                    self.player=self._new_player('System default');self.output='System default'
+                    self.audio_notice='Saved playback device unavailable. Using system default.'
+                except Exception:
+                    self.player = FakePlayer()
+                    self.audio_error = 'No audio output. Select a playback device in Settings.'
         self.player.set_master(self.ui_state['master']/100)
         for name, value in self.ui_state['volumes'].items(): self.player.set_volume(name,value/100)
         for name in self.ui_state['mutes']: self.player.set_mute(name,True)
@@ -75,11 +84,39 @@ class Controller:
         self.last_demo = None
         self.version = '5.0'
         self.recorder = None
-        self.configure('5.0')
+        self.configure(self.prefs['profile'])
+
+    def _new_player(self, output):
+        return MixerPlayer(config.app_path('sounds'),config.app_path('cache'),output=output)
+
+    def save_preferences(self, **changes):
+        updated={**self.prefs,**changes};preferences.save(updated,self.preferences_path);self.prefs=preferences.load(self.preferences_path)
+
+    def select_output(self, output):
+        if self.mode!='Offline':raise ValueError('Disconnect before changing the audio output.')
+        if output==self.output and not self.audio_error and isinstance(self.player,MixerPlayer):
+            self.save_preferences(output=output);self.audio_notice='';return
+        # Open the replacement before closing the current stream. A failed selection leaves the old player intact.
+        replacement=self._new_player(output)
+        try:self.save_preferences(output=output)
+        except Exception:replacement.close();raise
+        old=self.player
+        replacement.set_master(old.master)
+        for name,value in old.volumes.items():replacement.set_volume(name,value)
+        for name in old.mutes:replacement.set_mute(name,True)
+        self.player=replacement;self.output=output;self.audio_error='';self.audio_notice='';self._reset_engine()
+        try:
+            old.stop()
+            if hasattr(old,'close'):old.close()
+        except Exception:log.warning('Previous output could not be closed cleanly.')
+
+    def set_experimental(self, enabled):
+        if self.mode!='Offline':raise ValueError('Disconnect before changing warning rules.')
+        self.save_preferences(experimental=bool(enabled));self.configure(self.version)
 
     def configure(self, version):
         self.version=version
-        self.settings,self.fields,self.schema=prepare(self.base_settings,version)
+        self.settings,self.fields,self.schema=prepare(self.base_settings,version,experimental=self.prefs['experimental'])
         self._reset_engine()
         self.recorder=Recorder(config.app_path('Recorder'), self.schema.source.rsplit('/',1)[-1])
 

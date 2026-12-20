@@ -1,0 +1,51 @@
+"""Non-secret desktop preferences. Credentials remain exclusively in DPAPI."""
+import json
+from pathlib import Path
+import os
+import tempfile
+from . import config
+
+DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
+            'close_to_tray':False, 'experimental':False}
+
+
+def _clean(values):
+    if not isinstance(values,dict): values={}
+    p=DEFAULTS.copy()
+    for key in ('auto_connect','close_to_tray','experimental'):
+        if isinstance(values.get(key),bool): p[key]=values[key]
+    if values.get('profile') in ('5.0','4.10'): p['profile']=values['profile']
+    port=values.get('port')
+    if type(port) is int and 1<=port<=65535: p['port']=port
+    output=values.get('output')
+    if isinstance(output,str) and 0<len(output)<=512 and '\x00' not in output: p['output']=output
+    return p
+
+
+def load(path=None):
+    path=Path(path or config.app_path('preferences.json'))
+    try:
+        if path.stat().st_size>65536: return DEFAULTS.copy()
+        return _clean(json.loads(path.read_text(encoding='utf-8')))
+    except (OSError,ValueError): return DEFAULTS.copy()
+
+
+def save(values,path=None):
+    path=Path(path or config.app_path('preferences.json'))
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,delete=False) as f:
+        tmp=Path(f.name)
+        try: json.dump(_clean(values),f,indent=2)
+        except BaseException:
+            f.close();tmp.unlink(missing_ok=True);raise
+    try: os.replace(tmp,path)
+    finally: tmp.unlink(missing_ok=True)
+
+
+def auto_connection(values, secret):
+    p=_clean(values)
+    if not p['auto_connect']: return None
+    if p['profile']=='5.0':
+        if not isinstance(secret,str) or not secret.strip(): return None
+        return p['profile'],secret,p['port']
+    return p['profile'],'',p['port']

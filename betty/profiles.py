@@ -6,7 +6,7 @@ from .schema import load_schema
 PROFILES = {'5.0': 'sc_telemetry_5.0.desc', '4.10': 'sc_telemetry_LIVE_4.10.201.48085.desc'}
 
 
-def prepare(settings, version):
+def prepare(settings, version, experimental=False):
     if version not in PROFILES:
         raise ValueError('Unknown telemetry profile')
     settings = deepcopy(settings)
@@ -67,5 +67,7 @@ def prepare(settings, version):
             settings['alerts'][name] = {'sound': 'sentinel/'+file, 'below_ratio': threshold, 'repeat_seconds': repeat, 'cooldown_seconds': repeat, 'confirm_seconds': 1.0, 'enabled': True}
         p = settings['engine']['priority']
         p[4:4] = ['hull_critical','oxygen_critical','health_critical','shield_critical']
+        from .malfunctions import add
+        add(settings, field_map, experimental)
     schema = load_schema(config.app_path('schema', PROFILES[version]))
     return settings, field_map, schema
