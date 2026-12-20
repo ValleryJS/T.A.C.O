@@ -41,7 +41,7 @@ def demo_frame(elapsed):
     # A calm baseline, then gear transition, inferred lock, inbound warning, fuel and terrain.
     t = elapsed % 40
     misl = ('MAJOR_FLASHING' if 8 <= t < 15 else
-            'MINOR_ON' if 5 <= t < 8 or 15 <= t < 17 else 'NOMINAL')
+            'MAJOR_ON' if 5 <= t < 8 or 15 <= t < 17 else 'NOMINAL')
     diving = 25 <= t < 30
     return {'vehicle':{'state':{'name':'Anvil F8C Lightning (simulation)', 'class_name':'ANVL_Lightning_F8C', 'type':'VEHICLE_TYPE_SPACESHIP',
         'health':.87,'shields':{'level':.65},'master_mode':{'mode':'VEHICLE_MASTER_MODE_SCM','spooled':True},

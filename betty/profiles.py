@@ -13,7 +13,8 @@ def prepare(settings, version):
     settings['connection']['profile'] = version
     field_map = config.load_field_map()
     # Both schemas expose the same MISL severity enum, not independent lock and
-    # launch events. The split is a provisional interpretation for flight testing.
+    # launch events. Player flight testing confirmed MAJOR_ON for lock and
+    # MAJOR_FLASHING for an active missile. Minor states remain provisional.
     # Combined mode restores the conservative all-active missile annunciation.
     states = settings['states']
     mode = states.get('missile_mode', 'severity_split')
@@ -25,6 +26,13 @@ def prepare(settings, version):
         lock_states = set(states['missile_lock'])
         inbound_states = set(states['missile_inbound'])
         active = set(states['light_on'])
+        # Migrate the exact v0.1.3 default in memory, even if a user retains their
+        # old settings.toml. Do not overwrite any custom nondefault mapping.
+        if lock_states == {'MINOR_ON', 'MINOR_FLASHING'} and inbound_states == {'MAJOR_ON', 'MAJOR_FLASHING'}:
+            states['missile_lock'] = ['MINOR_ON', 'MAJOR_ON']
+            states['missile_inbound'] = ['MINOR_FLASHING', 'MAJOR_FLASHING']
+            lock_states = set(states['missile_lock'])
+            inbound_states = set(states['missile_inbound'])
         if (not lock_states or not inbound_states or lock_states & inbound_states
                 or lock_states | inbound_states != active):
             raise ValueError('MISL split must assign each active state to exactly one warning')

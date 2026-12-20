@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4-alpha (flight-tested MISL correction)
+
+- Player observed `MAJOR_ON` during lock-only and `MAJOR_FLASHING` during an active incoming missile. Replace the incorrect minor/major split with steady/flashing routing.
+- Only flashing MISL triggers the missile tone and countermeasure reminder; steady MISL plays the lock tone. Minor states follow the same policy provisionally.
+- Migrate the exact old default mapping in memory, preserve custom valid mappings, update simulation and routing regression tests.
+
 ## 0.1.3-alpha (missile / lock routing)
 
 - Restore the existing experimental MISL severity mapping in both live profiles: minor → radar-lock loop, major → incoming-missile loop and countermeasure reminders. No game actions.

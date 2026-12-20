@@ -122,11 +122,12 @@ ground_alerts = ["pull_up", "terrain", "sink_rate", "too_low_gear", "proximity"]
 #   NOMINAL, OFF, MINOR_FLASHING, MINOR_ON, MAJOR_FLASHING, MAJOR_ON
 light_on = ["MINOR_FLASHING", "MINOR_ON", "MAJOR_FLASHING", "MAJOR_ON"]   # "light is on"
 # CIG exposes MISL severity, not independent lock and launch events.
-# Provisional flight-test mapping: minor = lock, major = incoming missile.
+# Player flight test: MAJOR_ON = lock, MAJOR_FLASHING = active missile.
+# Minor states follow the same steady/flashing policy provisionally (not flight-tested).
 # Set missile_mode = "combined" to restore a single warning for all active MISL states.
 missile_mode = "severity_split"
-missile_inbound = ["MAJOR_FLASHING", "MAJOR_ON"]
-missile_lock = ["MINOR_FLASHING", "MINOR_ON"]
+missile_inbound = ["MINOR_FLASHING", "MAJOR_FLASHING"]
+missile_lock = ["MINOR_ON", "MAJOR_ON"]
 gear_up = ["RETRACTED", "RETRACTING"]
 # Which countermeasure is which. In Star Citizen DECOY = flares, NOISE = chaff.
 countermeasure_types = { chaff = "NOISE", flares = "DECOY" }
@@ -177,7 +178,7 @@ fallback_enabled = true
 fallback_near_planet_below_m = 3000    # "altitude" field (above sea level), m
 fallback_vs_below_mps = -10            # m/s
 
-[alerts.missile]              # MISL light in a "major" state (GUESS)
+[alerts.missile]              # flashing MISL indicator
 sound = "missile.wav"
 loop = true
 cooldown_seconds = 0
@@ -192,7 +193,7 @@ stop_on_clear = true
 cooldown_seconds = 0
 confirm_seconds = 0.3         # starts together with the missile warning
 
-[alerts.lock]                 # inferred lock from configured MISL severity
+[alerts.lock]                 # steady MISL indicator
 enabled = true
 sound = "lock.wav"
 loop = true

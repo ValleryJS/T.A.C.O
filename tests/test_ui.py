@@ -114,7 +114,7 @@ class TestWindow(unittest.TestCase):
             win.demo();win.refresh();root.update_idletasks()
             self.assertIn('SIMULATION',win.status.cget('text'))
             self.assertIn('MISL: NOMINAL',win.misl_status.cget('text'))
-            self.assertIn('Severity split (inferred)',win.misl_status.cget('text'))
+            self.assertIn('Steady / flashing split',win.misl_status.cget('text'))
             win.show('Warning library');root.update_idletasks()
             self.assertGreater(len(win.preview_buttons),20)
             win.stop();win.show('Connection');win.refresh()

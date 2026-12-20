@@ -55,7 +55,7 @@ def proximity(s, cfg, states):
 
 
 def missile(s, cfg, states):
-    """MISL light in a 'major' state = missile inbound (GUESS, see settings.toml)."""
+    """Flashing MISL: active missile warning (MAJOR_FLASHING observed in flight)."""
     return Result(_in(s.get("missile_light"), states["missile_inbound"]))
 
 
@@ -65,7 +65,7 @@ def chaff(s, cfg, states):
 
 
 def lock(s, cfg, states):
-    """Inferred lock: configured minor MISL states, not a documented lock event."""
+    """Steady MISL: inferred lock (MAJOR_ON observed in user flight testing)."""
     active = _in(s.get("missile_light"), states["missile_lock"])
     return Result(active, approximate=active)
 

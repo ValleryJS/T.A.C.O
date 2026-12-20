@@ -6,7 +6,7 @@ import wave
 
 from helpers import frame, hold, run
 
-MISSILE = frame(misl="MAJOR_ON")
+MISSILE = frame(misl="MAJOR_FLASHING")
 CALM = frame()
 
 
@@ -37,7 +37,7 @@ class TestChaffFlares(unittest.TestCase):
 
     def test_pull_up_outranks_chaff_on_the_voice_layer(self):
         # missile + diving at the same time: PULL UP speaks first, chaff waits for a gap
-        e, p, _ = run(hold(frame(misl="MAJOR_ON", radar=120, vs=-60), 0, 4))
+        e, p, _ = run(hold(frame(misl="MAJOR_FLASHING", radar=120, vs=-60), 0, 4))
         voices = [c[2] for c in p.calls if c[1] == "play"]
         self.assertEqual(voices[0], "pull_up")
         self.assertIn("chaff", voices)

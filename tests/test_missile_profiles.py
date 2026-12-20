@@ -1,4 +1,4 @@
-"""MISL severity split regression through the real profile and protobuf decoder.
+"""MISL steady/flashing split regression through the real profile and protobuf decoder.
 
 These synthetic enum fixtures verify routing, not the live meaning of MISL states.
 """
@@ -40,19 +40,19 @@ class TestMissileProfiles(unittest.TestCase):
     def loops(self):
         return [n for _, action, n in self.player.calls if action == 'loop']
 
-    def test_minor_lock_uses_only_lock_tone_then_escalates_and_downgrades(self):
+    def test_observed_major_lock_uses_only_lock_tone_then_escalates_and_downgrades(self):
         for version in ('5.0', '4.10'):
             with self.subTest(version=version):
                 self.setup_profile(version)
                 self.assertEqual(check_sounds(app_path('sounds'), self.settings), [])
                 self.hold('NOMINAL')
                 self.assertIsNone(self.player.loop_name)
-                self.hold('MINOR_ON')
+                self.hold('MAJOR_ON')
                 self.assertEqual(self.player.loop_name, 'lock')
                 self.assertEqual(self.loops(), ['lock'])
                 self.assertNotIn('chaff', self.voices())
                 self.assertTrue(self.engine.tracks['lock'].approximate)
-                self.hold('MINOR_FLASHING')
+                self.hold('MINOR_ON')
                 self.assertEqual(self.loops(), ['lock'])
                 self.assertNotIn('chaff', self.voices())
                 self.hold('MAJOR_FLASHING')
@@ -60,23 +60,32 @@ class TestMissileProfiles(unittest.TestCase):
                 self.assertEqual(self.loops(), ['lock', 'missile'])
                 self.assertNotIn('lock', self.engine.active_alerts())
                 self.assertIn('chaff', self.voices())
-                self.hold('MAJOR_ON')
+                self.hold('MINOR_FLASHING')
                 self.assertEqual(self.loops(), ['lock', 'missile'])
-                self.hold('MINOR_ON')
+                self.hold('MAJOR_ON')
                 self.assertEqual(self.player.loop_name, 'lock')
                 self.assertNotIn('missile', self.engine.active_alerts())
                 self.assertNotIn('chaff', self.engine.active_alerts())
                 voice_count = len(self.voices())
-                self.hold('MINOR_FLASHING', seconds=5)
+                self.hold('MAJOR_ON', seconds=5)
                 self.assertEqual(len(self.voices()), voice_count)
                 self.assertEqual(self.loops(), ['lock', 'missile', 'lock'])
                 self.hold('NOMINAL')
                 self.assertIsNone(self.player.loop_name)
 
-    def test_major_without_prior_lock_is_inbound(self):
+    def test_flashing_without_prior_lock_is_inbound(self):
         self.setup_profile('5.0')
-        self.hold('MAJOR_ON')
+        self.hold('MAJOR_FLASHING')
         self.assertEqual(self.loops(), ['missile'])
+        self.assertIn('chaff', self.voices())
+
+    def test_provisional_minor_steady_and_flashing_mapping(self):
+        self.setup_profile('5.0')
+        self.hold('MINOR_ON')
+        self.assertEqual(self.loops(), ['lock'])
+        self.assertNotIn('chaff', self.voices())
+        self.hold('MINOR_FLASHING')
+        self.assertEqual(self.loops(), ['lock', 'missile'])
         self.assertIn('chaff', self.voices())
 
     def test_unknown_missing_off_and_radar_subsystem_fault_do_not_warn(self):
@@ -96,6 +105,25 @@ class TestMissileProfiles(unittest.TestCase):
                 self.assertEqual(self.loops(), ['missile'])
                 self.assertIn('chaff', self.voices())
                 self.assertNotIn('lock', self.engine.active_alerts())
+
+    def test_legacy_default_settings_migrate_on_startup(self):
+        for version in ('5.0', '4.10'):
+            with self.subTest(version=version):
+                base = load_settings()
+                base['states']['missile_lock'] = ['MINOR_ON', 'MINOR_FLASHING']
+                base['states']['missile_inbound'] = ['MAJOR_ON', 'MAJOR_FLASHING']
+                prepared, _, _ = prepare(base, version)
+                self.assertEqual(set(prepared['states']['missile_lock']), {'MINOR_ON', 'MAJOR_ON'})
+                self.assertEqual(set(prepared['states']['missile_inbound']), {'MINOR_FLASHING', 'MAJOR_FLASHING'})
+                self.assertEqual(base['states']['missile_lock'], ['MINOR_ON', 'MINOR_FLASHING'])
+
+    def test_custom_valid_mapping_remains_unchanged(self):
+        base = load_settings()
+        base['states']['missile_lock'] = ['MAJOR_ON']
+        base['states']['missile_inbound'] = ['MINOR_ON', 'MINOR_FLASHING', 'MAJOR_FLASHING']
+        prepared, _, _ = prepare(base, '5.0')
+        self.assertEqual(prepared['states']['missile_lock'], ['MAJOR_ON'])
+        self.assertEqual(prepared['states']['missile_inbound'], base['states']['missile_inbound'])
 
     def test_overlapping_or_incomplete_state_mapping_is_rejected(self):
         for inbound in (['MAJOR_ON'], ['MAJOR_ON', 'MAJOR_FLASHING', 'MINOR_ON']):

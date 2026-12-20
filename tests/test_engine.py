@@ -32,7 +32,7 @@ class TestLandingMute(unittest.TestCase):
         self.assertEqual(plays(p), [])
 
     def test_mute_does_not_silence_missiles(self):
-        landing = frame(radar=30, speed=20, gear="DEPLOYED", misl="MAJOR_ON")
+        landing = frame(radar=30, speed=20, gear="DEPLOYED", misl="MAJOR_FLASHING")
         e, p, _ = run(hold(landing, 0, 3))
         self.assertEqual(plays(p, "loop"), [plays(p, "loop")[0]])
         self.assertEqual(plays(p, "loop")[0][2], "missile")
@@ -62,8 +62,8 @@ class TestPriority(unittest.TestCase):
 
     def test_pull_up_talks_over_the_missile_loop(self):
         # two layers: the missile loop keeps going underneath while PULL UP speaks
-        seq = hold(frame(misl="MAJOR_ON"), 0, 2)
-        seq += hold(frame(misl="MAJOR_ON", radar=120, vs=-60), 2, 4)
+        seq = hold(frame(misl="MAJOR_FLASHING"), 0, 2)
+        seq += hold(frame(misl="MAJOR_FLASHING", radar=120, vs=-60), 2, 4)
         e, p, _ = run(seq)
         names = [(c[1], c[2]) for c in p.calls]
         self.assertEqual(names[0], ("loop", "missile"))
@@ -81,7 +81,7 @@ class TestLoops(unittest.TestCase):
 
     def test_loop_stops_when_game_goes_quiet(self):
         # frames stop (game closed / left seat) -> data goes stale -> loop stops
-        seq = hold(frame(misl="MAJOR_ON"), 0, 2) + [(2 + i / 10, None) for i in range(40)]
+        seq = hold(frame(misl="MAJOR_FLASHING"), 0, 2) + [(2 + i / 10, None) for i in range(40)]
         e, p, _ = run(seq)
         self.assertEqual(p.calls[-1][1], "stop")
 

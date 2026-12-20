@@ -79,7 +79,7 @@ class TestUrgency(unittest.TestCase):
         self.assertTrue(self.plays('terrain'))
 
     def test_missile_reminders_continue_then_stop(self):
-        self.feed(hold(frame(misl='MAJOR_ON'), 0, 12))
+        self.feed(hold(frame(misl='MAJOR_FLASHING'), 0, 12))
         self.assertGreaterEqual(len(self.plays('chaff')), 4)
         self.feed(hold(frame(), 12, 4))
         self.assertIsNone(self.player.loop_name)

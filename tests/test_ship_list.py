@@ -111,7 +111,7 @@ class TestSizeClasses(unittest.TestCase):
 
 GROUND = ["sink_rate", "pull_up", "too_low_gear", "terrain"]
 # low, diving, slow, gear up, prox on, AND a missile: everything wants to fire
-DANGER = dict(radar=40, vs=-30, speed=90, gear="RETRACTED", prox="MAJOR_ON", misl="MAJOR_ON")
+DANGER = dict(radar=40, vs=-30, speed=90, gear="RETRACTED", prox="MAJOR_ON", misl="MAJOR_FLASHING")
 
 
 class TestNoGroundAlerts(unittest.TestCase):
