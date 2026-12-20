@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3-alpha (missile / lock routing)
+
+- Restore the existing experimental MISL severity mapping in both live profiles: minor → radar-lock loop, major → incoming-missile loop and countermeasure reminders. No game actions.
+- Preserve the single background loop and confirmation/clear delays, and stop missile reminders when the higher-severity episode ends.
+- Expose raw MISL state in the dashboard and log enum transitions locally for flight-test feedback; label radar lock as inferred, not a confirmed CIG event.
+- Add `missile_mode = "combined"` fallback and reject overlapping/incomplete severity maps. Update the simulation and test both protocol descriptors through the real decoder.
+
 ## 0.1.2-alpha (urgency and escalation)
 
 - Escalate from terrain caution to PULL UP when a valid radar altitude and a sustained descent at flight speed indicate three seconds or less to impact, including moderate descents under 50 m/s. Preserve ship-class stopping-distance and landing/recovery gates.

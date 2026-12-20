@@ -7,7 +7,7 @@ from . import config
 from .controller import Controller
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
-NICE={'missile':'Incoming missile warning','lock':'Radar lock tone (preview only)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone'}
+NICE={'missile':'Incoming missile warning','lock':'Radar lock (inferred)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone'}
 
 def nice(name): return NICE.get(name,name.replace('_',' ').capitalize())
 
@@ -57,7 +57,8 @@ class SentinelWindow:
     def build_dashboard(self):
         p=self.page_frame('Dashboard');top=card(p);top.pack(fill='x',pady=(0,12))
         self.ship=label(top,'No spacecraft connected',20,TEXT,PANEL,True);self.ship.pack(anchor='w',padx=18,pady=(16,2))
-        self.context=label(top,'Connect to Star Citizen or run a simulated flight.',10,MUTED);self.context.pack(anchor='w',padx=18,pady=(0,12))
+        self.context=label(top,'Connect to Star Citizen or run a simulated flight.',10,MUTED);self.context.pack(anchor='w',padx=18,pady=(0,2))
+        self.misl_status=label(top,'MISL: no telemetry',10,MUTED);self.misl_status.pack(anchor='w',padx=18,pady=(0,12))
         actions=tk.Frame(top,bg=PANEL);actions.pack(fill='x',padx=18,pady=(0,16))
         button(actions,'Configure connection',lambda:self.show('Connection'),True).pack(side='left');button(actions,'Run simulation',self.demo).pack(side='left',padx=8)
         metrics=tk.Frame(p,bg=BG);metrics.pack(fill='x',pady=(0,12))
@@ -90,7 +91,7 @@ class SentinelWindow:
             if q and q not in nice(n).lower() and q not in n:continue
             cfg=self.c.settings['alerts'][n];r=card(self.alerts_frame);r.pack(fill='x',pady=(0,5));r.columnconfigure(0,weight=1)
             label(r,nice(n),11,TEXT,PANEL,True).grid(row=0,column=0,sticky='w',padx=12,pady=8)
-            label(r,'PREVIEW ONLY' if not cfg.get('enabled',True) else 'LOOP' if cfg.get('loop') else 'VOICE / TONE',9,MUTED).grid(row=0,column=1,padx=8)
+            label(r,'PREVIEW ONLY' if not cfg.get('enabled',True) else 'INFERRED' if n=='lock' else 'LOOP' if cfg.get('loop') else 'VOICE / TONE',9,MUTED).grid(row=0,column=1,padx=8)
             muted=tk.BooleanVar(value=n in self.c.player.mutes);ttk.Checkbutton(r,text='Mute',variable=muted,command=lambda n=n,v=muted:self.c.mute(n,v.get())).grid(row=0,column=2,padx=5)
             value=self.c.ui_state['volumes'].get(n,100);vlabel=label(r,f'{value}%',10,MUTED);vlabel.grid(row=0,column=4,padx=6)
             self.slider(r,value,lambda v,n=n,l=vlabel:(l.config(text=f'{round(float(v))}%'),self.c.volume(n,v))).grid(row=0,column=3,padx=5)
@@ -114,7 +115,7 @@ class SentinelWindow:
         p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8)
 
     def build_about(self):
-        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v0.1.2-alpha rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Missile warning annunciator severity is not a verified lock event. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
+        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v0.1.3-alpha rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Radar lock is inferred from MISL severity (minor = lock, major = incoming warning); not a verified lock event. The dashboard shows the raw state for flight testing. Combined mode is available in settings.toml. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
         l=label(r,text,11,MUTED);l.configure(wraplength=730,justify='left');l.pack(fill='x',padx=18,pady=(0,18))
 
     def connect(self):
@@ -148,6 +149,9 @@ class SentinelWindow:
         self.detail.config(text=msg);self.connection_msg.config(text=conn.detail if conn else 'Not connected to the game')
         self.ship.config(text=(c.state.get('ship_name') or c.state.get('ship_model') or 'On foot / no spacecraft') if receiving else 'No spacecraft connected')
         self.context.config(text=f"{c.version}  •  {c.state.get('crew_role') or c.state.get('locomotion') or 'No crew role'}  •  {c.state.get('master_mode') or 'Unknown mode'}" if receiving else 'Connect to Star Citizen or run a simulated flight.')
+        misl=c.state.get('missile_light') if receiving else None
+        warning_mode=c.settings['states']['missile_mode']
+        self.misl_status.config(text=f"MISL: {misl or 'NO DATA'}  •  {'Severity split (inferred)' if warning_mode=='severity_split' else 'Combined warning'}",fg=GOLD if misl in c.settings['states']['light_on'] else MUTED)
         for name,w in self.widgets.items():
             v=c.state.get(name) if receiving else None
             if name=='fps':v=(conn.fps() if conn else 20) if receiving else None

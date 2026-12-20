@@ -38,14 +38,15 @@ def scrub_frame(frame):
 
 def demo_frame(elapsed):
     """Deterministic game-shaped test flight; never connects to the game."""
-    # A calm baseline, then gear transition, threat, fuel warning, shallow terrain approach and recovery.
+    # A calm baseline, then gear transition, inferred lock, inbound warning, fuel and terrain.
     t = elapsed % 40
-    missile = 8 <= t < 15
+    misl = ('MAJOR_FLASHING' if 8 <= t < 15 else
+            'MINOR_ON' if 5 <= t < 8 or 15 <= t < 17 else 'NOMINAL')
     diving = 25 <= t < 30
     return {'vehicle':{'state':{'name':'Anvil F8C Lightning (simulation)', 'class_name':'ANVL_Lightning_F8C', 'type':'VEHICLE_TYPE_SPACESHIP',
         'health':.87,'shields':{'level':.65},'master_mode':{'mode':'VEHICLE_MASTER_MODE_SCM','spooled':True},
         'power':{'engines':True,'powerplants':True,'shield_generators':True,'weapons':True,'coolers':True,'life_support':True,'sensors':True},
-        'annunciators':{'misl':'ANNUNCIATOR_STATE_MAJOR_FLASHING' if missile else 'ANNUNCIATOR_STATE_NOMINAL','prox':'ANNUNCIATOR_STATE_MAJOR_ON' if diving else 'ANNUNCIATOR_STATE_NOMINAL','thr':'ANNUNCIATOR_STATE_NOMINAL','qdrv':'ANNUNCIATOR_STATE_OFF','hit':'ANNUNCIATOR_STATE_NOMINAL'},
+        'annunciators':{'misl':'ANNUNCIATOR_STATE_'+misl,'prox':'ANNUNCIATOR_STATE_MAJOR_ON' if diving else 'ANNUNCIATOR_STATE_NOMINAL','thr':'ANNUNCIATOR_STATE_NOMINAL','qdrv':'ANNUNCIATOR_STATE_OFF','hit':'ANNUNCIATOR_STATE_NOMINAL'},
         'flight':{'state':{'is_landed':False,'gear':'VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED' if t<4 else 'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED'},'settings':{'ifcs_coupled':{'enabled':True,'active':True}}, 'instruments':{'speed':130 if diving else 120,'radar_altitude':max(35,175-(t-25)*30) if diving else 1200,'altitude':1800,'vertical_speed_indicator':-30 if diving else 0,'hydrogen_fuel':.12 if 17<=t<24 else .85,'quantum_fuel':.72,'atmospheric_density':.5,'boost':{'reserves':.82,'critical':False}}}}}, 'actor':{'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_SEATED','crew_role':'ACTOR_CREW_ROLE_PILOT'},'vitals':{'oxygen':{'current':99,'max':100},'health':{'current':100,'max':100}}},'game':{'state':'GAME_STATE_IN_GAME'}}
 
 
@@ -84,6 +85,7 @@ class Controller:
 
     def _reset_engine(self):
         self.player.stop()
+        self.last_misl = None
         c=self.settings['connection']; e=self.settings['engine']
         self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=config.load_ship_classes().get('wing_guns',{}),weapon_names=config.load_weapon_names())
         self.state.full_frame = self.version == '5.0'
@@ -127,6 +129,12 @@ class Controller:
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
+            misl = self.state.get('missile_light')
+            if misl != self.last_misl:
+                # Local diagnostic only: a raw enum transition, not identity or targeting data.
+                if self.mode == 'Live':
+                    log.info('MISL state: %s -> %s', self.last_misl or 'NO DATA', misl or 'NO DATA')
+                self.last_misl = misl
             if self.recorder and self.recorder.active: self.recorder.add(t,scrub_frame(frame))
             self.engine.tick(self.state,t)
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:

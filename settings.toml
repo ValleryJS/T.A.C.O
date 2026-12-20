@@ -121,7 +121,10 @@ ground_alerts = ["pull_up", "terrain", "sink_rate", "too_low_gear", "proximity"]
 # Warning-light states the game can send:
 #   NOMINAL, OFF, MINOR_FLASHING, MINOR_ON, MAJOR_FLASHING, MAJOR_ON
 light_on = ["MINOR_FLASHING", "MINOR_ON", "MAJOR_FLASHING", "MAJOR_ON"]   # "light is on"
-# GUESS (not yet seen in a recording): MISL light major = missile inbound, minor = locked on.
+# CIG exposes MISL severity, not independent lock and launch events.
+# Provisional flight-test mapping: minor = lock, major = incoming missile.
+# Set missile_mode = "combined" to restore a single warning for all active MISL states.
+missile_mode = "severity_split"
 missile_inbound = ["MAJOR_FLASHING", "MAJOR_ON"]
 missile_lock = ["MINOR_FLASHING", "MINOR_ON"]
 gear_up = ["RETRACTED", "RETRACTING"]
@@ -189,7 +192,8 @@ stop_on_clear = true
 cooldown_seconds = 0
 confirm_seconds = 0.3         # starts together with the missile warning
 
-[alerts.lock]                 # MISL light in a "minor" state (GUESS)
+[alerts.lock]                 # inferred lock from configured MISL severity
+enabled = true
 sound = "lock.wav"
 loop = true
 cooldown_seconds = 0

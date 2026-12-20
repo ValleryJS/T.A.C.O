@@ -17,7 +17,7 @@ class TestOfficialProtocol(unittest.TestCase):
     def test_map_and_audio(self):
         for name,spec in self.fields.items(): self.assertTrue(self.schema.has_path(spec['path']),name)
         self.assertEqual(check_sounds(app_path('sounds'),self.settings),[])
-        self.assertFalse(self.settings['alerts']['lock']['enabled'])
+        self.assertTrue(self.settings['alerts']['lock']['enabled'])
     def test_optional_presence(self):
         state=GameState(self.fields,schema=self.schema)
         state.update({'vehicle':{'state':{'flight':{'instruments':{}},'class_name':'x'}}},1)
@@ -52,7 +52,7 @@ class TestOfficialProtocol(unittest.TestCase):
         p=FakePlayer();c=Controller(player=p);c.start_demo(now=100)
         for i in range(750):c.poll(100+i*.05)
         names={a for _,kind,a in p.calls if kind in ('play','loop')}
-        self.assertIn('missile',names);self.assertIn('chaff',names);self.assertIn('bingo_fuel',names);self.assertIn('pull_up',names);self.assertNotIn('lock',names)
+        self.assertIn('missile',names);self.assertIn('chaff',names);self.assertIn('bingo_fuel',names);self.assertIn('pull_up',names);self.assertIn('lock',names)
         c.stop();self.assertIsNone(p.loop_name);self.assertEqual(c.engine.active_alerts(),[])
     def test_record_redaction(self):
         f=demo_frame(0);f['actor']['state'].update(player_name='player',uec_balance='2',location={'x':1},tracked_contract={'x':1});f['vehicle']['state']['quantum_travel']={'state':'OFF','destination':{'display_name':'location'}}

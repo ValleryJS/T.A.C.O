@@ -65,8 +65,9 @@ def chaff(s, cfg, states):
 
 
 def lock(s, cfg, states):
-    """MISL light in a 'minor' state = someone has a lock (GUESS)."""
-    return Result(_in(s.get("missile_light"), states["missile_lock"]))
+    """Inferred lock: configured minor MISL states, not a documented lock event."""
+    active = _in(s.get("missile_light"), states["missile_lock"])
+    return Result(active, approximate=active)
 
 
 def hit(s, cfg, states):

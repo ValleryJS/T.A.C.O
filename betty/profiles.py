@@ -12,11 +12,26 @@ def prepare(settings, version):
     settings = deepcopy(settings)
     settings['connection']['profile'] = version
     field_map = config.load_field_map()
-    if version == '5.0':
-        # MISL is a missile warning indicator, not a documented radar-lock detector.
-        settings['states']['missile_inbound'] = settings['states']['light_on'][:]
-        settings['states']['missile_lock'] = []
+    # Both schemas expose the same MISL severity enum, not independent lock and
+    # launch events. The split is a provisional interpretation for flight testing.
+    # Combined mode restores the conservative all-active missile annunciation.
+    states = settings['states']
+    mode = states.get('missile_mode', 'severity_split')
+    if mode == 'combined':
+        states['missile_inbound'] = states['light_on'][:]
+        states['missile_lock'] = []
         settings['alerts']['lock']['enabled'] = False
+    elif mode == 'severity_split':
+        lock_states = set(states['missile_lock'])
+        inbound_states = set(states['missile_inbound'])
+        active = set(states['light_on'])
+        if (not lock_states or not inbound_states or lock_states & inbound_states
+                or lock_states | inbound_states != active):
+            raise ValueError('MISL split must assign each active state to exactly one warning')
+    else:
+        raise ValueError('Unknown missile_mode: choose severity_split or combined')
+    states['missile_mode'] = mode
+    if version == '5.0':
         # Optional proto3 fields omitted by CIG are unknown, not zero.
         for name in ('altitude', 'quantum_fuel', 'gear', 'vtol', 'transformation'):
             field_map[name].pop('default', None)
@@ -44,9 +59,5 @@ def prepare(settings, version):
             settings['alerts'][name] = {'sound': 'sentinel/'+file, 'below_ratio': threshold, 'repeat_seconds': repeat, 'cooldown_seconds': repeat, 'confirm_seconds': 1.0, 'enabled': True}
         p = settings['engine']['priority']
         p[4:4] = ['hull_critical','oxygen_critical','health_critical','shield_critical']
-    else:
-        # Keep the original inference opt-in; disabled by default for actual live operation.
-        settings['alerts']['lock']['enabled'] = False
-        settings['states']['missile_inbound'] = settings['states']['light_on'][:]
     schema = load_schema(config.app_path('schema', PROFILES[version]))
     return settings, field_map, schema
