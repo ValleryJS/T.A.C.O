@@ -85,7 +85,7 @@ class TestUpdateSelection(unittest.TestCase):
 class TestInstall(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()  # Windows temp paths may use 8.3 aliases
         self.install=layout(self.root/'installed','0.1.6-alpha','[sound]\nvolume=1\n[alerts.old]\nrepeat=3\n')
         self.new=layout(self.root/'new','0.1.7-alpha','[sound]\nvolume=2\n[alerts.old]\nrepeat=4\n[alerts.new]\nenabled=true\n')
         self.zip=self.root/'next.zip'
