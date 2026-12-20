@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.5-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.6-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -16,12 +16,18 @@ py -3.12 -m venv .venv
 
 The Windows GitHub Actions workflow builds an unsigned portable preview ZIP (not a signed installer or a production release), extracts the archive into a temporary directory, launches its executable, and verifies the dashboard and simulated telemetry before upload. Extract an artifact into a writable folder and run `REDLINE SENTINEL.exe`. No Python installation is needed for a successful frozen build.
 
+### Updates (portable Windows preview)
+
+From 0.1.6-alpha onward, SENTINEL checks the public GitHub preview channel in the background on startup. Open **Updates** to check manually. A newer verified preview enables **Download + install** while disconnected; confirm to download, close, replace the installation and restart. The app checks the ZIP size and SHA-256 from the official GitHub release API. The preview is **unsigned** (this is not independent publisher signing). The helper stages the verified archive in the installation's parent directory and keeps the previous directory as `REDLINE SENTINEL.backup-…`, restoring it if replacement fails. It preserves UI volume/mutes, recordings, logs, compatible TOML customizations and the per-user DPAPI passphrase. The old directory retains additional custom files; new packaged defaults take priority for retired or obsolete settings. Keep the installation in a writable dedicated folder; no administrator privileges or execution-policy bypass are required.
+
+Older builds lack the updater and must install 0.1.6-alpha once. GitHub Actions publishes an unsigned **prerelease** after tests and extracted executable/update smoke tests, only from the development branch. Existing released versions are never overwritten by the workflow. Use a new version number in `betty/version.py` for each release. Source/Linux runs do not self-update or store telemetry secrets. Internet failures do not stop the cockpit application.
+
 ### Star Citizen 5.0 (default)
 
 1. In your installed game's `user.cfg`, add `server.game.telemetry.enabled = 1`.
 2. Fully restart the game and RSI Launcher.
 3. In the game, go to **Options > Comms**, copy the telemetry passphrase. Paste it into SENTINEL's **Connection** page, select `5.0`, port `2942`, and choose Connect.
-4. Spawn into the game. A green LIVE indicator means real frames are arriving. Authentication errors explicitly ask for a new passphrase. No command-trigger setting is necessary. A passphrase is kept in process memory only and never saved to settings or logs.
+4. Spawn into the game. A green LIVE indicator means real frames are arriving. Authentication errors explicitly ask for a new passphrase. No command-trigger setting is necessary. The **Remember passphrase on this Windows account** option saves it using current-user Windows DPAPI encryption in `%LOCALAPPDATA%\REDLINE\SENTINEL\telemetry.dpapi`; it is restored into the masked input on startup. Uncheck or choose Forget saved passphrase to remove it. No plaintext fallback, no passphrase in settings, logs, recordings, update requests or Git.
 
 5.0 uses the official [StarDeck protocol](https://github.com/cig-oss/sc-stardeck-plugin/tree/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1), via only `TelemetryStream`. The client connects exclusively to localhost, disables HTTP proxying for gRPC and does not inject, read game memory or send commands. No game files are modified by SENTINEL.
 
@@ -51,7 +57,7 @@ python -m unittest discover -s tests -q
 python -m grpc_tools.protoc -Ithird_party/cig --include_imports --descriptor_set_out=schema/sc_telemetry_5.0.desc third_party/cig/sc/game/telemetry/v1/api.proto third_party/cig/sc/game/telemetry/v1/types.proto
 ```
 
-On Windows: `python build_release.py 0.1.5-alpha`.
+On Windows: `python build_release.py`.
 
 Automated tests cover warning rules, audio mixing (buffers), telemetry frame decoding, real loopback gRPC authorization including invalid credentials, schema mappings, simulation, redaction and missing data. Live game timing/field behavior, physical audio playback, Windows packaging and signed installer/updater still need real acceptance tests. This is a preview, not production flight software.
 

@@ -1,4 +1,4 @@
-"""The hard rules: read-only, localhost only."""
+"""Read-only localhost game telemetry; network access limited to designated updaters."""
 import glob
 import os
 import re
@@ -31,11 +31,11 @@ class TestReadOnly(unittest.TestCase):
 
 
 class TestLocalhostOnly(unittest.TestCase):
-    def test_only_the_ship_updater_uses_the_internet(self):
+    def test_only_explicit_updater_modules_use_the_internet(self):
         for path in glob.glob(os.path.join(APP, "betty", "*.py")):
             with open(path, encoding="utf-8") as f:
                 code = f.read()
-            if os.path.basename(path) == "update_ships.py":
+            if os.path.basename(path) in ("update_ships.py", "updater.py"):
                 continue
             for word in ("urllib", "requests", "http.client", "socket"):
                 self.assertNotIn("import " + word, code, path)

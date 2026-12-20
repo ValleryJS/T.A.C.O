@@ -1,10 +1,18 @@
 """REDLINE SENTINEL desktop control surface. Original aviation-inspired interface."""
 import os
 import time
+import math
+import queue
+import tempfile
+import threading
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
 from . import config
 from .controller import Controller
+from .credentials import CredentialStore
+from . import updater
+from .version import VERSION
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
 NICE={'missile':'Incoming missile warning','lock':'Radar lock (MISL)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','pilot_online':'Pilot seat online • tone','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone'}
@@ -19,9 +27,56 @@ def button(parent,text,command,primary=False):
 def card(parent): return tk.Frame(parent,bg=PANEL,highlightcolor=BORDER,highlightbackground=BORDER,highlightthickness=1)
 
 
+class BootSplash:
+    """Short animated avionics boot sequence; the dashboard is only shown when ready."""
+    def __init__(self,root):
+        self.root=root;self.started=time.monotonic();root.withdraw()
+        self.window=tk.Toplevel(root);self.window.overrideredirect(True);self.window.configure(bg=BG)
+        w,h=540,310;x=(root.winfo_screenwidth()-w)//2;y=(root.winfo_screenheight()-h)//2
+        self.window.geometry(f'{w}x{h}+{x}+{y}');self.window.lift()
+        self.canvas=tk.Canvas(self.window,width=w,height=h,bg=BG,highlightthickness=1,highlightbackground=BORDER);self.canvas.pack(fill='both',expand=True)
+        c=self.canvas;c.create_rectangle(0,0,w,5,fill=RED,outline='')
+        cx,cy=111,143
+        for radius in (22,43,65,84): c.create_oval(cx-radius,cy-radius,cx+radius,cy+radius,outline='#343940',width=1)
+        c.create_line(cx-90,cy,cx+90,cy,fill='#343940');c.create_line(cx,cy-90,cx,cy+90,fill='#343940')
+        c.create_arc(cx-84,cy-84,cx+84,cy+84,start=20,extent=86,style='arc',outline=RED,width=3)
+        self.sweep=c.create_line(cx,cy,cx+84,cy,fill=RED,width=3)
+        c.create_oval(cx-4,cy-4,cx+4,cy+4,fill='white',outline='')
+        c.create_text(222,69,text='REDLINE',anchor='w',fill=RED,font=('Segoe UI',13,'bold'))
+        c.create_text(220,103,text='SENTINEL',anchor='w',fill=TEXT,font=('Segoe UI',31,'bold'))
+        c.create_text(222,137,text='Spacecraft warning system',anchor='w',fill=MUTED,font=('Segoe UI',11))
+        c.create_text(222,163,text=f'VERSION {VERSION}',anchor='w',fill=MUTED,font=('Consolas',10))
+        c.create_rectangle(28,255,512,262,fill=PANEL2,outline='')
+        self.progress=c.create_rectangle(28,255,29,262,fill=RED,outline='')
+        self.status=c.create_text(28,239,text='Initializing local systems…',anchor='w',fill=TEXT,font=('Segoe UI',10))
+        c.create_text(28,283,text='LOCAL TELEMETRY  /  READ ONLY',anchor='w',fill=MUTED,font=('Consolas',9))
+        self.anim=None; self._animate(); self.window.update_idletasks()
+
+    def _animate(self):
+        a=(time.monotonic()-self.started)*4.8
+        self.canvas.coords(self.sweep,111,143,111+84*math.cos(a),143+84*math.sin(a))
+        self.anim=self.window.after(30,self._animate)
+
+    def stage(self,text,fraction):
+        self.canvas.itemconfigure(self.status,text=text)
+        self.canvas.coords(self.progress,28,255,28+484*max(0,min(1,fraction)),262)
+        self.window.update_idletasks()
+
+    def finish(self,minimum=1.15):
+        self.stage('Systems online',1)
+        delay=max(0,int((minimum-(time.monotonic()-self.started))*1000))
+        def close():
+            if self.anim is not None: self.window.after_cancel(self.anim)
+            self.window.destroy()
+        self.window.after(delay,close);self.root.wait_window(self.window);self.root.deiconify()
+
+
 class SentinelWindow:
-    def __init__(self,root,controller):
+    def __init__(self,root,controller,credential_store=None,enable_updates=True):
         self.root,self.c=root,controller
+        self.credential_store=credential_store or CredentialStore()
+        self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
+        self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
         root.title('REDLINE SENTINEL');root.configure(bg=BG);root.geometry('1180x760');root.minsize(1000,660)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TCheckbutton',background=PANEL,foreground=TEXT,font=('Segoe UI',10));style.map('TCheckbutton',background=[('active',PANEL2)],foreground=[('active',TEXT)])
@@ -32,7 +87,7 @@ class SentinelWindow:
         brand=tk.Frame(sidebar,bg='#14171c');brand.pack(fill='x',padx=20,pady=(26,30))
         label(brand,'REDLINE',11,RED,'#14171c',True).pack(anchor='w');label(brand,'SENTINEL',22,TEXT,'#14171c',True).pack(anchor='w')
         self.nav={}
-        for page in ('Dashboard','Warning library','Connection','Recordings','About'):
+        for page in ('Dashboard','Warning library','Connection','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
         label(sidebar,'LOCAL / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
@@ -43,8 +98,9 @@ class SentinelWindow:
         footer=tk.Frame(main,bg=BG);footer.pack(fill='x',padx=26,pady=(0,16))
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
-        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_recordings();self.build_about();self.show('Dashboard')
+        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
         root.protocol('WM_DELETE_WINDOW',self.close);self.refresh()
+        if self.update_enabled: root.after(1000,self.check_updates)
 
     def page_frame(self,name):
         p=tk.Frame(self.content,bg=BG);self.pages[name]=p;return p
@@ -99,11 +155,16 @@ class SentinelWindow:
 
     def build_connection(self):
         p=self.page_frame('Connection');form=card(p);form.pack(fill='x',pady=(0,12));label(form,'Game telemetry',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,8))
-        self.profile=tk.StringVar(value='5.0');self.passphrase=tk.StringVar();self.port=tk.StringVar(value='2942')
-        for caption,var,kind in [('Protocol profile',self.profile,'combo'),('Port (localhost)',self.port,'text'),('Telemetry passphrase (not saved)',self.passphrase,'secret')]:
+        self.profile=tk.StringVar(value='5.0');self.passphrase=tk.StringVar(value=self.credential_store.load());self.port=tk.StringVar(value='2942')
+        self.remember=tk.BooleanVar(value=self.credential_store.available)
+        for caption,var,kind in [('Protocol profile',self.profile,'combo'),('Port (localhost)',self.port,'text'),('Telemetry passphrase',self.passphrase,'secret')]:
             r=tk.Frame(form,bg=PANEL);r.pack(fill='x',padx=18,pady=6);label(r,caption,11).pack(anchor='w',pady=(0,5))
             if kind=='combo': ttk.Combobox(r,textvariable=var,values=['5.0','4.10'],state='readonly',font=('Segoe UI',11)).pack(fill='x',ipady=4)
             else: tk.Entry(r,textvariable=var,show='•' if kind=='secret' else '',bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat',font=('Segoe UI',12)).pack(fill='x',ipady=7)
+        remember_row=tk.Frame(form,bg=PANEL);remember_row.pack(fill='x',padx=18,pady=4)
+        check=ttk.Checkbutton(remember_row,text='Remember passphrase on this Windows account',variable=self.remember,command=self.remember_changed);check.pack(side='left')
+        if not self.credential_store.available: check.configure(state='disabled')
+        button(remember_row,'Forget saved passphrase',self.forget_passphrase).pack(side='right')
         self.instructions=label(form,'',11,MUTED);self.instructions.configure(justify='left',wraplength=730);self.instructions.pack(fill='x',padx=18,pady=10);self.profile.trace_add('write',lambda *_:self.instruct());self.instruct()
         actions=tk.Frame(form,bg=PANEL);actions.pack(fill='x',padx=18,pady=(4,18));button(actions,'Connect to game',self.connect,True).pack(side='left');button(actions,'Run simulation',self.demo).pack(side='left',padx=8)
         note=card(p);note.pack(fill='x');label(note,'Connection diagnostics',13,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4));self.connection_msg=label(note,'Offline',11,MUTED);self.connection_msg.configure(wraplength=730,justify='left');self.connection_msg.pack(fill='x',padx=18,pady=(0,15))
@@ -114,15 +175,98 @@ class SentinelWindow:
     def build_recordings(self):
         p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8)
 
+    def build_updates(self):
+        p=self.page_frame('Updates');r=card(p);r.pack(fill='x')
+        label(r,'SENTINEL updates',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4))
+        label(r,f'Installed version  {VERSION}',11,MUTED).pack(anchor='w',padx=18,pady=(0,8))
+        self.update_status=label(r,'Checking is available in the portable Windows build.' if not self.update_enabled else 'Ready to check the preview channel.',11,TEXT,PANEL)
+        self.update_status.configure(wraplength=680,justify='left');self.update_status.pack(fill='x',padx=18,pady=10)
+        self.update_progress=ttk.Progressbar(r,orient='horizontal',mode='determinate',maximum=100);self.update_progress.pack(fill='x',padx=18,pady=7)
+        actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(6,18))
+        self.check_button=button(actions,'Check for updates',self.check_updates);self.check_button.pack(side='left')
+        self.install_button=button(actions,'Download + install',self.install_new,True);self.install_button.pack(side='left',padx=10)
+        self.install_button.configure(state='disabled'); self.check_button.configure(state='normal' if self.update_enabled else 'disabled')
+        disclaimer=label(r,'Preview builds are unsigned. Downloads are checked against GitHub release SHA-256 metadata. Updates run only after you confirm, with the old installation retained as a backup.',10,MUTED)
+        disclaimer.configure(wraplength=680,justify='left');disclaimer.pack(fill='x',padx=18,pady=(0,12))
+
+    def check_updates(self):
+        if not self.update_enabled or self.update_busy: return
+        self.update_busy=True;self.check_button.configure(state='disabled');self.install_button.configure(state='disabled');self.update_status.config(text='Checking official GitHub preview releases…')
+        def work():
+            try: self.update_queue.put(('checked',updater.check_for_update()))
+            except Exception: self.update_queue.put(('error','Could not check for updates. Check your internet connection and try again.'))
+        threading.Thread(target=work,daemon=True,name='update-check').start()
+
+    def install_new(self):
+        if self.update_busy or not self.available_update or self.c.mode!='Offline': return
+        update=self.available_update
+        if not messagebox.askyesno('Install preview update',f'Download and install {update.version}? SENTINEL will close and restart. The unsigned preview is checked using GitHub SHA-256 metadata. Your settings and recordings are preserved and the previous installation is backed up.',parent=self.root): return
+        self.update_busy=True;self.update_installing=True;self.check_button.configure(state='disabled');self.install_button.configure(state='disabled');self.update_progress['value']=0
+        self.update_status.config(text=f'Downloading {update.version}…')
+        def work():
+            try:
+                path=Path(tempfile.mkdtemp(prefix='sentinel-update-'))/'update.zip'
+                updater.download_update(update,path,lambda done,total:self.update_queue.put(('progress',done*100/total)))
+                self.update_queue.put(('downloaded',(path,update)))
+            except Exception: self.update_queue.put(('error','Download or integrity verification failed. No files were replaced.'))
+        threading.Thread(target=work,daemon=True,name='update-download').start()
+
+    def poll_updates(self):
+        while True:
+            try: kind,value=self.update_queue.get_nowait()
+            except queue.Empty: break
+            if kind=='progress': self.update_progress['value']=value;continue
+            self.update_busy=False
+            if kind=='checked':
+                self.available_update=value
+                self.update_status.config(text=f'Update {value.version} available. Disconnect before installing.' if value else 'No newer verified preview is available.')
+                if value and self.page!='Updates': self.nav['Updates'].configure(text='Updates  •  NEW')
+            elif kind=='error':
+                self.update_installing=False;self.update_status.config(text=value)
+            elif kind=='downloaded':
+                path,update=value
+                try:
+                    if self.c.mode!='Offline': raise ValueError('Disconnect first.')
+                    updater.launch_helper(config.APP_DIR,path,update)
+                except Exception:
+                    self.update_installing=False;self.update_status.config(text='Could not start the updater. Your current installation is unchanged.')
+                else:
+                    self.root.after_idle(self.close);return
+        self.check_button.configure(state='normal' if self.update_enabled and not self.update_busy else 'disabled')
+        self.install_button.configure(state='normal' if self.available_update and not self.update_busy and not self.update_installing and self.c.mode=='Offline' else 'disabled')
+
     def build_about(self):
-        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v0.1.5-alpha rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Player flight testing confirmed MAJOR_ON = radar lock and MAJOR_FLASHING = active missile. Minor states follow the same steady/flashing mapping provisionally. The dashboard shows the raw MISL state. Combined mode is available in settings.toml. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
+        p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v'+VERSION+' rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Player flight testing confirmed MAJOR_ON = radar lock and MAJOR_FLASHING = active missile. Minor states follow the same steady/flashing mapping provisionally. The dashboard shows the raw MISL state. Combined mode is available in settings.toml. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')
         l=label(r,text,11,MUTED);l.configure(wraplength=730,justify='left');l.pack(fill='x',padx=18,pady=(0,18))
 
     def connect(self):
-        try: self.c.start_live(self.profile.get(),self.passphrase.get(),int(self.port.get()));self.passphrase.set('');self.render_rows();self.show('Dashboard')
-        except Exception as e: messagebox.showerror('Connection',str(e),parent=self.root)
+        if self.update_installing: return
+        value=self.passphrase.get()
+        try:
+            self.c.start_live(self.profile.get(),value,int(self.port.get()))
+        except Exception as e:
+            messagebox.showerror('Connection',str(e),parent=self.root);return
+        if self.profile.get()=='5.0':
+            try:
+                if self.remember.get() and self.credential_store.available: self.credential_store.save(value)
+                else: self.credential_store.forget();self.passphrase.set('')
+            except (OSError,ValueError):
+                messagebox.showwarning('Passphrase','Connection started, but Windows could not save the passphrase.',parent=self.root)
+        self.render_rows();self.show('Dashboard')
 
-    def demo(self): self.c.start_demo();self.render_rows();self.show('Dashboard')
+    def remember_changed(self):
+        if not self.remember.get(): self.forget_passphrase(clear_field=False)
+
+    def forget_passphrase(self,clear_field=True):
+        try:
+            self.credential_store.forget();self.remember.set(False)
+            if clear_field: self.passphrase.set('')
+        except OSError:
+            messagebox.showwarning('Passphrase','Windows could not remove the saved passphrase.',parent=self.root)
+
+    def demo(self):
+        if self.update_installing: return
+        self.c.start_demo();self.render_rows();self.show('Dashboard')
     def stop(self): self.c.stop()
     def preview(self,n):
         try:
@@ -142,6 +286,7 @@ class SentinelWindow:
     def refresh(self):
         try:self.c.poll()
         except Exception as e: self.c.stop();self.detail.config(text='Session error: '+str(e)[:110]);self.root.after(500,self.refresh);return
+        self.poll_updates()
         c=self.c;mode=c.mode;receiving=c.last_frame is not None;conn=c.conn
         state='SIMULATION' if mode=='Simulation' else ('LIVE' if receiving else ('STALE' if conn and conn.status=='CONNECTED' else conn.status if conn else 'OFFLINE'))
         self.status.config(text='●  '+state,fg=GOLD if mode=='Simulation' else GREEN if receiving else RED if state in ('AUTH REQUIRED','ERROR','INCOMPATIBLE') else MUTED)
@@ -178,8 +323,11 @@ class SentinelWindow:
 def run(startup_smoke=False):
     root = tk.Tk()
     if not startup_smoke:
+        splash=BootSplash(root);splash.stage('Loading telemetry and audio…',.35);root.update()
         c = Controller()
+        splash.stage('Loading warning library…',.7);root.update()
         SentinelWindow(root, c)
+        splash.finish()
         root.mainloop()
         return 0
 
@@ -189,8 +337,11 @@ def run(startup_smoke=False):
     root.report_callback_exception = lambda exc, value, tb: errors.append(value)
     c = None
     try:
+        splash=BootSplash(root);splash.stage('Loading telemetry and audio…',.35);root.update()
         c = Controller()
-        window = SentinelWindow(root, c)
+        splash.stage('Loading warning library…',.7);root.update()
+        window = SentinelWindow(root, c, enable_updates=False)
+        splash.finish()
         root.update_idletasks()
         root.update()
         if 'OFFLINE' not in window.status.cget('text'):

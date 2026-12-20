@@ -9,3 +9,5 @@ cache/
 Recorder/
 ui_state.json
 *.tmp
+*.dpapi
+telemetry-*.tmp

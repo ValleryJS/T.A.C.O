@@ -3,16 +3,56 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   test-build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: version
+        shell: pwsh
+        run: |
+          $version = python -c "from betty.version import VERSION; print(VERSION)"
+          "version=$version" >> $env:GITHUB_OUTPUT
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m unittest discover -s tests -q
-      - name: Build and verify extracted Windows executable
-        run: python build_release.py 0.1.5-alpha
+      - name: Build and verify extracted Windows executable and updater
+        run: python build_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: REDLINE-SENTINEL-v0.1.5-alpha-windows-preview
+          name: REDLINE-SENTINEL-v${{ steps.version.outputs.version }}-windows-preview
           path: release/*.zip
+  publish-preview:
+    # Never publish from PRs, forks, or arbitrary branches. This is the unsigned alpha channel, not production.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/sentinel-telemetry-rebuild' && github.repository == 'ValleryJS/T.A.C.O'
+    needs: test-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sentinel-preview-${{ needs.test-build.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: REDLINE-SENTINEL-v${{ needs.test-build.outputs.version }}-windows-preview
+          path: release
+      - name: Publish versioned preview (only after the acceptance gates)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.test-build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha$ ]]
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace its asset. Bump VERSION for another update."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists without a release; refusing an ambiguous publish." >&2
+            exit 1
+          fi
+          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows portable alpha preview. Automated tests, extracted executable startup and updater replacement tests passed. Live game/audio validation remains required."

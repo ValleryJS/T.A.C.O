@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6-alpha (portable updates and boot sequence)
+
+- Add an opt-in Windows updater with automatic preview discovery, SHA-256/size validation, safe staged extraction, filesystem rollback and preserved local user settings/recordings. Publish versioned unsigned GitHub prereleases only after Windows tests, executable startup and updater replacement gates.
+- Add animated REDLINE avionics boot screen before the dashboard.
+- Remember the telemetry passphrase by default on Windows using current-user DPAPI; restore into the masked field, provide Forget saved passphrase, and never write plaintext or include it in diagnostics.
+
 ## 0.1.5-alpha (pilot seat confirmation)
 
 - Add an original short, rising three-tone avionics confirmation on each confirmed spacecraft pilot-seat entry in both protocol profiles; no DCS or real aircraft recordings.
