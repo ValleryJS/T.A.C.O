@@ -18,6 +18,7 @@ import os
 import struct
 import threading
 import wave
+from collections import OrderedDict, deque
 
 log = logging.getLogger("betty")
 
@@ -95,11 +96,11 @@ class BasePlayer:
 class FakePlayer(BasePlayer):
     """Plays nothing; remembers what it was asked to do. Used by tests and silent replays."""
 
-    def __init__(self, seconds=1.0):
+    def __init__(self, seconds=1.0, history_limit=None):
         super().__init__()
         self.seconds = seconds
-        self.calls = []                       # list of (time, action, alert)
-        self.files = []                       # what each "play" would have said
+        self.calls = [] if history_limit is None else deque(maxlen=history_limit)
+        self.files = [] if history_limit is None else deque(maxlen=history_limit)                       # what each "play" would have said
 
     def play_once(self, name, filename, now):
         if name in self.mutes:
@@ -221,13 +222,17 @@ class MixerPlayer(_FilePlayer):
     (used by the tests, which call render() directly)."""
 
     def __init__(self, folder, cache_folder, loop_volume=1.0, voice_volume=1.0, start_stream=True,
-                 rate=None, output="System default"):
+                 rate=None, output="System default", cache_limit_bytes=24*1024*1024):
         super().__init__(folder, cache_folder)
         import numpy as np
         self.np = np
         self.loop_volume = loop_volume
         self.voice_volume = voice_volume
-        self.clips = {}
+        self.clips = OrderedDict()  # filename -> (resolved path, clip)
+        self.cache_limit_bytes=max(0,int(cache_limit_bytes))
+        self.cache_bytes=0
+        self.pinned=set()
+        self.underflows=0
         self.lock = threading.Lock()
         self.loop_clip = None
         self.loop_pos = 0
@@ -251,36 +256,53 @@ class MixerPlayer(_FilePlayer):
             self.rate = int(rate or 48000)
 
     def _clip(self, filename):
+        if filename in self.clips:
+            self.clips.move_to_end(filename)
+            return self.clips[filename]
         path = self._file(filename)
-        if path not in self.clips:
-            self.clips[path] = load_clip(path, self.rate)
-        return path, self.clips[path]
+        clip = load_clip(path, self.rate)
+        # Never evict active buffers (the mixer owns references even after eviction).
+        # Pin the warmed critical set; cache other clips only within the byte budget.
+        if clip.nbytes <= self.cache_limit_bytes:
+            while self.cache_bytes + clip.nbytes > self.cache_limit_bytes:
+                victim=next((key for key in self.clips if key not in self.pinned),None)
+                if victim is None:break
+                self.cache_bytes -= self.clips.pop(victim)[1].nbytes
+            if self.cache_bytes + clip.nbytes <= self.cache_limit_bytes:
+                self.clips[filename]=(path,clip);self.cache_bytes+=clip.nbytes
+        return path, clip
+
+    def preload(self, filenames):
+        """Warm short, critical warnings before live telemetry; retain them within the cap."""
+        for filename in filenames:
+            try:
+                self._clip(filename)
+                if filename in self.clips:self.pinned.add(filename)
+            except (OSError,ValueError,EOFError,wave.Error):
+                log.warning("could not preload a warning sound: %s",filename)
 
     # ---- engine-facing
     def loop(self, name, filename, now):
         _, clip = self._clip(filename)
         with self.lock:
             self.loop_clip, self.loop_pos = clip, 0
-        self.loop_name = name
+            self.loop_name = name
 
     def stop_loop(self):
         with self.lock:
             self.loop_clip = None
-        self.loop_name = None
+            self.loop_name = None
 
     def play_once(self, name, filename, now):
         if name in self.mutes:
             return                     # muted: say nothing, and don't block other callouts
         if isinstance(filename, (list, tuple)):          # a sentence: clips back to back
             clip = self.sentence(filename)
-            with self.lock:
-                self.voice_clip, self.voice_pos = clip, 0
-            self.voice_name, self.voice_until = name, now + len(clip) / self.rate
-            return
-        path, clip = self._clip(filename)
+        else:
+            _, clip = self._clip(filename)
         with self.lock:
             self.voice_clip, self.voice_pos = clip, 0
-        self.voice_name, self.voice_until = name, now + len(clip) / self.rate
+            self.voice_name, self.voice_until = name, now + len(clip) / self.rate
 
     def stop_voice(self):
         with self.lock:
@@ -293,10 +315,15 @@ class MixerPlayer(_FilePlayer):
         self.loop_name = self.voice_name = None
 
     def close(self):
-        self.stop()
-        if self.stream is not None:
-            self.stream.stop()
-            self.stream.close()
+        # Detach under the mixer lock so recovery and app shutdown cannot close
+        # the same PortAudio stream concurrently. Do not hold it across driver I/O.
+        with self.lock:
+            stream,self.stream=self.stream,None
+            self.loop_clip=self.voice_clip=None
+            self.loop_name=self.voice_name=None
+        if stream is not None:
+            try:stream.stop()
+            finally:stream.close()
 
     def sentence(self, filenames, gap_s=0.08):
         """Join several clips with a short pause: 'Size 2' + 'Tarantula' + 'INOP'."""
@@ -309,14 +336,22 @@ class MixerPlayer(_FilePlayer):
 
     # ---- the actual mixing (runs on the audio thread)
     def render(self, frames):
-        np = self.np
-        out = np.zeros((frames, 2), np.float32)
+        out = self.np.empty((frames, 2), self.np.float32)
+        self.render_into(out)
+        return out
+
+    def render_into(self, out):
+        """Write directly into the PortAudio buffer; no extra per-callback array or copy."""
+        np=self.np;frames=len(out)
+        out.fill(0)
         with self.lock:
+            if self.loop_clip is None and self.voice_clip is None:
+                return  # silent callback avoids clipping and allocating
             if self.loop_clip is not None and len(self.loop_clip):
                 clip, pos, filled = self.loop_clip, self.loop_pos, 0
                 while filled < frames:                   # wrap around to the start
                     take = min(frames - filled, len(clip) - pos)
-                    out[filled:filled + take] += clip[pos:pos + take] * (self.loop_volume * self.gain(self.loop_name))
+                    np.multiply(clip[pos:pos + take], self.loop_volume * self.gain(self.loop_name), out=out[filled:filled + take])
                     filled += take
                     pos = (pos + take) % len(clip)
                 self.loop_pos = pos
@@ -328,10 +363,10 @@ class MixerPlayer(_FilePlayer):
                 if self.voice_pos >= len(clip):
                     self.voice_clip = None
         np.clip(out, -1.0, 1.0, out=out)               # never overload the output
-        return out
 
     def _callback(self, outdata, frames, time_info, status):
-        outdata[:] = self.render(frames)
+        if status is not None and getattr(status,"output_underflow",False):self.underflows+=1
+        self.render_into(outdata)
 
 
 # ----------------------------------------------------------------------------- fallback

@@ -4,7 +4,7 @@ from . import config
 from .sound import MixerPlayer
 
 
-def checks(controller):
+def checks(controller, sound_status=None):
     c=controller
     telemetry='SIMULATION' if c.mode=='Simulation' and c.last_frame is not None else 'LIVE' if c.mode=='Live' and c.last_frame is not None else 'WAITING'
     if c.conn and c.conn.status in ('AUTH REQUIRED','ERROR','INCOMPATIBLE'): telemetry=c.conn.status
@@ -12,16 +12,22 @@ def checks(controller):
     try: audio='READY' if isinstance(c.player,MixerPlayer) and stream is not None and stream.active else 'UNAVAILABLE'
     except Exception: audio='UNAVAILABLE'
     if audio=='READY' and c.player.master<=0: audio='MUTED'
+    if sound_status is None:
+        sound_status=check_sound_files(c.settings)
+    bad=sum(1 for n in c.engine.tracks if not c.engine.tracks[n].available)
+    return {'telemetry':telemetry,'audio':audio,'sounds':sound_status,
+            'warning_engine':f"{len(c.engine.tracks)} ENABLED / {bad} UNAVAILABLE"}
+
+
+def check_sound_files(settings):
     missing=0
-    for a in c.settings['alerts'].values():
+    for a in settings['alerts'].values():
         if not a.get('enabled',True):continue
         try:
             with wave.open(config.app_path('sounds',a['sound']),'rb') as w:
                 if w.getnframes()<=0 or w.getsampwidth() not in (1,2,3,4): missing+=1
         except (OSError,EOFError,wave.Error): missing+=1
-    bad=sum(1 for n in c.engine.tracks if not c.engine.tracks[n].available) # live availability learned by the engine
-    return {'telemetry':telemetry,'audio':audio,'sounds':'READY' if not missing else f'{missing} INVALID / MISSING',
-            'warning_engine':f'{len(c.engine.tracks)} ENABLED / {bad} UNAVAILABLE'}
+    return 'READY' if not missing else f'{missing} INVALID / MISSING'
 
 
 def engine_test():

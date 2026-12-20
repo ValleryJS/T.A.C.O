@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.7-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.8-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -42,6 +42,16 @@ Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENA
 - **Pre-flight:** check actual telemetry status, audio-stream readiness, configured WAV files and an isolated simulated warning-engine run. The offline test tone requires manual confirmation. Simulation is never labeled live.
 - **Experimental malfunction warnings (5.0):** opt in from Settings while disconnected. Six distinct original tones indicate sustained MAJOR power, cooling, radar/sensors, shields, weapons and quantum drive annunciators from CIG. Unknown, OFF and MINOR do not trigger them; quantum travel suppresses the quantum caution. Live meanings and timings require player confirmation. The warning library allows preview even when the experiment is disabled. Legacy 4.10 is unchanged.
 - Non-secret desktop preferences (`preferences.json`) are stored locally and preserved by the updater. No secret is written there.
+
+## Performance
+
+During live or simulated operation the warning engine keeps its 50 ms heartbeat. The dashboard renders at up to 10 Hz; no periodic dashboard rendering occurs when minimized or hidden in the tray. Unchanged values and event lists are not redrawn. Inactive polling slows down to 150 ms. Logical telemetry fields are cached only for the current frame/tick, and availability checks run again when fields disappear or return. Telemetry processing, confirmation thresholds and warning priority remain unchanged.
+
+Critical clips are warmed before the session and retained within a 24 MiB decoded-clip cache. Silent audio callbacks write directly to the output buffer. If a selected audio stream is unavailable, SENTINEL retries that same endpoint in a background worker, preserving the warning engine and configured volume/mutes. An active warning loop can resume when output returns; past voice callouts are not replayed. Actual device recovery depends on the Windows driver, and you can still select another output while disconnected.
+
+**Performance** displays local process CPU (100% equals one logical core), working-set RAM, live telemetry frequency, received/processed and dropped/stale frames, queue depth, latest frame dispatch delay, estimated audio output latency, output underruns and cache size. These are app metrics, not game FPS or physical acoustic latency; unknown readings remain blank. No metrics are sent anywhere.
+
+Run `python scripts/benchmark_performance.py --seconds 4` on a graphical desktop to compare synthetic performance. The benchmark uses fake live audio, a deterministic simulation and in-memory audio callbacks without a physical output device. See DEVELOPMENT_STATUS.md for the measured comparison; verify in-game performance on player hardware separately.
 
 ## Warning system
 

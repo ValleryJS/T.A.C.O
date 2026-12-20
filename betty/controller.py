@@ -3,13 +3,15 @@ from collections import deque
 from copy import deepcopy
 import logging
 import time
+import queue
+import threading
 from . import config, preferences
 from .connection import TelemetryConnection
 from .engine import Engine
 from .profiles import prepare
 from .recorder import Recorder
 from .ships import ShipClasses, load_ship_db
-from .sound import FakePlayer, MixerPlayer, check_sounds
+from .sound import FakePlayer, MixerPlayer
 from .state import GameState
 
 log = logging.getLogger('betty')
@@ -56,6 +58,12 @@ class Controller:
         self.ui_state = config.load_ui_state()
         self.preferences_path=preferences_path
         self.prefs=preferences.load(preferences_path)
+        self._managed_audio=player is None
+        self._audio_check_at=time.monotonic()+5
+        self._audio_thread=None
+        self._audio_results=queue.Queue()
+        self._audio_lock=threading.Lock()
+        self._audio_closed=False
         self.audio_error = ''
         self.audio_notice = ''
         self.output = self.prefs['output']
@@ -71,7 +79,7 @@ class Controller:
                     self.player=self._new_player('System default');self.output='System default'
                     self.audio_notice='Saved playback device unavailable. Using system default.'
                 except Exception:
-                    self.player = FakePlayer()
+                    self.player = FakePlayer(history_limit=128)
                     self.audio_error = 'No audio output. Select a playback device in Settings.'
         self.player.set_master(self.ui_state['master']/100)
         for name, value in self.ui_state['volumes'].items(): self.player.set_volume(name,value/100)
@@ -80,6 +88,7 @@ class Controller:
         self.conn = None
         self.mode = 'Offline'
         self.last_frame = None
+        self.processed_frames=0;self.stale_frames=0;self.processing_lag_ms=None
         self.demo_started = None
         self.last_demo = None
         self.version = '5.0'
@@ -94,6 +103,8 @@ class Controller:
 
     def select_output(self, output):
         if self.mode!='Offline':raise ValueError('Disconnect before changing the audio output.')
+        if self._audio_thread is not None and self._audio_thread.is_alive():raise ValueError('Audio recovery is running. Please retry in a moment.')
+        self._accept_audio_recovery()
         if output==self.output and not self.audio_error and isinstance(self.player,MixerPlayer):
             self.save_preferences(output=output);self.audio_notice='';return
         # Open the replacement before closing the current stream. A failed selection leaves the old player intact.
@@ -104,7 +115,7 @@ class Controller:
         replacement.set_master(old.master)
         for name,value in old.volumes.items():replacement.set_volume(name,value)
         for name in old.mutes:replacement.set_mute(name,True)
-        self.player=replacement;self.output=output;self.audio_error='';self.audio_notice='';self._reset_engine()
+        self.player=replacement;self.output=output;self.audio_error='';self.audio_notice='';self._audio_check_at=time.monotonic()+5;self._warm_audio();self._reset_engine()
         try:
             old.stop()
             if hasattr(old,'close'):old.close()
@@ -117,25 +128,90 @@ class Controller:
     def configure(self, version):
         self.version=version
         self.settings,self.fields,self.schema=prepare(self.base_settings,version,experimental=self.prefs['experimental'])
+        # Ship tables and descriptors are static for the configured session. Reset only
+        # runtime state after disconnect or frame gaps, not the database on every reset.
+        self._ship_table=config.load_ship_classes();self._weapon_names=config.load_weapon_names()
+        self._ship_classes=ShipClasses(self._ship_table,self.settings['ship_classes'],load_ship_db(config.ship_db_path()))
+        self._warm_audio()
         self._reset_engine()
         self.recorder=Recorder(config.app_path('Recorder'), self.schema.source.rsplit('/',1)[-1])
+
+    def _critical_sounds(self):
+        names=('pull_up','missile','chaff','lock','terrain','sink_rate','pilot_online','hull_critical','shield_critical','oxygen_critical','health_critical')
+        return [self.settings['alerts'][n]['sound'] for n in names if n in self.settings['alerts']]
+
+    def _warm_audio(self):
+        if hasattr(self.player,'preload'):self.player.preload(self._critical_sounds())
+
+    def _accept_audio_recovery(self):
+        try:replacement=self._audio_results.get_nowait()
+        except queue.Empty:return
+        if replacement is None:return  # failed attempt; retry on the next bounded interval
+        old=self.player
+        replacement.set_master(old.master)
+        for name,value in old.volumes.items():replacement.set_volume(name,value)
+        for name in old.mutes:replacement.set_mute(name,True)
+        self.player=replacement;self.engine.player=replacement
+        self.audio_error='';self.audio_notice='Selected audio output recovered.'
+        # Do not recreate the engine or replay an obsolete warning. Its active loop
+        # will resume on the next tick and existing warning cooldowns are retained.
+        log.info('audio output recovered')
+
+    def _poll_audio(self):
+        if not self._managed_audio or self._audio_closed:return
+        # Only adopt a result after the worker finishes, so a manual selection
+        # or a later retry cannot race a result still being enqueued.
+        if self._audio_thread is not None and self._audio_thread.is_alive():return
+        self._accept_audio_recovery()
+        now=time.monotonic()
+        if now<self._audio_check_at:return
+        self._audio_check_at=now+5
+        stream=getattr(self.player,'stream',None)
+        try:active=stream is not None and stream.active
+        except Exception:active=False
+        if active:return
+        self.audio_error='Audio output unavailable. Retrying the selected device…'
+        # Device open/close can block in the host driver. Do it off the telemetry/Tk
+        # thread and retry the selected endpoint only, never silently reroute live audio.
+        self._audio_check_at=now+10
+        old=self.player;output=self.output;warm=self._critical_sounds()
+        def recover():
+            replacement=None
+            try:
+                if hasattr(old,'close'):old.close()
+                replacement=self._new_player(output)
+                if hasattr(replacement,'preload'):replacement.preload(warm)
+            except Exception:
+                if replacement is not None and hasattr(replacement,'close'):
+                    try:replacement.close()
+                    except Exception:pass
+                replacement=None
+            with self._audio_lock:
+                if not self._audio_closed:
+                    self._audio_results.put(replacement);return
+            if replacement is not None and hasattr(replacement,'close'):
+                try:replacement.close()
+                except Exception:pass
+        self._audio_thread=threading.Thread(target=recover,daemon=True,name='audio-recovery');self._audio_thread.start()
 
     def _reset_engine(self):
         self.player.stop()
         self.last_misl = None
         c=self.settings['connection']; e=self.settings['engine']
-        self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=config.load_ship_classes().get('wing_guns',{}),weapon_names=config.load_weapon_names())
+        self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=self._ship_table.get('wing_guns',{}),weapon_names=self._weapon_names)
         self.state.full_frame = self.version == '5.0'
-        self.engine=Engine(self.settings,self.player,ShipClasses(config.load_ship_classes(),self.settings['ship_classes'],load_ship_db(config.ship_db_path())))
+        self.engine=Engine(self.settings,self.player,self._ship_classes)
         self.engine.on_change=lambda name,active,approx,t: self.history.appendleft((t,name,active,approx,self.mode))
 
     def start_live(self, version, passphrase, port=2942):
         self.stop(); self.configure(version)
         self.conn=TelemetryConnection(self.schema,port=port,passphrase=passphrase if version=='5.0' else '',require_auth=version=='5.0').start()
         self.mode='Live'
+        self.processed_frames=0;self.stale_frames=0;self.processing_lag_ms=None
 
     def start_demo(self, now=None):
         self.stop(); self.configure('5.0'); self.mode='Simulation'
+        self.processed_frames=0;self.stale_frames=0;self.processing_lag_ms=None
         self.demo_started=time.time() if now is None else now
         self.last_demo=None
 
@@ -148,6 +224,7 @@ class Controller:
 
     def poll(self, now=None):
         now=time.time() if now is None else now
+        self._poll_audio()
         if self.mode == 'Offline':
             self.player.update(now); return
         raw=[]
@@ -160,7 +237,10 @@ class Controller:
                 if item is None: break
                 raw.append(item)
         for t,frame in raw:
-            if now-t>self.settings['connection']['stale_after_seconds']: continue
+            if now-t>self.settings['connection']['stale_after_seconds']:
+                self.stale_frames+=1;continue
+            self.processed_frames+=1
+            self.processing_lag_ms=max(0,(now-t)*1000)
             # Never continue a session's alerts on the first frame after a long gap.
             if self.last_frame is not None and t-self.last_frame>self.settings['connection']['stale_after_seconds']:
                 self._reset_engine()
@@ -175,7 +255,7 @@ class Controller:
             if self.recorder and self.recorder.active: self.recorder.add(t,scrub_frame(frame))
             self.engine.tick(self.state,t)
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:
-            self.last_frame=None; self._reset_engine()
+            self.last_frame=None;self.processing_lag_ms=None;self._reset_engine()
         elif self.last_frame is not None and not raw:
             self.state.tick(now); self.engine.tick(self.state,now)
 
@@ -199,5 +279,14 @@ class Controller:
         config.save_ui_state(self.ui_state)
 
     def close(self):
+        with self._audio_lock:
+            self._audio_closed=True
+            try:pending=self._audio_results.get_nowait()
+            except queue.Empty:pending=None
+        if pending is not None and hasattr(pending,'close'):
+            try:pending.close()
+            except Exception:pass
         self.stop()
-        if hasattr(self.player,'close'): self.player.close()
+        if hasattr(self.player,'close'):
+            try:self.player.close()
+            except Exception:log.warning('Audio driver did not close cleanly.')

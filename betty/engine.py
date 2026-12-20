@@ -56,6 +56,8 @@ class Engine:
         self.mute_cfg = settings["landing_mute"]
         self.tracks = {name: AlertTrack(name, settings["alerts"][name]) for name in self.priority}
         self.muted = False
+        self._availability_source = None
+        self._availability_revision = None
         self.on_change = None      # optional callback(name, confirmed, approximate, t)
 
     # ------------------------------------------------------------------ main step
@@ -66,8 +68,15 @@ class Engine:
         limits = self._ship_limits(state)
         self.ground_off = self._ground_off_reason(state)
 
+        revision = getattr(state, "availability_revision", None)
+        # GameState changes this revision only when a field is disabled or returns.
+        # Custom state implementations without a revision retain per-tick checks.
+        if revision is None or self._availability_source is not state or revision != self._availability_revision:
+            for track in self.tracks.values():
+                self._update_availability(track, state)
+            self._availability_source, self._availability_revision = state, revision
+
         for name, track in self.tracks.items():
-            self._update_availability(track, state)
             func = RULES[name][0]
             cfg = track.cfg
             if f"{name}_seconds" in limits:

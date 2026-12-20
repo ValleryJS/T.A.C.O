@@ -89,9 +89,10 @@ class TelemetryConnection:
                     try:
                         self.frames.put_nowait(item)
                     except queue.Full:
-                        try: self.frames.get_nowait()
+                        try:
+                            self.frames.get_nowait()
+                            self.dropped += 1
                         except queue.Empty: pass
-                        self.dropped += 1
                         self.frames.put_nowait(item)
             except grpc.FutureTimeoutError:
                 pass

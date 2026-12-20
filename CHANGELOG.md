@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8-alpha (performance and stability)
+
+- Separate warning processing from visible rendering: retain the 50-ms live heartbeat, refresh only visible pages at up to 10 Hz, pause periodic rendering while hidden, avoid redundant list/widget writes and slow idle polling.
+- Cache decoded logical fields for the current frame/tick, reevaluate rule availability only when it changes, and reuse ship classification data during session resets. No new telemetry frame coalescing or alert timing changes.
+- Direct audio-buffer mixing, fast silent callbacks, bounded 24 MiB clip cache, preloaded critical alerts and bounded silent-player history. Retry a disconnected selected audio endpoint in a background worker while retaining active warning state.
+- Add local Performance diagnostics: process CPU and RAM, telemetry throughput/queue/drop/stale counts, audio latency estimate, underruns and audio-cache size.
+
 ## 0.1.7-alpha (avionics readiness)
 
 - Auto-connect to local telemetry on launch using saved Windows credentials and the last selected protocol/port; Settings can disable it.
