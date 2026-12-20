@@ -39,7 +39,7 @@ missing_field_after_seconds = 30   # see field_map.toml
 priority = ["pull_up", "missile", "chaff", "terrain", "lock", "sink_rate", "too_low_gear",
             "surfaces_warning", "drives_critical", "drives_damaged", "weapon_inop",
             "flares_out", "chaff_out", "bingo_fuel", "bingo_quantum", "boost_low",
-            "flares_low", "chaff_low", "decoupled", "coupled", "touchdown", "takeoff", "gear_up", "gear_down",
+            "flares_low", "chaff_low", "pilot_online", "decoupled", "coupled", "touchdown", "takeoff", "gear_up", "gear_down",
             "vtol_on", "vtol_off", "wings_out", "wings_in", "atmo_enter", "atmo_leave",
             "quantum_jump", "quantum_complete", "quantum_on", "quantum_off", "systems",
             "boost_ready", "proximity", "hit"]
@@ -146,6 +146,8 @@ countermeasure_types = { chaff = "NOISE", flares = "DECOY" }
 #   confirm_seconds  (optional) override the engine's confirm time for this alert
 #   stop_on_clear    stop speech promptly when the condition clears, re-arm immediately
 #   suppresses       redundant spoken alerts blocked while this one is active and audible
+#   status_only      omit a persistent status confirmation from the active warnings list
+#   play_within_seconds  expire a queued confirmation rather than playing it late
 
 [alerts.pull_up]              # seconds to impact < the ship's pull_up_seconds (see [ship_classes])
 sound = "sentinel/urgent/pull_up.wav"
@@ -183,6 +185,7 @@ sound = "missile.wav"
 loop = true
 cooldown_seconds = 0
 confirm_seconds = 0.3         # missiles need a fast warning
+suppresses = ["pilot_online"]
 
 [alerts.chaff]                # "Chaff, flares" spoken OVER the missile warning
 sound = "sentinel/urgent/chaff_flares.wav"
@@ -192,6 +195,17 @@ max_plays = 0                # unlimited for the episode
 stop_on_clear = true
 cooldown_seconds = 0
 confirm_seconds = 0.3         # starts together with the missile warning
+suppresses = ["pilot_online"]
+
+[alerts.pilot_online]         # avionics confirmation on each confirmed pilot-seat entry
+sound = "sentinel/pilot_online.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 0
+confirm_seconds = 0.3
+stop_on_clear = true
+status_only = true
+play_within_seconds = 3.0
 
 [alerts.lock]                 # steady MISL indicator
 enabled = true

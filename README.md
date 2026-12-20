@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.4-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.5-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -33,6 +33,7 @@ Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENA
 
 - Flight, terrain, descent, gear, VTOL, coupling, takeoff/landing and atmosphere callouts. Existing ship-class-based heuristics are retained and require live flight validation.
 - Missile annunciator warning loop with overlapping voice reminder, hit/proximity, countermeasures, propulsion and weapon INOP. **Player flight test confirmed `MAJOR_ON` = radar lock; `MAJOR_FLASHING` = active missile.** The default steady/flashing split also maps `MINOR_ON` → lock and `MINOR_FLASHING` → missile as provisional interpretations, not observed live. CIG does not document independent lock/launch events. Raw `MISL` state remains visible and logged locally. The previous default severity map is migrated in memory on startup; custom valid maps are preserved. Set `[states] missile_mode = "combined"` to restore one missile warning for all active MISL states. Restart after editing.
+- A short original rising three-tone avionics confirmation plays once when a spacecraft pilot seat is confirmed (including the first confirmed seat after connection). It re-arms after leaving the seat; no tone for crew, gunners, unknown roles or known ground vehicles. The Idris-P has previously reported an unknown pilot role, so this feature may remain silent in that seat. Critical missile warnings take priority, and queued startup tones expire rather than playing late. The Warning library exposes **Pilot seat online • tone** for preview, mute and volume.
 - Fuel/boost levels, system power transitions, quantum travel (official state preferred in 5.0).
 - 5.0 shield, hull, oxygen and health critical alerts using distinct original electronic sounds; no mismatched synthesized speech.
 - Confirmation, clear delay, cooldowns and independent voice/loop output. Muted alerts do not block other alerts. No-data timeout clears session/audio, optional readings stay unknown rather than being fabricated.
@@ -50,7 +51,7 @@ python -m unittest discover -s tests -q
 python -m grpc_tools.protoc -Ithird_party/cig --include_imports --descriptor_set_out=schema/sc_telemetry_5.0.desc third_party/cig/sc/game/telemetry/v1/api.proto third_party/cig/sc/game/telemetry/v1/types.proto
 ```
 
-On Windows: `python build_release.py 0.1.4-alpha`.
+On Windows: `python build_release.py 0.1.5-alpha`.
 
 Automated tests cover warning rules, audio mixing (buffers), telemetry frame decoding, real loopback gRPC authorization including invalid credentials, schema mappings, simulation, redaction and missing data. Live game timing/field behavior, physical audio playback, Windows packaging and signed installer/updater still need real acceptance tests. This is a preview, not production flight software.
 

@@ -86,8 +86,9 @@ class Engine:
         self._choose_sound(now)
 
     def active_alerts(self):
-        """Confirmed alerts, most urgent first."""
-        return [n for n in self.priority if self.tracks[n].confirmed]
+        """Confirmed warnings, most urgent first (not persistent status confirmations)."""
+        return [n for n in self.priority if self.tracks[n].confirmed
+                and not self.tracks[n].cfg.get("status_only")]
 
     # ------------------------------------------------------------------ helpers
     def _ship_limits(self, state):
@@ -186,6 +187,9 @@ class Engine:
         """Does this confirmed one-shot alert want to speak right now?"""
         if track.cfg.get("stop_on_clear") and track.true_since is None:
             return False  # do not start a fresh urgent callout during recovery debounce
+        window = track.cfg.get("play_within_seconds")
+        if window is not None and (track.true_since is None or now - track.true_since > window):
+            return False  # an old status confirmation must not play late
         quiet = track.cfg.get("quiet_seconds", 0)
         if quiet:
             # Speak once, and only if it had been quiet this long before (every new true

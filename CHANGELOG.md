@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5-alpha (pilot seat confirmation)
+
+- Add an original short, rising three-tone avionics confirmation on each confirmed spacecraft pilot-seat entry in both protocol profiles; no DCS or real aircraft recordings.
+- Debounce seat transitions, re-arm on exit, never infer an unknown role as pilot, and keep the status tone out of the active warnings list. Missile warnings take priority and obsolete confirmations expire.
+- Add preview, mute and volume via the existing Warning library, and regression tests through both protobuf decoders.
+
 ## 0.1.4-alpha (flight-tested MISL correction)
 
 - Player observed `MAJOR_ON` during lock-only and `MAJOR_FLASHING` during an active incoming missile. Replace the incorrect minor/major split with steady/flashing routing.

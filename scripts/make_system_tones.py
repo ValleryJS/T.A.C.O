@@ -11,3 +11,19 @@ for name, freqs in {'hull_critical':[620,910,620], 'shield_critical':[890,650], 
         data += [0]*int(rate*.10)
     with wave.open(str(folder/(name+'.wav')),'wb') as w:
         w.setparams((1,2,rate,0,'NONE','not compressed'));w.writeframes(struct.pack('<'+'h'*len(data),*data))
+
+# Original, rising three-pulse avionics confirmation. Not sampled or copied from
+# any aircraft or game. Short, lightly harmonic pulses with click-free envelopes.
+rate = 24000
+data = [0] * int(rate * .015)
+for frequency, duration in [(485, .135), (655, .135), (865, .165)]:
+    n = round(rate * duration)
+    for i in range(n):
+        envelope = min(1, i / (rate * .008), (n - 1 - i) / (rate * .018))
+        phase = 2 * math.pi * frequency * i / rate
+        signal = .84 * math.sin(phase) + .13 * math.sin(2 * phase) + .03 * math.sin(3 * phase)
+        data.append(round(12000 * envelope * signal))
+    data += [0] * round(rate * .075)
+with wave.open(str(folder / 'pilot_online.wav'), 'wb') as w:
+    w.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
+    w.writeframes(struct.pack('<' + 'h' * len(data), *data))

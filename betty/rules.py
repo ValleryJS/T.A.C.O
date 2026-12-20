@@ -194,6 +194,18 @@ def terrain(s, cfg, states):
 # --------------------------------------------------------------------------- status callouts
 # These speak ONCE when something changes (once per "episode"), not continuously.
 
+
+def pilot_online(s, cfg, states):
+    """A confirmed piloting seat in a spacecraft, even if its power is off.
+
+    CIG's PILOT role also includes drivers; reject known non-spacecraft, and
+    require flight data if the vehicle type is not reported. Never guess a role.
+    """
+    vtype = s.get("vehicle_type")
+    spacecraft = (vtype == "SPACESHIP" or
+                  (vtype in (None, "UNSPECIFIED") and s.has("vehicle.state.flight")))
+    return Result(s.get("locomotion") == "SEATED" and s.get("crew_role") == "PILOT" and spacecraft)
+
 def decoupled(s, cfg, states):
     """You switched to decoupled: coupled was steadily on (see signals.py), now it's off,
     and the ship is flying (engines on, not landed)."""
@@ -396,6 +408,7 @@ def flares_out(s, cfg, states):
 # name -> (function, fields it needs). If any needed field goes missing, the alert is off.
 # For terrain: needs prox + speed, plus EITHER radar_altitude OR (altitude + vertical_speed).
 RULES = {
+    "pilot_online": (pilot_online, [["locomotion", "crew_role"]]),
     "pull_up":      (pull_up,      [["radar_altitude", "vertical_speed"]]),
     "terrain":      (terrain,      [["prox_light", "speed", "radar_altitude"],
                                     ["prox_light", "speed", "altitude", "vertical_speed"]]),
