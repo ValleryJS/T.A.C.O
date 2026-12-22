@@ -4,24 +4,28 @@ from pathlib import Path
 import os
 import tempfile
 from . import config
+from .intel_network import DEFAULT_ORIGIN, endpoint
 
 INTEL_PLACEMENTS = ('Top right','Mid-Right','Bottom right','Top left','Mid-Left','Bottom left')
 
 DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
             'close_to_tray':False, 'experimental':False,
+            'intel_lookup':True, 'intel_origin':DEFAULT_ORIGIN,
             'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92}
 
 
 def _clean(values):
     if not isinstance(values,dict): values={}
     p=DEFAULTS.copy()
-    for key in ('auto_connect','close_to_tray','experimental','intel_overlay'):
+    for key in ('auto_connect','close_to_tray','experimental','intel_overlay','intel_lookup'):
         if isinstance(values.get(key),bool): p[key]=values[key]
     if values.get('profile') in ('5.0','4.10'): p['profile']=values['profile']
     port=values.get('port')
     if type(port) is int and 1<=port<=65535: p['port']=port
     output=values.get('output')
     if isinstance(output,str) and 0<len(output)<=512 and '\x00' not in output: p['output']=output
+    try:p['intel_origin']=endpoint(values.get('intel_origin',DEFAULT_ORIGIN))
+    except ValueError:pass
     if values.get('intel_corner') in INTEL_PLACEMENTS:
         p['intel_corner']=values['intel_corner']
     for key, low, high in (('intel_scale',70,160),('intel_opacity',50,100)):

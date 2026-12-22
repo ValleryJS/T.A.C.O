@@ -1,4 +1,5 @@
-"""Explicit session-only Intel Network transport. Never accept redirects or send raw frames.
+"""Public risk lookups and separately authorized session-only contribution.
+Never accept redirects or send raw frames.
 
 A single bounded worker handles HTTP; the UI/telemetry thread never waits for it.
 No credentials, requests or game identifiers are logged or written to disk.
@@ -17,6 +18,7 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 ID = re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z')
 KEY = re.compile(r'[A-Za-z0-9_-]{43}\Z')
 LEVELS = ('UNKNOWN', 'ELEVATED', 'HIGH', 'CRITICAL')
+DEFAULT_ORIGIN = 'https://sentinel-api.redline-arsenal.net'
 REFRESH = 15
 EXPIRE = 30
 
@@ -92,6 +94,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def endpoint(value):
+    if not isinstance(value,str):raise ValueError('Enter an HTTPS API origin.')
     p=urlsplit(value.strip())
     if (p.scheme not in ('http','https') or not p.hostname or p.username or p.password or
             p.path not in ('','/') or p.query or p.fragment):
@@ -106,9 +109,13 @@ def endpoint(value):
 def request(origin, token, route, payload):
     if route not in ('intel','incidents'):
         raise ValueError('Invalid route')
+    headers={'Content-Type':'application/json','User-Agent':'REDLINE-SENTINEL-Intel/1'}
+    # Public lookups must not expose even a valid contribution key.
+    if route=='incidents':
+        if not isinstance(token,str) or not KEY.fullmatch(token):raise ValueError('Contribution key required')
+        headers['Authorization']='Bearer '+token
     req=Request(f'{origin}/v1/{route}', data=json.dumps(payload,separators=(',',':')).encode(),
-                headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
-                         'User-Agent':'REDLINE-SENTINEL-Intel/1'},method='POST')
+                headers=headers,method='POST')
     with build_opener(NoRedirect()).open(req, timeout=5) as response:
         body=response.read(16385)
     if len(body)>16384:
@@ -148,14 +155,31 @@ class Network:
         self.pending=deque(maxlen=8);self.tracker=IncidentTracker()
         self.next_lookup=0;self.lookup=None;self.cached=None;self.cache_at=0;self.min_lookup=0
         self.status='Disabled (local-only)'
+        self.report_status='Off'
 
-    def enable(self, origin, token, share=False):
+    def enable(self, origin=DEFAULT_ORIGIN):
         origin=endpoint(origin)
-        token=token.strip()
-        if not KEY.fullmatch(token):raise ValueError('Enter an issued 43-character Intel access key.')
+        if self.enabled and origin==self.origin:
+            return
         self.disable()
-        self.enabled=True;self.share=bool(share);self.origin=origin;self.token=token
-        self.status='Enabled; waiting for live telemetry'
+        self.enabled=True;self.origin=origin
+        self.status='Public lookup enabled; waiting for live telemetry'
+
+    def enable_reporting(self, token):
+        if not self.enabled:raise ValueError('Enable Intel lookup before contributing reports.')
+        token=token.strip()
+        if not KEY.fullmatch(token):raise ValueError('Enter an issued 43-character reporting key.')
+        self.disable_reporting()
+        self.share=True;self.token=token
+        self.report_status='Waiting for inferred incident'
+
+    def disable_reporting(self):
+        # Drop pending events and invalidate in-flight results. Public lookup
+        # remains enabled and its scoped, still-fresh aggregate remains usable.
+        self.generation+=1
+        self.share=False;self.token=''
+        self.pending.clear();self.tracker.reset();self.next_lookup=0
+        self.report_status='Off'
 
     def disable(self):
         self.generation+=1
@@ -166,7 +190,8 @@ class Network:
         self.generation+=1
         self.lookup=None;self.cached=None;self.cache_at=0;self.next_lookup=0
         self.pending.clear();self.tracker.reset()
-        if self.enabled:self.status='Enabled; waiting for live telemetry'
+        if self.enabled:self.status='Public lookup enabled; waiting for live telemetry'
+        self.report_status='Waiting for inferred incident' if self.share else 'Off'
 
     def observe(self,frame,snapshot,now):
         if not self.enabled or not self.share:
@@ -188,17 +213,18 @@ class Network:
             except queue.Empty:break
             if gen!=self.generation or not self.enabled:continue
             if result is None:
-                self.status='Intel API unavailable or access denied'
-                if kind=='intel' and self.lookup==context:self.cached=None
+                if kind=='intel' and self.lookup==context:
+                    self.status='Risk lookup unavailable';self.cached=None
+                elif kind=='incidents':self.report_status='Unavailable or key denied'
             elif kind=='intel' and self.lookup==context:
                 self.cached=result;self.cache_at=now;self.status='Live Intel received'
             elif kind=='incidents':
-                self.status='Incident submitted (or duplicate/limited)'
+                self.report_status='Submitted (or duplicate/limited)'
         if not self.enabled:return
         if not live:
             if self.lookup or self.pending or self.tracker.current:
                 self.clear_session()
-            self.status='Enabled; waiting for live telemetry'
+            self.status='Public lookup enabled; waiting for live telemetry'
             return
         requested=query_scope(destination)
         if requested!=self.lookup:
@@ -212,7 +238,7 @@ class Network:
         else:
             if not requested and not self.share:self.status='Waiting for known destination and shard ID'
             return
-        gen=self.generation;origin=self.origin;token=self.token
+        gen=self.generation;origin=self.origin;token=self.token if route=='incidents' else ''
         def work():
             try:
                 result=self.send(origin,token,route,payload)

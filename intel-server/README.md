@@ -1,6 +1,6 @@
-# SENTINEL Intel Network: private pilot backend
+# SENTINEL Intel Network: public-read pilot backend
 
-This is a low-volume private test service, not a public production backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The user has not deployed it yet. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
+This is a low-volume pilot service with public aggregate lookup and individually keyed contributions, not a production-hardened backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The user has not deployed it yet. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
 
 ## Local trial
 
@@ -13,9 +13,9 @@ node server.mjs issue-key
 node server.mjs
 ```
 
-The first two commands test it (including the Python client), the third prints a randomly generated 43-character access key once, the fourth listens on **127.0.0.1:8787** only. Store the key privately. The server never prints or stores it in plaintext. Repeat issuance for each trusted pilot; do not share one token among clients. The default database is `./state/intel.sqlite`; use the same working directory or absolute `SENTINEL_DB` for issuing keys and running the process. Keys have lookup and report access; the client's sharing toggle is a consent control, not a server permission boundary.
+The first two commands test it (including the Python client), the third prints a randomly generated 43-character access key once, the fourth listens on **127.0.0.1:8787** only. Store the key privately. The running service does not log or persist the key in plaintext. Repeat issuance for each trusted pilot; do not share one token among clients. The default database is `./state/intel.sqlite`; use the same working directory or absolute `SENTINEL_DB` for issuing keys and running the process. Keys are issued only for contribution; reading aggregate risk does not require a key. The client contribution toggle is a consent control.
 
-Health: `curl http://127.0.0.1:8787/v1/health`. HTTP is permitted by the client only for loopback development. In SENTINEL 0.1.12-alpha, use the matching API origin, separately issued access key and choose Enable Intel Network. Leave contribution unchecked for lookup only.
+Health: `curl http://127.0.0.1:8787/v1/health`. HTTP is permitted by the client only for loopback development. In SENTINEL 0.1.13-alpha, apply the matching API origin under Intel > Intel Network. Automatic risk retrieval is on by default and needs no key. Enter an issued reporting key and explicitly enable incident reporting only if you intend to contribute. Existing deployments must replace server.mjs with this updated version and restart the service; the existing database schema is unchanged.
 
 ## VPS setup
 
@@ -41,6 +41,7 @@ After=network.target
 User=sentinel-intel
 Group=sentinel-intel
 Environment=PORT=8787
+Environment=INTEL_READS_PER_MINUTE=600
 Environment=SENTINEL_DB=/var/lib/sentinel-intel/intel.sqlite
 ExecStart=/usr/bin/node /opt/sentinel-intel/server.mjs
 Restart=on-failure
@@ -61,7 +62,7 @@ sudo systemctl enable --now sentinel-intel
 curl http://127.0.0.1:8787/v1/health
 ```
 
-Expose only the intended HTTPS hostname through your existing Cloudflare Tunnel or HTTPS reverse proxy, routing to `http://127.0.0.1:8787`. Do not expose port 8787 directly. Do not cache POSTs, log Authorization headers or bodies, or collect lookup routes. Configure edge rate limiting for unauthenticated traffic and oversized requests, restrict deployment to trusted testers, monitor connection/load and review CIG terms and your privacy notice before expanding. These instructions are a suggested deployment, not a deployed or penetration-tested service.
+Expose only the intended HTTPS hostname through your existing Cloudflare Tunnel or HTTPS reverse proxy, routing to `http://127.0.0.1:8787`. Do not expose port 8787 directly. Do not cache POSTs, log Authorization headers or bodies, or collect lookup routes. Configure edge per-client rate limiting for public reads and unauthenticated traffic, and size limits. Keep reporting keys restricted to trusted testers, monitor connection/load and review CIG terms and your privacy notice before expanding. These instructions are a suggested deployment, not a deployed or penetration-tested service.
 
 If a key is leaked, revoke it using stdin (avoid shell history/argument exposure):
 
@@ -75,10 +76,10 @@ Revocation removes that key and its current incident rows.
 
 ## API v1
 
-All POST endpoints accept application/json and a separate `Authorization: Bearer <issued-key>`. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
+All POST endpoints accept application/json. Only `/v1/incidents` requires `Authorization: Bearer <issued-key>`. Public lookup ignores Authorization; even reporting clients omit this header on reads. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
 
 - `GET /v1/health`: readiness, no game data.
-- `POST /v1/intel`: exact keys `shard, system, location`. Aggregates for that system and (if provided) exact location ID in that shard.
+- `POST /v1/intel`: exact keys `shard, system, location`. Public aggregate counts for that system and (if provided) exact location ID in that shard; no reporter identities, individual incidents or credentials returned. Independent global budget of 600 public lookups/minute by default (`INTEL_READS_PER_MINUTE`), configurable for deployment; 429 when exceeded. Configure edge per-client throttling; the service does not trust forwarded IP headers.
 - `POST /v1/incidents`: same keys plus `kind` = `radar_lock` or `missile`. Location may be empty when only the system is known. Timestamp is server receipt.
 - Counts reflect reports and separately issued keys, **not confirmed enemy players or actual missiles**. 90-second duplicate suppression per reporter/scope/type; max 6 reports/minute, 40/15 minutes per key, plus 45 total authenticated calls/minute. Expire reports after 15 minutes. A periodic purge and query/insert pruning remove expired rows; the DB caps queried recent rows at 10,000 per system/shard. Host logs/backups are the operator's responsibility.
 - UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no LOW/safe rating because coverage is unknown. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage, manual reports or public dashboard yet.

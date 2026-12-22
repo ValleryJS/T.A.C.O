@@ -92,7 +92,7 @@ class TestNetwork(unittest.TestCase):
         n=wire.Network(send)
         d=intel.snapshot(gate_frame()).destination
         n.tick(d,True);send.assert_not_called()
-        n.enable('https://example.com','x'*43)
+        n.enable('https://example.com')
         n.tick(d,False);send.assert_not_called()
         n.tick(d,True,100);n.thread.join(1);n.tick(d,True,101)
         self.assertEqual(n.result_for(d,101).system.level,'HIGH')
@@ -101,15 +101,16 @@ class TestNetwork(unittest.TestCase):
         self.assertIsNone(n.result_for(other,101))
         n.disable();self.assertIsNone(n.result_for(d,101))
         self.assertEqual(send.call_count,1)
+        self.assertEqual(send.call_args.args[1],'')
 
     def test_sustained_major_episode_sharing_only(self):
         n=wire.Network(Mock(return_value={'accepted':True}))
         f=gate_frame()
         f['vehicle']['state']['annunciators']={'misl':'ANNUNCIATOR_STATE_MAJOR_ON'}
         s=intel.snapshot(f)
-        n.enable('https://example.com','x'*43,share=False)
+        n.enable('https://example.com')
         n.observe(f,s,0);n.observe(f,s,2);self.assertEqual(len(n.pending),0)
-        n.enable('https://example.com','x'*43,share=True)
+        n.enable_reporting('x'*43)
         n.observe(f,s,0);n.observe(f,s,.5);self.assertEqual(len(n.pending),0)
         n.observe(f,s,1.1);n.observe(f,s,2);self.assertEqual(len(n.pending),1)
         payload=n.pending[0][1]
@@ -118,8 +119,95 @@ class TestNetwork(unittest.TestCase):
         self.assertEqual(payload['kind'],'radar_lock')
         f['vehicle']['state']['annunciators']['misl']='ANNUNCIATOR_STATE_MAJOR_FLASHING'
         n.observe(f,s,3);n.observe(f,s,4.1);self.assertEqual(len(n.pending),2)
-        n.disable();self.assertEqual(len(n.pending),0)
+        n.disable_reporting();self.assertTrue(n.enabled);self.assertFalse(n.share);self.assertEqual(n.token,'')
+        self.assertEqual(len(n.pending),0)
         n.observe(f,s,5);self.assertEqual(len(n.pending),0)
+
+    def test_public_requests_never_carry_reporting_key(self):
+        response=Mock()
+        response.__enter__=Mock(return_value=response);response.__exit__=Mock(return_value=False)
+        response.read.return_value=b'{"version":1}'
+        with patch.object(wire,'build_opener') as opener:
+            opener.return_value.open.return_value=response
+            wire.request('https://example.com','x'*43,'intel',{})
+            self.assertIsNone(opener.return_value.open.call_args.args[0].get_header('Authorization'))
+            wire.request('https://example.com','x'*43,'incidents',{})
+            self.assertEqual(opener.return_value.open.call_args.args[0].get_header('Authorization'),'Bearer '+'x'*43)
+            with self.assertRaises(ValueError):wire.request('https://example.com','','incidents',{})
+
+    def test_default_lookup_and_persisted_opt_out_no_keys(self):
+        from pathlib import Path
+        import tempfile
+        from betty.controller import Controller
+        from betty.sound import FakePlayer
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'prefs.json'
+            c=Controller(player=FakePlayer(),preferences_path=path)
+            try:
+                self.assertTrue(c.network.enabled)
+                self.assertFalse(c.network.share)
+                self.assertEqual(c.network.origin,wire.DEFAULT_ORIGIN)
+                self.assertEqual(c.network.token,'')
+                # The default client must actually fetch risk on a known live
+                # scope, without a key or any real Internet traffic in this test.
+                c.network.send=Mock(return_value={'version':1,'system':summary(),'location':summary()})
+                c.mode='Live';c.conn=Mock(status='CONNECTED')
+                c.conn.get.side_effect=[(time.time(),gate_frame()),None]
+                c.poll()
+                c.network.thread.join(1)
+                self.assertEqual(c.network.send.call_args.args[1:3],('','intel'))
+                c.conn.get.side_effect=[None]
+                c.poll()
+                self.assertIsNotNone(c.network.result_for(c.intel.destination))
+                c.stop()
+                c.set_intel_lookup(False)
+                self.assertFalse(c.network.enabled)
+                self.assertFalse(preferences.load(path)['intel_lookup'])
+                c.set_intel_lookup(True,'http://127.0.0.1:8787')
+                self.assertTrue(c.network.enabled)
+                self.assertEqual(c.network.origin,'http://127.0.0.1:8787')
+                c.network.enable_reporting('x'*43)
+                c.set_intel_lookup(True,'https://example.com')
+                self.assertFalse(c.network.share)
+                self.assertEqual(c.network.token,'')
+                self.assertNotIn('x'*43,path.read_text())
+                c.set_intel_lookup(False)
+            finally:c.close()
+            c=Controller(player=FakePlayer(),preferences_path=path)
+            try:self.assertFalse(c.network.enabled)
+            finally:c.close()
+
+
+    def test_ui_public_lookup_and_separate_reporting(self):
+        import tkinter as tk
+        from pathlib import Path
+        import tempfile
+        from betty.controller import Controller
+        from betty.sound import FakePlayer
+        from betty.ui import SentinelWindow
+        try:root=tk.Tk()
+        except tk.TclError as exc:self.skipTest(str(exc))
+        root.withdraw()
+        with tempfile.TemporaryDirectory() as folder:
+            c=Controller(player=FakePlayer(),preferences_path=Path(folder)/'prefs.json')
+            try:
+                win=SentinelWindow(root,c,enable_updates=False);win.show('Intel')
+                self.assertTrue(win.network_lookup.get())
+                self.assertTrue(c.network.enabled);self.assertFalse(c.network.share)
+                self.assertEqual(win.network_button.cget('text'),'Enable incident reporting')
+                win.network_lookup.set(False);win.toggle_lookup()
+                self.assertFalse(c.network.enabled)
+                self.assertEqual(win.network_button.cget('state'),'disabled')
+                win.network_lookup.set(True);win.toggle_lookup()
+                self.assertTrue(c.network.enabled)
+                win.network_key.set('x'*43)
+                with patch('betty.ui.messagebox.askyesno',return_value=True):win.toggle_reporting()
+                self.assertTrue(c.network.share);self.assertTrue(c.network.enabled)
+                self.assertEqual(win.network_key.get(),'')
+                win.toggle_reporting()
+                self.assertFalse(c.network.share);self.assertTrue(c.network.enabled)
+                self.assertIn('Public lookup only',win.network_status.cget('text'))
+            finally:win.close()
 
 
 if __name__=='__main__':unittest.main()

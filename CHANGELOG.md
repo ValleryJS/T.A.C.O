@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13-alpha (public risk lookup)
+
+- Retrieve aggregate destination and gateway risk automatically without an access key, using the configured HTTPS API; persist the lookup opt-out and explicitly applied API origin. Lookups never carry a reporting key.
+- Keep incident contribution separately key-authenticated, explicit and session-only; disabling lookup or changing the origin clears reporting. Public read API has an independent bounded service-wide budget. Existing deployments must update the backend before unauthenticated lookup works.
+
 ## 0.1.12-alpha (gateway intelligence / private pilot API)
 
 - Map the two verified Stanton ↔ Nyx gate records exactly; show potential destination-system and exit-gate risk from a known gate area, and suppress the reverse route after an observed system transition. No tunnel activity or completion is inferred.

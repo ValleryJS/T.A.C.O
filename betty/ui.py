@@ -103,7 +103,7 @@ class SentinelWindow:
         self.nav={}
         for page in ('Dashboard','Warning library','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
-        label(sidebar,'LOCAL / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
+        label(sidebar,'GAME / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
         top=tk.Frame(main,bg=BG);top.pack(fill='x',padx=26,pady=(20,15))
         self.heading=label(top,'Dashboard',22,TEXT,BG,True);self.heading.pack(side='left')
@@ -338,22 +338,23 @@ class SentinelWindow:
         if not OVERLAY_AVAILABLE:
             self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled');self.gateway_preview_btn.configure(state='disabled')
         r=card(p);r.pack(fill='x',pady=(0,12))
-        label(r,'Intel Network / pilot access',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        note=label(r,'Optional same-shard risk lookup. No network activity until enabled. The access key is session-only. Sharing inferred major radar-lock/missile incidents is a separate opt-in.',10,MUTED)
+        label(r,'Intel Network',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        note=label(r,'Risk lookup is public and on by default for live destinations. Lookups send destination IDs and a pseudonymous shard digest; uncheck below to stop all Intel Network requests. Reporting is separate, off by default, and requires a pilot key.',10,MUTED)
         note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,8))
+        self.network_lookup=tk.BooleanVar(value=self.c.prefs['intel_lookup'])
+        self.network_lookup_check=ttk.Checkbutton(r,text='Retrieve risk automatically (no key required)',variable=self.network_lookup,command=self.toggle_lookup)
+        self.network_lookup_check.pack(anchor='w',padx=18,pady=4)
         fields=tk.Frame(r,bg=PANEL);fields.pack(fill='x',padx=18,pady=4);fields.columnconfigure(1,weight=1)
-        self.network_origin=tk.StringVar(value='https://sentinel-api.redline-arsenal.net')
+        self.network_origin=tk.StringVar(value=self.c.prefs['intel_origin'])
         self.network_key=tk.StringVar()
         label(fields,'API origin',10,MUTED).grid(row=0,column=0,sticky='w',padx=(0,10),pady=4)
         self.network_origin_entry=tk.Entry(fields,textvariable=self.network_origin,bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
         self.network_origin_entry.grid(row=0,column=1,sticky='ew',ipady=6)
-        label(fields,'Access key',10,MUTED).grid(row=1,column=0,sticky='w',padx=(0,10),pady=4)
+        button(fields,'Apply',self.apply_network_origin).grid(row=0,column=2,padx=(8,0))
+        label(fields,'Reporting key',10,MUTED).grid(row=1,column=0,sticky='w',padx=(0,10),pady=4)
         self.network_key_entry=tk.Entry(fields,textvariable=self.network_key,show='•',bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
-        self.network_key_entry.grid(row=1,column=1,sticky='ew',ipady=6)
-        self.network_share=tk.BooleanVar(value=False)
-        self.network_share_check=ttk.Checkbutton(r,text='Contribute inferred radar-lock and missile reports',variable=self.network_share)
-        self.network_share_check.pack(anchor='w',padx=18,pady=4)
-        self.network_button=button(r,'Enable Intel Network',self.toggle_network,True);self.network_button.pack(anchor='w',padx=18,pady=6)
+        self.network_key_entry.grid(row=1,column=1,columnspan=2,sticky='ew',ipady=6)
+        self.network_button=button(r,'Enable incident reporting',self.toggle_reporting,True);self.network_button.pack(anchor='w',padx=18,pady=6)
         self.network_status=label(r,'',10,MUTED);self.network_status.configure(wraplength=650,justify='left');wrap_labels.append(self.network_status);self.network_status.pack(fill='x',padx=18,pady=(0,12))
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'Jump-point diagnostics',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
@@ -377,17 +378,39 @@ class SentinelWindow:
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Gateway context is a mapped route, not a confirmed active jump. Unreported or expired risk stays UNKNOWN.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
 
-    def toggle_network(self):
+    def toggle_lookup(self):
+        try:self.c.set_intel_lookup(self.network_lookup.get())
+        except (OSError,ValueError):
+            self.network_lookup.set(self.c.prefs['intel_lookup'])
+            messagebox.showwarning('Intel Network','Could not save lookup preference.',parent=self.root)
+        if not self.c.network.enabled:self.network_key.set('')
+        self.render_intel()
+
+    def apply_network_origin(self):
+        from .intel_network import endpoint
+        try:origin=endpoint(self.network_origin.get())
+        except ValueError as exc:
+            messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
+        if origin==self.c.prefs['intel_origin']:
+            self.network_origin.set(origin);return
+        if not messagebox.askyesno('Change Intel API',f'Use {origin} for automatic risk lookups? This changes the recipient of destination IDs and shard digests. Any active reporting key will be cleared.',parent=self.root):
+            self.network_origin.set(self.c.prefs['intel_origin']);return
+        try:self.c.set_intel_lookup(self.network_lookup.get(),origin)
+        except (OSError,ValueError):
+            messagebox.showwarning('Intel Network','Could not save API origin.',parent=self.root);return
+        self.network_origin.set(origin);self.network_key.set('')
+        self.render_intel()
+
+    def toggle_reporting(self):
         network=self.c.network
-        if network.enabled:
-            network.disable();self.network_key.set('');self.network_share.set(False)
+        if network.share:
+            network.disable_reporting();self.network_key.set('')
         else:
-            sharing=self.network_share.get()
-            message='Lookups send the destination system/location IDs and a pseudonymous shard digest to the selected API. The operator receives normal request metadata. '
-            if sharing:message+='Sharing also sends inferred major MISL incidents, current system/location, shard digest and receipt time; reports expire after 15 minutes. '
-            message+='No player handle, raw telemetry or telemetry passphrase is sent. The access key stays in memory. Enable for this app session?'
-            if not messagebox.askyesno('Intel Network consent',message,parent=self.root):return
-            try:network.enable(self.network_origin.get(),self.network_key.get(),sharing)
+            if not network.enabled:return
+            if self.network_origin.get().rstrip('/')!=network.origin:
+                messagebox.showwarning('Intel Network','Apply your API origin before enabling reporting.',parent=self.root);return
+            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
+            try:network.enable_reporting(self.network_key.get())
             except ValueError as exc:
                 messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
             self.network_key.set('')
@@ -395,12 +418,12 @@ class SentinelWindow:
 
     def render_network(self):
         network=self.c.network
-        self._set(self.network_button,text='Disable Intel Network' if network.enabled else 'Enable Intel Network')
-        for widget in (self.network_origin_entry,self.network_key_entry,self.network_share_check):
-            self._set(widget,state='disabled' if network.enabled else 'normal')
+        self._set(self.network_button,text='Disable incident reporting' if network.share else 'Enable incident reporting',
+                  state='normal' if network.enabled else 'disabled')
+        self._set(self.network_key_entry,state='normal' if network.enabled and not network.share else 'disabled')
         status=network.status
-        if network.enabled:status+= ' • Sharing ON' if network.share else ' • Lookup only'
-        self._set(self.network_status,text=status,fg=RED if 'unavailable' in status else GREEN if status.startswith(('Live Intel','Incident submitted')) else MUTED)
+        if network.enabled:status+= ' • Reporting: '+network.report_status if network.share else ' • Public lookup only'
+        self._set(self.network_status,text=status,fg=RED if 'unavailable' in status.casefold() else GREEN if status.startswith('Live Intel') else MUTED)
 
     def toggle_jump_capture(self):
         capture=self.c.jump_capture
@@ -783,8 +806,8 @@ def run(startup_smoke=False):
         window.show('Intel');root.update_idletasks();root.update()
         if 'Destination:' not in window.intel_details.cget('text'):
             raise RuntimeError('Intel page failed to initialize')
-        if c.network.enabled or window.network_share.get():
-            raise RuntimeError('Intel Network must be disabled on startup')
+        if c.network.enabled!=c.prefs['intel_lookup'] or c.network.share or c.network.token:
+            raise RuntimeError('Risk lookup preference or reporting default not respected')
         if window.jump_button.cget('state')!='disabled' or window.jump_export.cget('state')!='disabled':
             raise RuntimeError('Jump diagnostics must be unavailable during simulation')
         if OVERLAY_AVAILABLE:

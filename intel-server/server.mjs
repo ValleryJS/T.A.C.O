@@ -1,5 +1,5 @@
 /** REDLINE SENTINEL Intel Network pilot API.
- * Single-process SQLite pilot service; no external dependency or open enrollment.
+ * Single-process SQLite service; public aggregate read, issued-key writes.
  * Bind only loopback, use an HTTPS reverse proxy/Tunnel, never log bodies or keys.
  */
 import http from 'node:http';
@@ -118,26 +118,39 @@ async function bodyOf(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export function createServer(store, clock=nowSeconds) {
+export function createServer(store, clock=nowSeconds, publicReadsPerMinute=600) {
+  if (!Number.isInteger(publicReadsPerMinute) || publicReadsPerMinute<1 || publicReadsPerMinute>100000)
+    throw new Error('Invalid public read limit');
   const limits=new Map();
+  // A bounded service-wide budget prevents anonymous lookups from growing an
+  // untrusted IP map behind a tunnel. Never trust arbitrary forwarded IP headers.
+  // Configure per-client limits at the HTTPS edge as well.
+  let readWindow=0, readCount=0;
   const server=http.createServer(async (req,res)=>{
     const now=clock();
     if (req.method==='GET' && req.url==='/v1/health') return reply(res,200,{version:1,status:'ok'});
     if (req.method!=='POST' || !['/v1/intel','/v1/incidents'].includes(req.url)) return reply(res,404,{error:'not_found'});
-    const token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'')?.[1]||'';
-    let reporter;
-    try{reporter=store.authenticate(token);}catch{return reply(res,503,{error:'temporarily_unavailable'});}
-    if (!reporter) return reply(res,401,{error:'unauthorized'});
-    for (const [k,v] of limits) if (now-v.start>=60) limits.delete(k);
-    let limit=limits.get(reporter);
-    if (!limit) {limit={start:now,count:0};limits.set(reporter,limit);}
-    if (++limit.count>45) return reply(res,429,{error:'rate_limited'});
+    const report=req.url==='/v1/incidents';
+    let token='', reporter=null;
+    if (report) {
+      token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'')?.[1]||'';
+      try{reporter=store.authenticate(token);}catch{return reply(res,503,{error:'temporarily_unavailable'});}
+      if (!reporter) return reply(res,401,{error:'unauthorized'});
+      for (const [k,v] of limits) if (now-v.start>=60) limits.delete(k);
+      let limit=limits.get(reporter);
+      if (!limit) {limit={start:now,count:0};limits.set(reporter,limit);}
+      if (++limit.count>45) return reply(res,429,{error:'rate_limited'});
+    } else {
+      // Public lookup ignores Authorization completely. Legacy authenticated
+      // readers also work, but only aggregate counts are returned.
+      if (now<readWindow || now-readWindow>=60) {readWindow=now;readCount=0;}
+      if (++readCount>publicReadsPerMinute) return reply(res,429,{error:'rate_limited'});
+    }
     let body;
     try{body=await bodyOf(req);}catch{return reply(res,400,{error:'invalid_body'});}
-    const report=req.url==='/v1/incidents';
     if (!valid(body,report)) return reply(res,400,{error:'invalid_fields'});
     try {
-      if (!store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
+      if (report && !store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
       return reply(res,200,report?{accepted:store.report(reporter,body,now)}:store.intel(body,now));
     } catch {
       return reply(res,503,{error:'temporarily_unavailable'});
@@ -170,7 +183,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
   } else {
     const port=Number(process.env.PORT||8787);
     if(!Number.isInteger(port)||port<1||port>65535) throw new Error('Invalid PORT');
-    const server=createServer(store);
+    const server=createServer(store,nowSeconds,Number(process.env.INTEL_READS_PER_MINUTE||600));
     server.listen(port,'127.0.0.1',()=>console.log('SENTINEL Intel API listening on loopback'));
     const stop=()=>server.close(()=>{store.close();process.exit(0);});
     process.on('SIGINT',stop);process.on('SIGTERM',stop);

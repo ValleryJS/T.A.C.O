@@ -15,7 +15,7 @@ from .sound import FakePlayer, MixerPlayer
 from .state import GameState
 from .intel import Snapshot, snapshot
 from .jump_capture import JumpCapture
-from .intel_network import Network
+from .intel_network import Network, endpoint
 
 log = logging.getLogger('betty')
 
@@ -98,6 +98,7 @@ class Controller:
         self.recorder = None
         self.jump_capture = JumpCapture()
         self.network = Network()
+        if self.prefs['intel_lookup']:self.network.enable(self.prefs['intel_origin'])
         self.configure(self.prefs['profile'])
 
     def _new_player(self, output):
@@ -105,6 +106,12 @@ class Controller:
 
     def save_preferences(self, **changes):
         updated={**self.prefs,**changes};preferences.save(updated,self.preferences_path);self.prefs=preferences.load(self.preferences_path)
+
+    def set_intel_lookup(self, enabled, origin=None):
+        origin=endpoint(self.prefs['intel_origin'] if origin is None else origin)
+        self.save_preferences(intel_lookup=bool(enabled),intel_origin=origin)
+        if enabled:self.network.enable(origin)
+        else:self.network.disable()
 
     def select_output(self, output):
         if self.mode!='Offline':raise ValueError('Disconnect before changing the audio output.')

@@ -98,7 +98,7 @@ class TestSnapshot(unittest.TestCase):
             self.assertNotIn(secret,result)
     def test_controller_clears_on_frame_loss_disconnect_and_legacy(self):
         with tempfile.TemporaryDirectory() as d:
-            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json')
+            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json');c.set_intel_lookup(False)
             try:
                 c.mode='Live'
                 c.conn=Mock(status='CONNECTED')
@@ -235,7 +235,7 @@ class TestOverlay(unittest.TestCase):
         try:root=tk.Tk()
         except tk.TclError as exc:self.skipTest(str(exc))
         with tempfile.TemporaryDirectory() as d:
-            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json')
+            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json');c.set_intel_lookup(False)
             win=None
             try:
                 win=SentinelWindow(root,c,enable_updates=False);root.geometry('1000x660')

@@ -24,9 +24,12 @@ def main():
             assert 'listening' in service.stdout.readline()
             host = 'http://127.0.0.1:'+env['PORT']
             query = scope('synthetic-shard','NyxSolarSystem','RR_JP_NyxCastra').body()
-            assert parse_intel(request(host,key,'intel',query)).system.level=='UNKNOWN'
+            assert parse_intel(request(host,'','intel',query)).system.level=='UNKNOWN'
+            try:request(host,'','incidents',{**query,'kind':'missile'})
+            except ValueError:pass
+            else:raise AssertionError('Unauthenticated contribution was allowed')
             assert request(host,key,'incidents',{**query,'kind':'missile'})['accepted']
-            assert parse_intel(request(host,key,'intel',query)).location.level=='ELEVATED'
+            assert parse_intel(request(host,'','intel',query)).location.level=='ELEVATED'
             print('Python client ↔ Node API loopback integration passed')
         finally:
             service.terminate()

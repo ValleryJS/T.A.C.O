@@ -142,7 +142,7 @@ class TestJumpCapture(unittest.TestCase):
 
     def test_controller_only_live_5_0_and_retains_when_stream_recovers(self):
         with tempfile.TemporaryDirectory() as d:
-            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json')
+            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json');c.set_intel_lookup(False)
             try:
                 with self.assertRaises(ValueError):c.start_jump_capture()
                 c.start_demo(now=100);c.poll(100)
@@ -176,7 +176,7 @@ class TestJumpCapture(unittest.TestCase):
         except tk.TclError as exc:self.skipTest(f'No graphical display: {exc}')
         root.withdraw()
         with tempfile.TemporaryDirectory() as d:
-            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json')
+            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json');c.set_intel_lookup(False)
             try:
                 c.recorder.folder=d
                 win=SentinelWindow(root,c,enable_updates=False)
