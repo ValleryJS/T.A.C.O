@@ -15,7 +15,7 @@ from .performance import Metrics
 from .controller import Controller
 from .credentials import CredentialStore
 from . import updater, intel, intel_fetch
-from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS
+from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
@@ -313,7 +313,7 @@ class SentinelWindow:
         page.bind_all('<MouseWheel>',lambda e:self.intel_canvas.yview_scroll(-int(e.delta/120),'units') if self.page=='Intel' else None,add='+')
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'SENTINEL INTEL  /  QUANTUM DESTINATION',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        note=label(r,'Click-through overlay for Star Citizen in borderless or windowed mode. Shows while aligning or traveling to a named destination with the game focused. No injection or focus stealing.',10,MUTED)
+        note=label(r,'Click-through overlay for Star Citizen in borderless or windowed mode. Shows during quantum alignment or travel with the game focused, even when the target name is missing. No injection or focus stealing.',10,MUTED)
         note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,9))
         self.intel_enabled=tk.BooleanVar(value=self.c.prefs['intel_overlay'])
         self.intel_check=ttk.Checkbutton(r,text='Enable in-game destination overlay',variable=self.intel_enabled,command=self.save_intel_settings)
@@ -330,7 +330,7 @@ class SentinelWindow:
             spin=tk.Spinbox(row,from_=low,to=high,increment=5,textvariable=var,width=5,command=self.save_intel_settings,bg=PANEL2,fg=TEXT,insertbackground=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2)
             spin.pack(side='left',padx=(0,15))
         actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(2,9))
-        self.intel_preview_btn=button(actions,'Preview overlay (15s)',self.preview_intel,True);self.intel_preview_btn.pack(side='left')
+        self.intel_preview_btn=button(actions,f'Preview overlay ({PREVIEW_SECONDS}s)',self.preview_intel,True);self.intel_preview_btn.pack(side='left')
         button(actions,'Hide preview',self.overlay.stop_preview).pack(side='left',padx=8)
         self.intel_status=label(r,'',10,MUTED);self.intel_status.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_status);self.intel_status.pack(fill='x',padx=18,pady=(0,14))
         if not OVERLAY_AVAILABLE:
@@ -345,6 +345,7 @@ class SentinelWindow:
         r=card(p);r.pack(fill='x')
         label(r,'Current telemetry',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_details);self.intel_details.pack(fill='x',padx=18,pady=(0,8))
+        self.intel_diagnostic=label(r,'',10,MUTED);self.intel_diagnostic.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_diagnostic);self.intel_diagnostic.pack(fill='x',padx=18,pady=(0,8))
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Live danger is UNKNOWN until a separately verified intelligence source is available.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
 
@@ -393,10 +394,13 @@ class SentinelWindow:
 
     def render_intel(self):
         enabled=self.c.prefs['intel_overlay']
+        preview=time.monotonic()<self.overlay.preview_until
         status=('Native Windows overlay unavailable on this platform.' if not OVERLAY_AVAILABLE else
-                self.overlay.error or ('Synthetic preview active. Switch to Star Citizen within 15 seconds.' if time.monotonic()<self.overlay.preview_until else
-                'Visible over the game' if self.overlay.native and self.overlay.native.visible else
-                'Waiting for focused Star Citizen and a named quantum destination.' if enabled else 'Overlay disabled.'))
+                self.overlay.error or (f'{self.overlay.status}. Alt-Tab to Star Citizen within {PREVIEW_SECONDS} seconds.' if preview else
+                'Overlay disabled.' if not enabled else
+                'Intel requires the 5.0 telemetry profile.' if self.c.version!='5.0' else
+                'Waiting for live Star Citizen telemetry.' if self.c.mode!='Live' or self.c.last_frame is None else
+                self.overlay.status))
         self._set(self.intel_status,text=status)
         count=len(self.catalogue.locations)
         cache=f'{count} public locations cached' if count else 'No location catalogue downloaded'
@@ -406,7 +410,9 @@ class SentinelWindow:
         self._set(self.catalogue_label,text=cache+('  /  '+self.catalogue_message if self.catalogue_message else ''))
         self._set(self.catalogue_button,state='disabled' if self.catalogue_busy else 'normal')
         s=self.c.intel
-        self._set(self.intel_details,text=f'Destination: {s.destination.name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else "—"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}')
+        self._set(self.intel_details,text=f'Destination: {s.destination.display_name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else s.quantum_state or "Not supplied"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}')
+        self._set(self.intel_diagnostic,text=f"Last quantum: {self.overlay.last_live}\nLast preview: {self.overlay.last_preview}")
+
 
     def build_performance(self):
         p=self.page_frame('Performance');r=card(p);r.pack(fill='x')

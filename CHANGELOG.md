@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10-alpha (Intel overlay recovery)
+
+- Show the overlay during confirmed quantum alignment/travel even if CIG omits the optional destination. Clearly label unknown or last-reported targets, use documented travel-only fields when the state enum is unavailable, and clear on ended travel or stale/disconnected telemetry.
+- Reassert topmost without activation when the focused game changes z-order; narrow caption fallback if process-name inspection is blocked. Extend preview to 30 seconds; retain last quantum and preview diagnostics without logging destination/shard identifiers.
+- Add persisted Mid-Right and Mid-Left placements.
+
 ## 0.1.9-alpha (SENTINEL INTEL)
 
 - Native click-through always-on-top quantum destination overlay for focused Star Citizen in borderless/windowed mode; no activation, injection or game commands. Configurable placement, scale, opacity and isolated 15-second preview.

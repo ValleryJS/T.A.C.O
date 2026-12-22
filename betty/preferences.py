@@ -5,6 +5,8 @@ import os
 import tempfile
 from . import config
 
+INTEL_PLACEMENTS = ('Top right','Mid-Right','Bottom right','Top left','Mid-Left','Bottom left')
+
 DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
             'close_to_tray':False, 'experimental':False,
             'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92}
@@ -20,7 +22,7 @@ def _clean(values):
     if type(port) is int and 1<=port<=65535: p['port']=port
     output=values.get('output')
     if isinstance(output,str) and 0<len(output)<=512 and '\x00' not in output: p['output']=output
-    if values.get('intel_corner') in ('Top right','Top left','Bottom right','Bottom left'):
+    if values.get('intel_corner') in INTEL_PLACEMENTS:
         p['intel_corner']=values['intel_corner']
     for key, low, high in (('intel_scale',70,160),('intel_opacity',50,100)):
         v=values.get(key)

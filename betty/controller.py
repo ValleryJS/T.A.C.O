@@ -248,7 +248,13 @@ class Controller:
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
-            if self.version == '5.0' and self.mode == 'Live':self.intel = snapshot(frame)
+            if self.version == '5.0' and self.mode == 'Live':
+                prior=self.intel
+                self.intel=snapshot(frame,prior)
+                if (prior.game_state,prior.quantum_state)!=(self.intel.game_state,self.intel.quantum_state):
+                    # Only known enums; no destination name/ID, shard or raw frame.
+                    log.info('Intel telemetry game=%s quantum=%s',self.intel.game_state or 'not supplied',
+                             self.intel.quantum_state or 'not supplied')
             misl = self.state.get('missile_light')
             if misl != self.last_misl:
                 # Local diagnostic only: a raw enum transition, not identity or targeting data.

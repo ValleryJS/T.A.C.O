@@ -7,10 +7,15 @@ rectangle is inspected; other applications never act as a live target.
 import ctypes
 from ctypes import wintypes as W
 import os
+import re
+import logging
 import sys
 import time
 
 from .intel import preview_content, content_for
+from .preferences import INTEL_PLACEMENTS
+
+log = logging.getLogger('betty')
 
 AVAILABLE = sys.platform == 'win32'
 WS_EX_TOPMOST = 0x8
@@ -19,7 +24,8 @@ WS_EX_TOOLWINDOW = 0x80
 WS_EX_LAYERED = 0x80000
 WS_EX_NOACTIVATE = 0x08000000
 EXTENDED = WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE
-CORNERS = ('Top right', 'Top left', 'Bottom right', 'Bottom left')
+CORNERS = INTEL_PLACEMENTS
+PREVIEW_SECONDS = 30
 
 
 def placement(rect, corner='Top right', scale=100):
@@ -30,8 +36,9 @@ def placement(rect, corner='Top right', scale=100):
     # Fit the whole card inside the game client, also on smaller windows/monitors.
     factor = min(scale / 100, (width-24)/365, (height-24)/302)
     w, h = int(365*factor), int(302*factor)
-    return (left+12 if 'left' in corner else right-w-12,
-            top+12 if 'Top' in corner else bottom-h-12, w, h)
+    anchor=corner.casefold()
+    y=top+12 if anchor.startswith('top') else top+(height-h)//2 if anchor.startswith('mid') else bottom-h-12
+    return (left+12 if 'left' in anchor else right-w-12, y, w, h)
 
 
 if AVAILABLE:
@@ -88,6 +95,7 @@ if AVAILABLE:
     GetWindowRect = bind(user, 'GetWindowRect', W.BOOL, W.HWND, ctypes.POINTER(W.RECT))
     ClientToScreen = bind(user, 'ClientToScreen', W.BOOL, W.HWND, ctypes.POINTER(W.POINT))
     GetAncestor = bind(user, 'GetAncestor', W.HWND, W.HWND, W.UINT)
+    GetWindowText = bind(user, 'GetWindowTextW', ctypes.c_int, W.HWND, W.LPWSTR, ctypes.c_int)
     GetWindowLong = bind(user, 'GetWindowLongW', W.LONG, W.HWND, ctypes.c_int)
     WindowFromPoint = bind(user, 'WindowFromPoint', W.HWND, W.POINT)
     FillRect = bind(user, 'FillRect', ctypes.c_int, W.HDC, ctypes.POINTER(W.RECT), HANDLE)
@@ -120,6 +128,7 @@ class NativeOverlay:
         self.bounds = None
         self.opacity = None
         self.visible = False
+        self.raise_next = 0.0
         self.paint_count = 0
         self.last_render_sample = None
         self.name = f'RedlineSentinelIntel_{os.getpid()}_{id(self)}'
@@ -231,17 +240,23 @@ class NativeOverlay:
             self._render_layer(bounds,opacity)
             self.bounds=bounds
             self.opacity=opacity
-        if not self.visible:
-            # Size and position already applied by UpdateLayeredWindow.
-            if not SetWindowPos(self.hwnd,W.HWND(-1),*bounds,0x0010|0x0040):
+        now=time.monotonic()
+        if not self.visible or now>=self.raise_next or not IsWindowVisible(self.hwnd):
+            # Some borderless game windows reassert their topmost z-order when
+            # switching display/flight modes. Keep the panel above them without
+            # changing foreground focus or moving/resizing an existing bitmap.
+            flags=0x0010|0x0040|0x0001|0x0002  # NOACTIVATE | SHOWWINDOW | NOSIZE | NOMOVE
+            if not SetWindowPos(self.hwnd,W.HWND(-1),0,0,0,0,flags):
                 raise ctypes.WinError(ctypes.get_last_error())
             self.visible=True
+            self.raise_next=now+0.5
 
     def hide(self):
         if self.visible:
             ShowWindow(self.hwnd,0)
             self.visible = False
             self.content = None
+            self.raise_next=0.0
 
     def close(self):
         if self.hwnd:
@@ -261,32 +276,63 @@ def client_rect(hwnd):
     return (origin.x,origin.y,origin.x+r.right,origin.y+r.bottom)
 
 
+def recognized_game(process_name, caption=''):
+    """Only trust game executable names, or a narrow caption fallback when
+    process identification is blocked. Never match arbitrary browser titles."""
+    if process_name:
+        return 'game process' if process_name.casefold() in ('starcitizen.exe','starcitizen') else ''
+    title=' '.join(caption.casefold().split())
+    if re.fullmatch(r'(?:star citizen|starcitizen)(?:\s*(?:-\s*(?:live|ptu|eptu|tech-preview)|\((?:live|ptu|eptu|tech-preview)\)))?',title):
+        return 'game window caption'
+    return ''
+
+
 class Foreground:
     def __init__(self):
         self.last = None
         self.game = False
         self.checked = 0
+        self.status = 'Waiting for game focus'
+        self.match = ''
 
     def target(self, preview=False):
         if not AVAILABLE:
             return None
         hwnd = GetForegroundWindow()
         if not hwnd:
+            self.status='No foreground window'
             return None
+        hwnd=GetAncestor(hwnd,2) or hwnd  # GA_ROOT, not any unrelated owner
         pid = W.DWORD()
         GetWindowThreadProcessId(hwnd,ctypes.byref(pid))
         if preview and pid.value == os.getpid():
+            self.status='SENTINEL preview window'
             return client_rect(hwnd)
         now=time.monotonic()
         if (hwnd,pid.value)!=self.last or now-self.checked>=2:
             self.last=(hwnd,pid.value)
             self.checked=now
+            process_name=''
             try:
                 import psutil
-                self.game=psutil.Process(pid.value).name().casefold()=='starcitizen.exe'
-            except (OSError,psutil.Error):
-                self.game=False
-        return client_rect(hwnd) if self.game else None
+                process_name=psutil.Process(pid.value).name()
+            except Exception:
+                # A protected game process may deny access. The only fallback
+                # is a narrow recognized window caption, not an arbitrary app.
+                pass
+            caption=''
+            if not process_name:
+                buf=ctypes.create_unicode_buffer(256)
+                GetWindowText(hwnd,buf,len(buf))
+                caption=buf.value
+            self.match=recognized_game(process_name,caption)
+            self.game=bool(self.match)
+        if not self.game:
+            self.status='Foreground window is not recognized as Star Citizen'
+            return None
+        rect=client_rect(hwnd)
+        self.status=f'Star Citizen recognized ({self.match})' if rect else 'Star Citizen window has no visible client area'
+        return rect
 
 
 class OverlayManager:
@@ -297,10 +343,17 @@ class OverlayManager:
         self.preview_until = 0
         self.error = ''
         self.example=preview_content()
+        self.status='Waiting for quantum travel'
+        self.last_live='No quantum activity seen this session'
+        self.last_preview='No preview attempted'
+        self._active=False
+        self._live_submitted=False
+        self._last_log=None
 
     def preview(self):
-        self.preview_until=time.monotonic()+15
+        self.preview_until=time.monotonic()+PREVIEW_SECONDS
         self.error=''
+        self.last_preview='Waiting for preview window (Alt-Tab into Star Citizen)'
 
     def stop_preview(self):
         self.preview_until=0
@@ -310,33 +363,78 @@ class OverlayManager:
         if self.native:
             self.native.hide()
 
+    def _record_live(self, destination, result, submitted=False):
+        if not destination:return
+        if submitted:self._live_submitted=True
+        marker=(destination.phase,destination.target_source,self._live_submitted,result)
+        # Keep a successful attempt visible when a player Alt-Tabs back to the app.
+        self.last_live=f'{destination.phase} / target {destination.target_source} / '+(
+            'Windows overlay submitted during this jump' if self._live_submitted else result)
+        if marker!=self._last_log:
+            log.info('Intel quantum: %s / target %s / %s',destination.phase,destination.target_source,result)
+            self._last_log=marker
+
     def tick(self, destination, catalogue, prefs):
         if not AVAILABLE:
             return
-        preview=time.monotonic()<self.preview_until
-        if not preview and (not prefs['intel_overlay'] or destination is None):
+        if destination and not self._active:
+            self._live_submitted=False
+            self._last_log=None
+        self._active=destination is not None
+        # A real quantum event has priority over the synthetic preview.
+        preview=time.monotonic()<self.preview_until and destination is None
+        if not preview and not prefs['intel_overlay']:
+            self.status='Overlay disabled'
+            self.hide()
+            self._record_live(destination,self.status)
+            return
+        if not preview and destination is None:
+            self.status='Waiting for quantum state or target'
             self.hide()
             return
         if self.error:
+            self.status=self.error
             self.hide()
+            self._record_live(destination,self.status)
             return
         try:
             rect=self.foreground.target(preview)
             if not rect:
+                self.status=self.foreground.status
+                if preview and 'recognized Star Citizen' not in self.last_preview:
+                    self.last_preview='Preview waiting: '+self.status
                 self.hide()
+                self._record_live(destination,self.status)
+                return
+            if not placement(rect,prefs['intel_corner'],prefs['intel_scale']):
+                self.status='Game client area is too small for the overlay'
+                self.hide()
+                self._record_live(destination,self.status)
                 return
             if self.native is None:
                 self.native=NativeOverlay()
             view=self.example if preview else content_for(destination,catalogue)
             self.native.show(view,rect,prefs['intel_corner'],prefs['intel_scale'],prefs['intel_opacity'])
-        except Exception:
-            self.error='Overlay could not initialize. Use Preview overlay to retry.'
+            self.status='Preview submitted to Windows' if preview else 'Live overlay submitted to Windows'
+            if preview:
+                # Do not let a later app preview overwrite successful game preview.
+                if self.foreground.status.startswith('Star Citizen'):
+                    self.last_preview='Preview submitted over recognized Star Citizen window'
+                elif 'recognized Star Citizen' not in self.last_preview:
+                    self.last_preview='Preview submitted over SENTINEL; Alt-Tab into game'
+            self._record_live(destination,self.status,submitted=True)
+        except Exception as exc:
+            self.error='Windows overlay could not render. Use Preview overlay to retry.'
+            self.status=self.error
+            self._record_live(destination,self.status)
+            log.warning('Intel overlay Windows error: %s',type(exc).__name__)
             self.close()
 
     def close(self):
         if self.native:
             self.native.close()
             self.native=None
+
 
 def native_smoke():
     """Verify native overlay above a real surrogate desktop window (no game)."""
@@ -371,6 +469,11 @@ def native_smoke():
         assert panel.paint_count>0 and panel.last_render_sample==bytes((0x51,0x51,0xd9)), 'Native layered bitmap did not draw/upload'
         r=W.RECT();assert GetWindowRect(panel.hwnd,ctypes.byref(r))
         assert (r.left,r.top,r.right-r.left,r.bottom-r.top)==panel.bounds
+        # Reproduce a game reasserting topmost during a flight-mode switch.
+        assert SetWindowPos(target,W.HWND(-1),0,0,0,0,0x0010|0x0001|0x0002)
+        panel.raise_next=0
+        panel.show(preview_content(),rect,'Top right',100,92)
+        assert GetForegroundWindow()==before, 'Topmost reassertion stole focus'
         hwnd=get_next(panel.hwnd,2)  # GW_HWNDNEXT: downward in Z order
         for _ in range(500):
             if not hwnd or hwnd==target:break

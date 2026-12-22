@@ -43,14 +43,45 @@ class TestSnapshot(unittest.TestCase):
     def test_no_align_eta_or_stale_destination(self):
         d=intel.snapshot(frame('ALIGNING')).destination
         self.assertIsNone(d.eta);self.assertIsNone(d.distance)
-        for phase in ('IDLE','OFF','COOLDOWN','UNSPECIFIED'):
+        for phase in ('IDLE','OFF','COOLDOWN'):
             self.assertIsNone(intel.snapshot(frame(phase)).destination)
-        self.assertIsNone(intel.snapshot(frame(named=False)).destination)
+        d=intel.snapshot(frame(named=False)).destination
+        self.assertEqual(d.phase,'TRAVELING')
+        self.assertEqual(d.display_name,'Destination not reported')
+        self.assertEqual(d.target_source,'not reported')
         self.assertEqual(intel.snapshot(frame(debug=False)).shard_id,'')
         f=frame();f['game']['state']='GAME_STATE_FRONT_END'
-        self.assertEqual(intel.snapshot(f),intel.Snapshot())
+        self.assertIsNone(intel.snapshot(f).destination);self.assertEqual(intel.snapshot(f).game_state,'FRONT_END')
         f=frame();del f['vehicle']
         self.assertIsNone(intel.snapshot(f).destination)
+    def test_partial_telemetry_and_target_provenance(self):
+        f=frame('ALIGNING');prior=intel.snapshot(f)
+        no_name=frame('TRAVELING',named=False)
+        clear=intel.snapshot(no_name)
+        self.assertEqual(clear.destination.target_source,'not reported')
+        kept=intel.snapshot(no_name,prior)
+        self.assertEqual(kept.destination.display_name,'Destination')
+        self.assertEqual(kept.destination.target_source,'last reported')
+        self.assertIn('Last reported target',intel.content_for(kept.destination,intel.Catalogue()).source)
+        self.assertEqual(intel.snapshot(no_name,kept).destination.target_source,'last reported')
+        idle=intel.snapshot(frame('IDLE',named=False),kept)
+        self.assertIsNone(idle.destination)
+        self.assertEqual(intel.snapshot(no_name,idle).destination.target_source,'not reported')
+        self.assertEqual(intel.snapshot(frame('ALIGNING',named=False),kept).destination.target_source,'not reported')
+        different=frame('TRAVELING',named=False);different['game']['debug']['shard_id']='new-shard'
+        self.assertEqual(intel.snapshot(different,kept).destination.target_source,'not reported')
+        no_name['game'].pop('state')
+        self.assertEqual(intel.snapshot(no_name).destination.phase,'TRAVELING')
+        q=no_name['vehicle']['state']['quantum_travel']
+        q['state']='QUANTUM_TRAVEL_STATE_UNSPECIFIED'
+        self.assertEqual(intel.snapshot(no_name).destination.phase,'TRAVELING')
+        q.pop('eta_seconds');q.pop('remaining_distance_m')
+        self.assertIsNone(intel.snapshot(no_name).destination)
+        q['destination']={'id':'record','display_name':'Destination'}
+        self.assertEqual(intel.snapshot(no_name).destination.phase,'TARGET AVAILABLE')
+        q['state']='QUANTUM_TRAVEL_STATE_IDLE'
+        self.assertIsNone(intel.snapshot(no_name).destination)
+
     def test_unknown_and_zero_are_distinct(self):
         f=frame()
         q=f['vehicle']['state']['quantum_travel']
@@ -156,6 +187,30 @@ class TestOverlay(unittest.TestCase):
         self.assertGreaterEqual(x,120);self.assertGreaterEqual(y,100)
         self.assertLessEqual(x+w,480);self.assertLessEqual(y+h,400)
         self.assertIsNone(overlay.placement((0,0,100,100)))
+        self.assertEqual(overlay.placement((0,0,1920,1080),'Mid-Right'),(1543,389,365,302))
+        self.assertEqual(overlay.placement((-1920,0,0,1080),'Mid-Left'),(-1908,389,365,302))
+        for name in ('Mid-Right','Mid-Left'):
+            self.assertEqual(preferences._clean({'intel_corner':name})['intel_corner'],name)
+    def test_foreground_recognition_is_narrow(self):
+        self.assertEqual(overlay.recognized_game('StarCitizen.EXE'),'game process')
+        self.assertEqual(overlay.recognized_game('','Star Citizen - LIVE'),'game window caption')
+        self.assertEqual(overlay.recognized_game('','Star Citizen (PTU)'),'game window caption')
+        self.assertEqual(overlay.recognized_game('chrome.exe','Star Citizen'),'')
+        self.assertEqual(overlay.recognized_game('','Star Citizen - Google Chrome'),'')
+    def test_live_unknown_target_still_submits_and_keeps_diagnostic(self):
+        m=overlay.OverlayManager();fake=Mock();fake.visible=True;m.native=fake
+        dest=intel.snapshot(frame(named=False)).destination
+        prefs=preferences.DEFAULTS.copy()
+        with patch.object(overlay,'AVAILABLE',True),patch.object(m.foreground,'target',return_value=(0,0,1920,1080)):
+            m.tick(dest,intel.Catalogue(),prefs)
+            self.assertEqual(fake.show.call_args.args[0].name,'Destination not reported')
+            self.assertIn('submitted during this jump',m.last_live)
+        with patch.object(overlay,'AVAILABLE',True),patch.object(m.foreground,'target',return_value=None):
+            m.tick(dest,intel.Catalogue(),prefs)
+            self.assertIn('submitted during this jump',m.last_live)
+            m.tick(None,intel.Catalogue(),prefs)
+            self.assertIn('submitted during this jump',m.last_live)
+        m.close()
     def test_manager_hides_outside_game_and_no_destination(self):
         m=overlay.OverlayManager()
         fake=Mock();fake.visible=True;m.native=fake

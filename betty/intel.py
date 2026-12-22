@@ -3,7 +3,7 @@
 No player data is sent or stored. The catalogue is fetched only on explicit request.
 No inferred contact, threat, or arrival status is presented as fact.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import math
 from pathlib import Path
@@ -51,6 +51,13 @@ class Destination:
     shard_id: str = ''
     shard_name: str = ''
     system: str = ''
+    # Explicit provenance: a name may be omitted on an otherwise active jump.
+    target_source: str = 'reported'
+    vehicle_model: str = ''
+
+    @property
+    def display_name(self):
+        return self.name or self.id or 'Destination not reported'
 
 
 @dataclass(frozen=True)
@@ -58,28 +65,71 @@ class Snapshot:
     destination: Destination | None = None
     shard_id: str = ''
     shard_name: str = ''
+    quantum_state: str = ''
+    game_state: str = ''
 
 
-def snapshot(frame):
+QUANTUM_STATES = ('UNSPECIFIED', 'OFF', 'IDLE', 'ALIGNING', 'TRAVELING', 'COOLDOWN')
+GAME_STATES = ('UNSPECIFIED', 'FRONT_END', 'LOADING', 'IN_GAME')
+
+
+def enum_state(value, prefix, known):
+    # Protobuf normally emits enum names. Tolerate documented integer values
+    # (e.g. diagnostic import) but never map an unknown value to a flight state.
+    if type(value) is int and 0 <= value < len(known):
+        return known[value]
+    if isinstance(value, str) and value.startswith(prefix):
+        name = value[len(prefix):]
+        if name in known:
+            return name
+    return ''
+
+
+def snapshot(frame, previous=None):
     game = obj(frame.get('game'))
-    if game.get('state') != 'GAME_STATE_IN_GAME':
-        return Snapshot()
+    game_state = enum_state(game.get('state'), 'GAME_STATE_', GAME_STATES)
+    # Loading and front-end are explicit gates; absence/UNSPECIFIED does not
+    # negate an independently confirmed quantum drive state.
+    if game_state in ('FRONT_END', 'LOADING'):
+        return Snapshot(game_state=game_state)
     debug = obj(game.get('debug'))
     sid, sname = clean(debug.get('shard_id')), clean(debug.get('shard_name'))
-    travel = obj(obj(obj(frame.get('vehicle')).get('state')).get('quantum_travel'))
-    phase = travel.get('state')
+    vehicle = obj(obj(frame.get('vehicle')).get('state'))
+    travel = obj(vehicle.get('quantum_travel'))
+    state = enum_state(travel.get('state'), 'QUANTUM_TRAVEL_STATE_', QUANTUM_STATES)
     target = obj(travel.get('destination'))
     ident, name = clean(target.get('id'), 256), clean(target.get('display_name'))
-    if phase not in ('QUANTUM_TRAVEL_STATE_ALIGNING', 'QUANTUM_TRAVEL_STATE_TRAVELING') or not (name or ident):
-        return Snapshot(None, sid, sname)
-    # The current location system is contextual only. It must not be used to
-    # assign an ambiguous destination or infer that a jump stays in that system.
+    eta = positive(travel.get('eta_seconds'))
+    distance = positive(travel.get('remaining_distance_m'))
+    phase = state if state in ('ALIGNING', 'TRAVELING') else ''
+    # The optional ETA/distance are documented as traveling-only. When the enum
+    # is unavailable, real positive values can confirm travel. A named target
+    # independently confirms quantum alignment/travel, but not its phase.
+    if state in ('', 'UNSPECIFIED'):
+        if (eta is not None and eta > 0) or (distance is not None and distance > 0):
+            phase = 'TRAVELING'
+        elif ident or name:
+            phase = 'TARGET AVAILABLE'
+    # Never override an explicit known inactive drive state.
+    if not phase:
+        return Snapshot(None, sid, sname, state, game_state)
     hierarchy = obj(obj(obj(frame.get('actor')).get('state')).get('location')).get('hierarchy')
     current = clean(obj(hierarchy[0]).get('display_name')) if isinstance(hierarchy, list) and hierarchy else ''
-    flying = phase == 'QUANTUM_TRAVEL_STATE_TRAVELING'
-    return Snapshot(Destination(ident, name or ident, 'TRAVELING' if flying else 'ALIGNING',
-        positive(travel.get('eta_seconds')) if flying else None,
-        positive(travel.get('remaining_distance_m')) if flying else None, sid, sname, current), sid, sname)
+    flying = phase == 'TRAVELING'
+    model = clean(vehicle.get('class_name') or vehicle.get('name'))
+    dest = Destination(ident, name, phase, eta if flying else None, distance if flying else None,
+                       sid, sname, current, 'reported' if ident or name else 'not reported', model)
+    prior = previous.destination if previous else None
+    # Only continuity of explicit state allows a previous target to be retained:
+    # ALIGNING -> TRAVELING, or uninterrupted TRAVELING. Do not retain on an
+    # inactive frame, re-alignment, new ship, shard change, or telemetry reset.
+    if (not ident and not name and state == 'TRAVELING' and prior and
+            previous.quantum_state in ('ALIGNING', 'TRAVELING') and
+            (prior.id or prior.name) and prior.vehicle_model == model and
+            prior.shard_id == sid and prior.shard_name == sname and
+            (not prior.system or not current or prior.system == current)):
+        dest = replace(dest, id=prior.id, name=prior.name, target_source='last reported')
+    return Snapshot(dest, sid, sname, state, game_state)
 
 
 def normalized(value):
@@ -232,6 +282,10 @@ class OverlayContent:
 def content_for(dest, catalogue, preview=False):
     loc = catalogue.match(dest)
     source = 'UEX catalogue • cached' if loc else 'CIG telemetry • destination metadata unknown'
+    if dest.target_source == 'last reported':
+        source = 'Last reported target • ' + ('UEX cached' if loc else 'metadata unknown')
+    elif dest.target_source == 'not reported':
+        source = 'CIG telemetry • target not supplied'
     if loc and catalogue.stale:
         source += ' / older than 7 days'
     security = 'Unknown'
@@ -246,7 +300,7 @@ def content_for(dest, catalogue, preview=False):
         services = ' · '.join(loc.services) or 'Not listed'
         if loc.pads:
             services += f' / Pads: {loc.pads}'
-    return OverlayContent(dest.phase, dest.name, location, security, jurisdiction, services,
+    return OverlayContent(dest.phase, dest.display_name, location, security, jurisdiction, services,
         dest.shard_name or dest.shard_id or 'Unknown (enable telemetry debug info)',
         distance_text(dest.distance), eta_text(dest.eta), source, preview)
 
