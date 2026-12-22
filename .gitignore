@@ -20,3 +20,6 @@ sentinel-jump-test*.json
 
 intel-server/state/
 intel-server/*.sqlite*
+
+sentinel-installed.json
+sentinel-portable.txt

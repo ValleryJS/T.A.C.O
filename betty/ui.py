@@ -594,7 +594,7 @@ class SentinelWindow:
         p=self.page_frame('Updates');r=card(p);r.pack(fill='x')
         label(r,'SENTINEL updates',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4))
         label(r,f'Installed version  {VERSION}',11,MUTED).pack(anchor='w',padx=18,pady=(0,8))
-        self.update_status=label(r,'Checking is available in the portable Windows build.' if not self.update_enabled else 'Ready to check the preview channel.',11,TEXT,PANEL)
+        self.update_status=label(r,'Checking is available in the packaged Windows build.' if not self.update_enabled else 'Ready to check the preview channel.',11,TEXT,PANEL)
         self.update_status.configure(wraplength=680,justify='left');self.update_status.pack(fill='x',padx=18,pady=10)
         self.update_progress=ttk.Progressbar(r,orient='horizontal',mode='determinate',maximum=100);self.update_progress.pack(fill='x',padx=18,pady=7)
         actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(6,18))
@@ -603,6 +603,23 @@ class SentinelWindow:
         self._set(self.install_button,state='disabled'); self._set(self.check_button,state='normal' if self.update_enabled else 'disabled')
         disclaimer=label(r,'Preview builds are unsigned. Downloads are checked against GitHub release SHA-256 metadata. Updates run only after you confirm, with the old installation retained as a backup.',10,MUTED)
         disclaimer.configure(wraplength=680,justify='left');disclaimer.pack(fill='x',padx=18,pady=(0,12))
+        self.install_pc_button=None
+        if self.update_enabled:
+            from .installation import windows_paths, _same
+            try:portable=not _same(config.APP_DIR,windows_paths().root)
+            except OSError:portable=False
+            if portable:
+                self.install_pc_button=button(r,'Install SENTINEL on this PC',self.install_on_pc)
+                self.install_pc_button.pack(anchor='w',padx=18,pady=(0,14))
+
+    def install_on_pc(self):
+        if self.c.mode!='Offline' or self.update_busy or self.update_installing:return
+        from .installation import launch_app
+        try:launch_app(config.APP_DIR,('--install',))
+        except OSError:
+            messagebox.showwarning('SENTINEL Setup','Could not open the installation wizard.',parent=self.root);return
+        self.close()
+
 
     def check_updates(self):
         if not self.update_enabled or self.update_busy: return
@@ -649,6 +666,7 @@ class SentinelWindow:
                     self.root.after_idle(self.close);return
         self._set(self.check_button,state='normal' if self.update_enabled and not self.update_busy else 'disabled')
         self._set(self.install_button,state='normal' if self.available_update and not self.update_busy and not self.update_installing and self.c.mode=='Offline' else 'disabled')
+        if self.install_pc_button:self._set(self.install_pc_button,state='normal' if not self.update_busy and not self.update_installing and self.c.mode=='Offline' else 'disabled')
 
     def build_about(self):
         p=self.page_frame('About');r=card(p);r.pack(fill='x');label(r,'REDLINE SENTINEL',20,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(18,4));text=('v'+VERSION+' rebuild preview\n\nBased on SC Betty by TurboSock (MIT). Voice and original warning tones: TurboSock / SC Betty (CC BY 4.0). Additional system tones are original SENTINEL assets.\n\nStar Citizen 5.0 protocol definitions from CIG StarDeck, under the Star Citizen Developer Terms and Licence. Independent, free, non-commercial fan tool. Not endorsed or supported by RSI or CIG.\n\nNo game commands, process injection, or memory reading. Player flight testing confirmed MAJOR_ON = radar lock and MAJOR_FLASHING = active missile. Minor states follow the same steady/flashing mapping provisionally. The dashboard shows the raw MISL state. Combined mode is available in settings.toml. Read the included license notices.\n\nSupport / privacy: repository issues for general questions; contact the repository owner privately for sensitive material. Never share a passphrase or raw personal telemetry.')

@@ -1,4 +1,4 @@
-"""Build an unsigned Windows portable preview from this source tree."""
+"""Build an unsigned Windows installable preview from this source tree."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,9 +16,19 @@ if len(sys.argv)>1 and sys.argv[1]!=VERSION:
 
 def main():
     if sys.platform!='win32': raise SystemExit('Build on Windows: PyInstaller does not cross-compile.')
-    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','logging.handlers','--hidden-import','pystray._win32','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
+    # Match the existing REDLINE radar-style tray icon at Windows shell sizes.
+    from PIL import Image,ImageDraw
+    (ROOT/'build').mkdir(exist_ok=True)
+    icon=ROOT/'build'/'sentinel.ico'
+    im=Image.new('RGBA',(256,256),(16,18,22,255));d=ImageDraw.Draw(im)
+    d.ellipse((24,24,232,232),outline=(217,81,81),width=16)
+    d.ellipse((76,76,180,180),outline=(217,81,81),width=8)
+    d.line((128,128,196,48),fill=(255,255,255),width=12)
+    d.ellipse((116,116,140,140),fill=(255,255,255))
+    im.save(icon,sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
+    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--icon',str(icon),'--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','logging.handlers','--hidden-import','pystray._win32','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
     # Independent helper: the main executable and its DLLs can be replaced only after it exits.
-    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed','--name','SentinelUpdater','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'updater_launcher.py')],cwd=ROOT)
+    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed','--icon',str(icon),'--name','SentinelUpdater','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'updater_launcher.py')],cwd=ROOT)
     app=ROOT/'dist'/'REDLINE SENTINEL'
     shutil.copy2(ROOT/'dist'/'SentinelUpdater.exe',app/'SentinelUpdater.exe')
     (app/'sentinel-version.txt').write_text(VERSION,encoding='utf-8')
@@ -48,6 +58,13 @@ def main():
                            cwd=smoke_app, check=True, timeout=60)
             if not marker.is_file() or marker.read_text(encoding='utf-8').strip() != 'SENTINEL_STARTUP_OK':
                 raise RuntimeError('Packaged executable did not complete startup smoke test')
+            # Real frozen first-run installation and uninstall, with isolated
+            # test registry key and shell links rather than the runner's user install.
+            installation_marker=unpacked/'installation.ok'
+            subprocess.run([str(smoke_app/'REDLINE SENTINEL.exe'),'--installation-smoke-test',str(installation_marker)],
+                           cwd=smoke_app,check=True,timeout=120)
+            if not installation_marker.is_file() or installation_marker.read_text(encoding='utf-8').strip()!='SENTINEL_INSTALL_OK':
+                raise RuntimeError('Packaged installation and uninstall failed')
             # Test the actual frozen updater with a sacrificial previous-version layout.
             # This archive's bytes are used as the new release; exercise the directory swap,
             # retained backup, UI settings preservation, and re-launch of the exact result.
@@ -80,7 +97,7 @@ def main():
     except Exception:
         out.unlink(missing_ok=True)
         raise
-    print('Packaged executable startup, simulation and in-place updater smoke tests passed.')
+    print('Packaged executable startup, simulation, Windows installation/uninstall and in-place updater smoke tests passed.')
     print(out)
 
 if __name__=='__main__':main()

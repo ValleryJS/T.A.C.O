@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15-alpha (Windows installation)
+
+- First-launch setup installs the existing extracted build per Windows user with Start menu and optional desktop shortcuts, native executable icon, and Installed apps registration. Portable operation remains available; existing portable users can install after updating.
+- Copy existing settings, recordings and local assets into the installed folder without deleting the portable copy. Uninstall with retained user-data backup and encrypted passphrase. The existing updater preserves the install identity and refreshes the registered version.
+- Add isolated native Windows installation, executable startup, shortcut, registry and uninstall acceptance tests to the packaging pipeline. Unsigned alpha; real player-PC testing remains required.
+
 ## 0.1.14-alpha (gateway re-entry and coverage)
 
 - Re-arm the exit-gateway latch on a valid system-only hierarchy or explicit new gateway approach; detect verified gate ancestors even when a nested location is reported. Preserve the existing reverse-route suppression while still at the exit gate.

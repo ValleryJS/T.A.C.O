@@ -1,4 +1,4 @@
-"""Opt-in portable Windows preview updates, limited to official GitHub release assets.
+"""Opt-in installed and portable Windows preview updates, limited to official GitHub release assets.
 
 The caller checks the SHA-256 from GitHub TLS metadata; this is integrity checking,
 not Authenticode signing. Never execute arbitrary update URLs or an unverified ZIP.
@@ -135,7 +135,7 @@ def _hash(path):
 
 def _check_install(path):
     if not all((path/name).is_file() for name in (APP,HELPER,MARKER,'settings.toml')) or not (path/'_internal').is_dir():
-        raise ValueError('Not a supported portable SENTINEL installation.')
+        raise ValueError('Not a supported SENTINEL installation.')
     return (path/MARKER).read_text(encoding='utf-8').strip()
 
 
@@ -201,7 +201,7 @@ def _preserve(install, new):
         elif prior.is_file() and incoming.is_file():
             # Unsupported/missing base prevents safe three-way migration. Leave live install unchanged.
             raise ValueError(f'Missing original default for {name}; cannot safely preserve settings.')
-    for name in ('ui_state.json','preferences.json','intel_catalogue.json'):
+    for name in ('ui_state.json','preferences.json','intel_catalogue.json','sentinel-installed.json','sentinel-portable.txt'):
         if (install/name).is_file(): shutil.copy2(install/name,new/name)
     for name in ('Recorder','logs'):
         if (install/name).is_dir(): shutil.copytree(install/name,new/name,dirs_exist_ok=True)
@@ -232,7 +232,7 @@ def install_update(install, archive, version, digest):
 def launch_helper(install, archive, update):
     """Copy the trusted currently installed helper outside the directory it will replace."""
     install=Path(install).resolve(); archive=Path(archive).resolve()
-    if not can_update(install): raise ValueError('Updates require the portable Windows build.')
+    if not can_update(install): raise ValueError('Updates require the packaged Windows build.')
     helper=archive.parent/HELPER
     shutil.copy2(install/HELPER,helper)
     env={**os.environ,'PYINSTALLER_RESET_ENVIRONMENT':'1'}
