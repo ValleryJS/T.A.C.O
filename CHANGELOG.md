@@ -1,5 +1,10 @@
 # Changelog
 
+## Intel backend: administrator portal
+
+- Optional separate loopback admin listener with administrator sign-in, one-time key generation, labels, credential fingerprints and revocation. Reuses existing SQLite data with additive key metadata; public reads and desktop 0.1.13-alpha remain unchanged.
+- Bounded expiring sessions, login throttling, exact Host/Origin checks, no-store responses and separate Cloudflare Access deployment instructions.
+
 ## 0.1.13-alpha (public risk lookup)
 
 - Retrieve aggregate destination and gateway risk automatically without an access key, using the configured HTTPS API; persist the lookup opt-out and explicitly applied API origin. Lookups never carry a reporting key.

@@ -37,6 +37,9 @@ export class Store {
     this.db = new DatabaseSync(file);
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
       CREATE TABLE IF NOT EXISTS keys (digest TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS key_metadata (
+        digest TEXT PRIMARY KEY, label TEXT NOT NULL, created INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS incidents (
         shard TEXT NOT NULL, system TEXT NOT NULL, location TEXT NOT NULL,
         kind TEXT NOT NULL, reporter TEXT NOT NULL, received INTEGER NOT NULL
@@ -46,6 +49,12 @@ export class Store {
       CREATE INDEX IF NOT EXISTS reporter_idx ON incidents(reporter,received);`);
     this.getKey=this.db.prepare('SELECT digest FROM keys WHERE digest=?');
     this.insertKey=this.db.prepare('INSERT INTO keys(digest) VALUES(?)');
+    this.insertMetadata=this.db.prepare('INSERT OR REPLACE INTO key_metadata(digest,label,created) VALUES(?,?,?)');
+    this.deleteMetadata=this.db.prepare('DELETE FROM key_metadata WHERE digest=?');
+    this.keyCount=this.db.prepare('SELECT COUNT(*) AS n FROM keys');
+    this.listKeys=this.db.prepare(`SELECT k.digest AS id, COALESCE(m.label,'') AS label, m.created
+      FROM keys k LEFT JOIN key_metadata m ON k.digest=m.digest
+      ORDER BY m.created DESC,k.digest LIMIT 1000`);
     this.deleteKey=this.db.prepare('DELETE FROM keys WHERE digest=?');
     this.deleteReporter=this.db.prepare('DELETE FROM incidents WHERE reporter=?');
     this.pruneStmt=this.db.prepare('DELETE FROM incidents WHERE received<=?');
@@ -54,17 +63,26 @@ export class Store {
     this.quota=this.db.prepare('SELECT COUNT(*) AS n FROM incidents WHERE reporter=? AND received>?');
     this.insert=this.db.prepare('INSERT INTO incidents VALUES(?,?,?,?,?,?)');
   }
-  issue() {
+  issue(label='',created=nowSeconds()) {
     const key=randomBytes(32).toString('base64url');
-    this.insertKey.run(hash(key));
-    return key;
+    const digest=hash(key);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.insertKey.run(digest);
+      this.insertMetadata.run(digest,label,created);
+      this.db.exec('COMMIT');
+      return key;
+    } catch (e) { this.db.exec('ROLLBACK');throw e; }
   }
-  revoke(token) {
-    const digest=hash(token);
+  keys() { return {total:this.keyCount.get().n,keys:this.listKeys.all()}; }
+  revoke(token) { return this.revokeDigest(hash(token)); }
+  revokeDigest(digest) {
+    if (!SHARD.test(digest)) return false;
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const result=this.deleteKey.run(digest);
       this.deleteReporter.run(digest);
+      this.deleteMetadata.run(digest);
       this.db.exec('COMMIT');
       return result.changes===1;
     } catch (e) { this.db.exec('ROLLBACK');throw e; }
@@ -184,8 +202,26 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
     const port=Number(process.env.PORT||8787);
     if(!Number.isInteger(port)||port<1||port>65535) throw new Error('Invalid PORT');
     const server=createServer(store,nowSeconds,Number(process.env.INTEL_READS_PER_MINUTE||600));
+    const listeners=[server];
+    // Optional admin listener is never exposed by the public API socket.
+    const {SENTINEL_ADMIN_ORIGIN:origin,SENTINEL_ADMIN_PASSWORD_SHA256:passwordDigest,SENTINEL_ADMIN_PORT:adminPort}=process.env;
+    if (origin || passwordDigest || adminPort) {
+      const adminNumber=Number(adminPort||8788);
+      if (!Number.isInteger(adminNumber) || adminNumber<1 || adminNumber>65535 || adminNumber===port)
+        throw new Error('Invalid admin port');
+      const {createAdminServer}=await import('./admin.mjs');
+      const admin=createAdminServer(store,{origin,passwordDigest});
+      listeners.push(admin);
+      admin.listen(adminNumber,'127.0.0.1',()=>console.log('SENTINEL admin portal listening on loopback'));
+    }
     server.listen(port,'127.0.0.1',()=>console.log('SENTINEL Intel API listening on loopback'));
-    const stop=()=>server.close(()=>{store.close();process.exit(0);});
+    let stopping=false;
+    const stop=async()=>{
+      if(stopping)return;
+      stopping=true;
+      await Promise.all(listeners.map(listener=>new Promise(resolve=>listener.close(resolve))));
+      store.close();process.exit(0);
+    };
     process.on('SIGINT',stop);process.on('SIGTERM',stop);
   }
 }

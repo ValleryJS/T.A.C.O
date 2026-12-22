@@ -7,7 +7,7 @@ This is a low-volume pilot service with public aggregate lookup and individually
 From the repository's `intel-server` directory, using Node.js 24:
 
 ```sh
-node --test test.mjs
+node --test test.mjs admin.test.mjs
 python3 check-client.py
 node server.mjs issue-key
 node server.mjs
@@ -73,6 +73,101 @@ unset SENTINEL_KEY
 ```
 
 Revocation removes that key and its current incident rows.
+
+## Administrator key portal (optional, recommended for the operator)
+
+The portal uses a **separate loopback listener** on port 8788, not the public
+API port 8787. It is disabled unless an HTTPS origin and administrator password
+digest are configured. It can issue individual reporting keys with optional
+operator labels, list credential fingerprints/issue dates and revoke keys
+(including legacy keys). Only the issue response shows a new key. The existing
+SQLite database is reused and its additional metadata table is created
+automatically. No desktop update or public registration is required.
+Use neutral pilot labels, not personal information.
+
+On the VPS, first install the current **both** `server.mjs` and `admin.mjs`
+from this directory into `/opt/sentinel-intel`, with root ownership and mode
+0644. Back up the DB using a SQLite-consistent backup when required; do not
+copy only the live main file while WAL is active. The original CLI still works.
+The following assumes the dedicated runtime from the VPS walkthrough at
+`/opt/sentinel-node24/bin/node`; adjust if using another system-wide Node 24.
+
+Generate a random administrator password once:
+
+```sh
+/opt/sentinel-node24/bin/node /opt/sentinel-intel/admin.mjs generate-password
+```
+
+Save the displayed administrator password in your password manager. The second
+line is the SHA-256 digest setting, not the password. Set the configuration
+in a root-only environment file:
+
+```sh
+sudo install -m 0600 /dev/null /etc/sentinel-intel-admin.env
+sudo nano /etc/sentinel-intel-admin.env
+```
+
+Only run the install command for a new file, not when updating an existing
+configuration. Add these three lines, replacing the placeholder with the
+generated digest (no plaintext password in the environment file):
+
+```ini
+SENTINEL_ADMIN_ORIGIN=https://sentinel-admin.redline-arsenal.net
+SENTINEL_ADMIN_PORT=8788
+SENTINEL_ADMIN_PASSWORD_SHA256=PASTE_GENERATED_DIGEST_HERE
+```
+
+Add the environment file to the existing service with a systemd drop-in:
+
+```sh
+sudo systemctl edit sentinel-intel
+```
+
+```ini
+[Service]
+EnvironmentFile=/etc/sentinel-intel-admin.env
+```
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl restart sentinel-intel
+sudo systemctl status sentinel-intel --no-pager
+curl -fsS http://127.0.0.1:8787/v1/health
+curl -fsS -H 'Host: sentinel-admin.redline-arsenal.net' http://127.0.0.1:8788/ -o /dev/null
+```
+
+Before exposing the portal, create a Cloudflare Zero Trust **self-hosted
+Access application** for the exact hostname
+`sentinel-admin.redline-arsenal.net`, allowing only your administrator email
+or identity group. Do not apply a login requirement to the public
+`sentinel-api.redline-arsenal.net` hostname. Add the separate published
+application route to the existing Tunnel, pointing the admin hostname to
+`http://127.0.0.1:8788`, preserving the original Host. Do not open either
+listener port to the Internet. Enforce HTTPS, bypass cache for the entire
+admin hostname, avoid proxy/body/cookie logging, and rate-limit unauthenticated
+requests at the edge. For Cloudflare setup refer to
+[Access self-hosted applications](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/).
+Access is an additional perimeter control; the portal enforces its own password
+and does not trust identity headers as authentication.
+
+Browse to **https://sentinel-admin.redline-arsenal.net/**, authenticate through
+Access and sign in using the generated administrator password. Generate and
+copy a reporting key, give it privately to a tester, and revoke it from the
+portal when no longer needed. Check that the normal API remains keyless on
+the public hostname and the portal is blocked by Access for a non-admin.
+The portal does not store plaintext reporting keys, passwords or session cookies.
+It uses bounded two-hour in-memory sessions, Secure/HttpOnly/SameSite=Strict
+cookies, exact Host/Origin checks, a CSRF request header, login throttling
+and no-store responses. Admin labels and timestamps are retained until
+revocation; old keys display as unlabelled with unknown issue dates.
+
+To rotate the administrator password, invoke generate-password again, replace
+only the digest line in the root-owned environment file and restart the
+service. Restart invalidates active portal sessions; existing player keys
+remain valid. To disable the portal, remove the admin environment file
+directive, reload/restart and remove the admin Tunnel route and Access
+application. Do not expose the portal before verifying Access restrictions.
+This is a pilot and has not undergone independent penetration testing.
 
 ## API v1
 

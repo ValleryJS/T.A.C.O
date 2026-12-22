@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: node --test intel-server/test.mjs
+      - run: node --test intel-server/test.mjs intel-server/admin.test.mjs
       - run: python intel-server/check-client.py
   publish-preview:
     # Never publish from PRs, forks, or arbitrary branches. This is the unsigned alpha channel, not production.
