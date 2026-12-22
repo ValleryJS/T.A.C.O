@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.8-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.9-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -52,6 +52,16 @@ Critical clips are warmed before the session and retained within a 24 MiB decode
 **Performance** displays local process CPU (100% equals one logical core), working-set RAM, live telemetry frequency, received/processed and dropped/stale frames, queue depth, latest frame dispatch delay, estimated audio output latency, output underruns and cache size. These are app metrics, not game FPS or physical acoustic latency; unknown readings remain blank. No metrics are sent anywhere.
 
 Run `python scripts/benchmark_performance.py --seconds 4` on a graphical desktop to compare synthetic performance. The benchmark uses fake live audio, a deterministic simulation and in-memory audio callbacks without a physical output device. See DEVELOPMENT_STATUS.md for the measured comparison; verify in-game performance on player hardware separately.
+
+## SENTINEL INTEL (5.0 / Windows)
+
+The Intel page enables a separate **native Windows click-through overlay**, active while StarCitizen.exe is the foreground window, the official quantum travel state is ALIGNING or TRAVELING, and a named destination is present. Use Star Citizen in **borderless or windowed mode**; exclusive fullscreen can bypass desktop composition. No DLL injection, DirectX hooks, input capture, game commands, or game memory access. The panel follows the game's client rectangle (including secondary monitors), hides on Alt-Tab, destination loss, telemetry timeout, disconnect or exit, and never activates itself. It remains enabled while SENTINEL is in the tray. Choose a corner, scale, and opacity on the Intel page; **Preview overlay (15s)** shows a clearly labeled synthetic example over SENTINEL or the focused game. The preview does not require game telemetry or modify alerts.
+
+The CIG 5.0 descriptor exposes `vehicle.state.quantum_travel.destination`, optional remaining distance and ETA while traveling, and `game.debug.shard_id` / `shard_name`. Enable **Game Telemetry Debug Info** in Options > Comms or set `server.game.telemetry.debug.displayinfo = 1` in user.cfg. No game actions need to be enabled. The Intel page displays the exact current shard ID and name when provided (a shard is not an individual dedicated server). It does not derive arrival from an aborted drive; absent or stale data clears the panel. Legacy 4.10 continues with its existing warning functionality.
+
+Select **Download / refresh catalogue** to explicitly request a bulk public [UEX API 2.0](https://uexcorp.space/api/documentation/) location catalogue. It requests all live systems and each system's public stations, cities, outposts, planets and moons, not the current destination or shard. Cached public location details (monitoring, armistice, authority, services, pad sizes when available) are matched locally by exact display name or explicit alias; ambiguous or unmatched names remain unknown. UEX and CIG IDs are not assumed equivalent. Data older than seven days is labeled stale. The cache is kept if downloads fail and preserved during updates. Catalogue download is manual, off the telemetry thread; no API key or player telemetry is submitted. The cache may not cover every game patch or localized destination.
+
+**Threat UNKNOWN** is intentional: static armistice/monitoring/facility information does not measure hostile activity. No shared reports, player tracking, danger prediction, or synthetic "safe" score are included. A separate opt-in community system would require a service, moderation, data-retention design and review of CIG acceptable use. Native overlay tests use a synthetic desktop window, not a live game; player verification of actual Star Citizen rendering and UEX service availability remains required.
 
 ## Warning system
 

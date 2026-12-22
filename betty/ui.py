@@ -14,7 +14,8 @@ from .tray import Tray
 from .performance import Metrics
 from .controller import Controller
 from .credentials import CredentialStore
-from . import updater
+from . import updater, intel, intel_fetch
+from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS
 from .version import VERSION
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
@@ -81,6 +82,11 @@ class SentinelWindow:
         self.preflight_next=0;self._preflight_sounds=None
         self._after_id=None;self._last_render=0;self._active_snapshot=None;self._history_snapshot=None
         self.metrics=Metrics();self.metrics_next=0
+        self.overlay=OverlayManager();self.overlay_next=0
+        self.catalogue_path=Path(config.app_path('intel_catalogue.json'))
+        self.catalogue=intel.load_catalogue(self.catalogue_path)
+        self.catalogue_results=queue.Queue();self.catalogue_busy=False;self.catalogue_message=''
+
         self.credential_store=credential_store or CredentialStore()
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
         self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
@@ -94,7 +100,7 @@ class SentinelWindow:
         brand=tk.Frame(sidebar,bg='#14171c');brand.pack(fill='x',padx=20,pady=(26,30))
         label(brand,'REDLINE',11,RED,'#14171c',True).pack(anchor='w');label(brand,'SENTINEL',22,TEXT,'#14171c',True).pack(anchor='w')
         self.nav={}
-        for page in ('Dashboard','Warning library','Connection','Pre-flight','Settings','Performance','Recordings','Updates','About'):
+        for page in ('Dashboard','Warning library','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
         label(sidebar,'LOCAL / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
@@ -105,7 +111,7 @@ class SentinelWindow:
         footer=tk.Frame(main,bg=BG);footer.pack(fill='x',padx=26,pady=(0,16))
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
-        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
+        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
         root.protocol('WM_DELETE_WINDOW',self.request_close);self.refresh()
         if self.update_enabled: root.after(1000,self.check_updates)
 
@@ -290,6 +296,105 @@ class SentinelWindow:
             elif command=='error':self.root.deiconify();messagebox.showwarning('System tray','Tray icon unavailable; SENTINEL remains open.',parent=self.root)
         return True
 
+    def build_intel(self):
+        p=self.page_frame('Intel')
+        r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'SENTINEL INTEL  /  QUANTUM DESTINATION',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        note=label(r,'Native click-through overlay for Star Citizen in borderless or windowed mode. Appears over the focused game only during named quantum alignment/travel. Does not steal focus or inject into the game.',10,MUTED)
+        note.configure(wraplength=730,justify='left');note.pack(fill='x',padx=18,pady=(0,9))
+        self.intel_enabled=tk.BooleanVar(value=self.c.prefs['intel_overlay'])
+        self.intel_check=ttk.Checkbutton(r,text='Enable in-game destination overlay',variable=self.intel_enabled,command=self.save_intel_settings)
+        self.intel_check.pack(anchor='w',padx=18,pady=4)
+        self.intel_corner=tk.StringVar(value=self.c.prefs['intel_corner'])
+        self.intel_scale=tk.IntVar(value=self.c.prefs['intel_scale'])
+        self.intel_opacity=tk.IntVar(value=self.c.prefs['intel_opacity'])
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=18,pady=6)
+        label(row,'Position',10,MUTED).pack(side='left',padx=(0,8))
+        combo=ttk.Combobox(row,textvariable=self.intel_corner,values=CORNERS,state='readonly',width=15)
+        combo.pack(side='left',padx=(0,20));combo.bind('<<ComboboxSelected>>',lambda _:self.save_intel_settings())
+        for title,var,low,high in [('Scale %',self.intel_scale,70,160),('Opacity %',self.intel_opacity,50,100)]:
+            label(row,title,10,MUTED).pack(side='left',padx=(0,5))
+            spin=tk.Spinbox(row,from_=low,to=high,increment=5,textvariable=var,width=5,command=self.save_intel_settings,bg=PANEL2,fg=TEXT,insertbackground=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2)
+            spin.pack(side='left',padx=(0,15))
+        actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(2,9))
+        self.intel_preview_btn=button(actions,'Preview overlay (15s)',self.preview_intel,True);self.intel_preview_btn.pack(side='left')
+        button(actions,'Hide preview',self.overlay.stop_preview).pack(side='left',padx=8)
+        self.intel_status=label(r,'',10,MUTED);self.intel_status.configure(wraplength=730,justify='left');self.intel_status.pack(fill='x',padx=18,pady=(0,14))
+        if not OVERLAY_AVAILABLE:
+            self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled')
+        r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'Destination catalogue',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        msg=label(r,'Download public UEX location/facility data once, then match destination names locally. No destination, location, shard ID or credentials are sent to UEX. Unmatched or ambiguous locations remain unknown.',10,MUTED)
+        msg.configure(wraplength=730,justify='left');msg.pack(fill='x',padx=18,pady=(0,5))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=18,pady=6)
+        self.catalogue_button=button(row,'Download / refresh catalogue',self.refresh_catalogue);self.catalogue_button.pack(side='left')
+        self.catalogue_label=label(r,'',10,MUTED);self.catalogue_label.configure(wraplength=730,justify='left');self.catalogue_label.pack(fill='x',padx=18,pady=(0,12))
+        r=card(p);r.pack(fill='x')
+        label(r,'Current telemetry',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=730,justify='left');self.intel_details.pack(fill='x',padx=18,pady=(0,8))
+        hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Live danger is UNKNOWN until a separately verified intelligence source is available.',10,MUTED)
+        hint.configure(wraplength=730,justify='left');hint.pack(fill='x',padx=18,pady=(0,12))
+
+    def save_intel_settings(self):
+        try:
+            self.c.save_preferences(intel_overlay=self.intel_enabled.get(),intel_corner=self.intel_corner.get(),
+                                    intel_scale=self.intel_scale.get(),intel_opacity=self.intel_opacity.get())
+        except (OSError,tk.TclError):
+            messagebox.showwarning('Intel settings','Could not save overlay settings.',parent=self.root)
+            return
+        if not self.c.prefs['intel_overlay']:self.overlay.hide()
+        self.overlay_next=0
+        self.render_intel()
+
+    def preview_intel(self):
+        self.overlay.preview()
+        self.overlay_next=0
+        self.render_intel()
+
+    def refresh_catalogue(self):
+        if self.catalogue_busy:return
+        if not messagebox.askyesno('Public UEX catalogue','Download public location records from UEX? Requests contain no player telemetry. This bulk catalogue is cached locally; existing data is retained if refresh fails.',parent=self.root):return
+        self.catalogue_busy=True;self.catalogue_message='Downloading public location data…';self.render_intel()
+        def work():
+            try:
+                catalogue=intel_fetch.download_catalogue()
+                intel.save_catalogue(self.catalogue_path,catalogue)
+                self.catalogue_results.put(catalogue)
+            except Exception:
+                self.catalogue_results.put(None)
+        threading.Thread(target=work,daemon=True,name='public-intel-catalogue').start()
+
+    def poll_intel(self,now):
+        try:
+            result=self.catalogue_results.get_nowait()
+        except queue.Empty:pass
+        else:
+            self.catalogue_busy=False
+            if result is not None:
+                self.catalogue=result;self.catalogue_message='Catalogue refreshed.'
+            else:self.catalogue_message='Refresh failed; existing cache retained. Try again later.'
+        if now>=self.overlay_next:
+            self.overlay_next=now+.10
+            destination=self.c.intel.destination
+            self.overlay.tick(destination,self.catalogue,self.c.prefs)
+
+    def render_intel(self):
+        enabled=self.c.prefs['intel_overlay']
+        status=('Native Windows overlay unavailable on this platform.' if not OVERLAY_AVAILABLE else
+                self.overlay.error or ('Synthetic preview active. Switch to Star Citizen within 15 seconds.' if time.monotonic()<self.overlay.preview_until else
+                'Visible over the game' if self.overlay.native and self.overlay.native.visible else
+                'Waiting for focused Star Citizen and a named quantum destination.' if enabled else 'Overlay disabled.'))
+        self._set(self.intel_status,text=status)
+        count=len(self.catalogue.locations)
+        cache=f'{count} public locations cached' if count else 'No location catalogue downloaded'
+        if count:
+            cache+=f' • Updated {time.strftime("%Y-%m-%d",time.localtime(self.catalogue.updated))}' if self.catalogue.updated else ' • Date unknown'
+            if self.catalogue.stale:cache+=' • Stale (refresh recommended)'
+        self._set(self.catalogue_label,text=cache+('  /  '+self.catalogue_message if self.catalogue_message else ''))
+        self._set(self.catalogue_button,state='disabled' if self.catalogue_busy else 'normal')
+        s=self.c.intel
+        self._set(self.intel_details,text=f'Destination: {s.destination.name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else "—"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}')
+
     def build_performance(self):
         p=self.page_frame('Performance');r=card(p);r.pack(fill='x')
         label(r,'Performance diagnostics',18,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5))
@@ -409,7 +514,7 @@ class SentinelWindow:
     def demo(self):
         if self.update_installing: return
         self.c.start_demo();self._preflight_sounds=None;self.render_rows();self.show('Dashboard');self.refresh()
-    def stop(self): self.c.stop();self.refresh()
+    def stop(self): self.c.stop();self.overlay.stop_preview();self.refresh()
     def preview(self,n):
         try:
             if self.c.audio_error: raise ValueError(self.c.audio_error)
@@ -429,7 +534,7 @@ class SentinelWindow:
         if self._after_id is not None:
             try:self.root.after_cancel(self._after_id)
             except tk.TclError:pass
-        self.tray.stop();self.c.close();self.root.destroy()
+        self.overlay.close();self.tray.stop();self.c.close();self.root.destroy()
 
     @staticmethod
     def _set(widget, **properties):
@@ -449,10 +554,11 @@ class SentinelWindow:
         if self.closing or not self.poll_tray():return
         try:self.c.poll()
         except Exception as e:
-            self.c.stop();self._set(self.detail,text='Session error: '+str(e)[:110])
+            self.c.stop();self.overlay.hide();self._set(self.detail,text='Session error: '+str(e)[:110])
             self._after_id=self.root.after(500,lambda:self.refresh(True));return
         self.poll_updates()
         now=time.monotonic()
+        self.poll_intel(now)
         hidden=self.root.state() in ('withdrawn','iconic')
         # Do not slow the 50-ms live/simulation warning heartbeat. Drawing is capped
         # at 10 Hz, and a hidden window does no periodic dashboard/widget work.
@@ -479,6 +585,7 @@ class SentinelWindow:
             self._set(self.apply_output_btn,state='normal' if offline else 'disabled');self._set(self.experimental_check,state='normal' if offline else 'disabled')
         if self.page=='Pre-flight' and time.monotonic()>=self.preflight_next:
             self.preflight_next=time.monotonic()+1;self.refresh_preflight(scan=False)
+        if self.page=='Intel':self.render_intel()
         if self.page=='Performance' and time.monotonic()>=self.metrics_next:
             self.metrics_next=time.monotonic()+1;self.refresh_metrics()
 
@@ -553,6 +660,13 @@ def run(startup_smoke=False):
         if window.preflight_values['engine_test'].cget('text')!='PASS (SIMULATED)':raise RuntimeError('Pre-flight self-test failed')
         window.show('Performance');root.update_idletasks();root.update()
         if not window.metric_values['ram'].cget('text'):raise RuntimeError('Performance page did not initialize')
+        window.show('Intel');root.update_idletasks();root.update()
+        if 'Destination:' not in window.intel_details.cget('text'):
+            raise RuntimeError('Intel page failed to initialize')
+        if OVERLAY_AVAILABLE:
+            from .overlay import native_smoke
+            native_smoke()
+            print('Native overlay painted; layered/topmost/no-activate flags, pointer transparency and hide verified.')
         window.show('Settings');root.update_idletasks();root.update()
         if window.tray.available:
             window.tray.start()
@@ -576,7 +690,7 @@ def run(startup_smoke=False):
     finally:
         try:
             if c is not None:
-                if "window" in locals():window.tray.stop()
+                if "window" in locals():window.overlay.close();window.tray.stop()
                 c.close()
         finally:
             root.destroy()

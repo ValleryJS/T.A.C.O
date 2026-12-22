@@ -6,19 +6,25 @@ import tempfile
 from . import config
 
 DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
-            'close_to_tray':False, 'experimental':False}
+            'close_to_tray':False, 'experimental':False,
+            'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92}
 
 
 def _clean(values):
     if not isinstance(values,dict): values={}
     p=DEFAULTS.copy()
-    for key in ('auto_connect','close_to_tray','experimental'):
+    for key in ('auto_connect','close_to_tray','experimental','intel_overlay'):
         if isinstance(values.get(key),bool): p[key]=values[key]
     if values.get('profile') in ('5.0','4.10'): p['profile']=values['profile']
     port=values.get('port')
     if type(port) is int and 1<=port<=65535: p['port']=port
     output=values.get('output')
     if isinstance(output,str) and 0<len(output)<=512 and '\x00' not in output: p['output']=output
+    if values.get('intel_corner') in ('Top right','Top left','Bottom right','Bottom left'):
+        p['intel_corner']=values['intel_corner']
+    for key, low, high in (('intel_scale',70,160),('intel_opacity',50,100)):
+        v=values.get(key)
+        if type(v) is int and low<=v<=high:p[key]=v
     return p
 
 

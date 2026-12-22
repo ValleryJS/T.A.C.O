@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9-alpha (SENTINEL INTEL)
+
+- Native click-through always-on-top quantum destination overlay for focused Star Citizen in borderless/windowed mode; no activation, injection or game commands. Configurable placement, scale, opacity and isolated 15-second preview.
+- Display named destination, available ETA/distance and shard name; exact current shard ID on the Intel page. Clear on lost telemetry, unknown target or end of quantum travel.
+- Explicit public UEX catalogue refresh in a worker; cached location monitoring, armistice, authority, facilities and pad types. Ambiguous names, absent fields and live threat remain unknown. No destination or shard data is uploaded or persisted.
+- Native overlay paint, bounds, extended window style, pointer hit-test, focus and hide acceptance checks in Windows tests and extracted executable smoke test.
+
 ## 0.1.8-alpha (performance and stability)
 
 - Separate warning processing from visible rendering: retain the 50-ms live heartbeat, refresh only visible pages at up to 10 Hz, pause periodic rendering while hidden, avoid redundant list/widget writes and slow idle polling.

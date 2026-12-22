@@ -13,3 +13,5 @@ ui_state.json
 telemetry-*.tmp
 
 preferences.json
+
+intel_catalogue.json

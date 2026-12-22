@@ -13,6 +13,7 @@ from .recorder import Recorder
 from .ships import ShipClasses, load_ship_db
 from .sound import FakePlayer, MixerPlayer
 from .state import GameState
+from .intel import Snapshot, snapshot
 
 log = logging.getLogger('betty')
 
@@ -197,6 +198,7 @@ class Controller:
     def _reset_engine(self):
         self.player.stop()
         self.last_misl = None
+        self.intel = Snapshot()
         c=self.settings['connection']; e=self.settings['engine']
         self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=self._ship_table.get('wing_guns',{}),weapon_names=self._weapon_names)
         self.state.full_frame = self.version == '5.0'
@@ -246,6 +248,7 @@ class Controller:
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
+            if self.version == '5.0' and self.mode == 'Live':self.intel = snapshot(frame)
             misl = self.state.get('missile_light')
             if misl != self.last_misl:
                 # Local diagnostic only: a raw enum transition, not identity or targeting data.
@@ -254,6 +257,8 @@ class Controller:
                 self.last_misl = misl
             if self.recorder and self.recorder.active: self.recorder.add(t,scrub_frame(frame))
             self.engine.tick(self.state,t)
+        if self.mode != 'Live' or (self.conn and self.conn.status != 'CONNECTED'):
+            self.intel = Snapshot()
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:
             self.last_frame=None;self.processing_lag_ms=None;self._reset_engine()
         elif self.last_frame is not None and not raw:
