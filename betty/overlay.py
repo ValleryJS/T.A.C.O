@@ -12,7 +12,7 @@ import logging
 import sys
 import time
 
-from .intel import preview_content, preview_gateway_content, content_for
+from .intel import preview_content, preview_gateway_content, content_for, minimum_label
 from .preferences import INTEL_PLACEMENTS
 
 log = logging.getLogger('betty')
@@ -34,8 +34,8 @@ def placement(rect, corner='Top right', scale=100):
     if width < 280 or height < 220:
         return None
     # Fit the whole card inside the game client, also on smaller windows/monitors.
-    factor = min(scale / 100, (width-24)/365, (height-24)/302)
-    w, h = int(365*factor), int(302*factor)
+    factor = min(scale / 100, (width-24)/365, (height-24)/350)
+    w, h = int(365*factor), int(350*factor)
     anchor=corner.casefold()
     y=top+12 if anchor.startswith('top') else top+(height-h)//2 if anchor.startswith('mid') else bottom-h-12
     return (left+12 if 'left' in anchor else right-w-12, y, w, h)
@@ -138,7 +138,7 @@ class NativeOverlay:
         if not RegisterClass(ctypes.byref(wc)):
             raise ctypes.WinError(ctypes.get_last_error())
         self.hwnd = CreateWindowEx(EXTENDED, self.name, 'REDLINE SENTINEL INTEL', 0x80000000,
-                                    0, 0, 365, 302, None, None, self.instance, None)
+                                    0, 0, 365, 350, None, None, self.instance, None)
         if not self.hwnd:
             UnregisterClass(self.name, self.instance)
             raise ctypes.WinError(ctypes.get_last_error())
@@ -188,47 +188,54 @@ class NativeOverlay:
         try:
             SetBkMode(mem,1)
             c=self.content
-            fill(0,0,365,302,'0d1116')
+            fill(0,0,365,350,'0d1116')
             fill(0,0,365,3,'d95151')
-            fill(0,3,1,302,'39444d');fill(364,3,365,302,'39444d');fill(0,301,365,302,'39444d')
+            fill(0,3,1,350,'39444d');fill(364,3,365,350,'39444d');fill(0,349,365,350,'39444d')
             line(14,9,220,30,'REDLINE / SENTINEL INTEL',12,'f17171',True)
             line(246,9,352,30,'PREVIEW' if c.preview else c.phase,11,'a8b4bf',True)
             line(14,34,351,62,c.name,24,'edf2f4',True)
             line(14,63,351,83,c.location,12,'a8b4bf')
-            colors={'UNKNOWN':'f1ba6d','ELEVATED':'f1ba6d','HIGH':'ff966b','CRITICAL':'ff6969'}
+            colors={'UNKNOWN':'f1ba6d','LOW':'a8b4bf','ELEVATED':'f1ba6d','HIGH':'ff966b','CRITICAL':'ff6969'}
             if c.interstellar:
                 fill(14,90,351,120,'26231c')
-                line(24,92,343,118,'SYSTEM RISK: '+c.system_threat,14,colors[c.system_threat],True)
-                line(14,124,111,144,'EXIT GATE',10,'a8b4bf',True)
-                line(115,124,351,144,c.services,12)
-                line(14,146,111,166,'EXIT RISK',10,'a8b4bf',True)
-                line(115,146,351,166,c.threat,14,colors[c.threat],True)
-                line(14,168,111,188,'SYSTEM INTEL',10,'a8b4bf',True)
-                line(115,168,351,188,c.system_reports,12)
-                line(14,190,111,210,'EXIT INTEL',10,'a8b4bf',True)
-                line(115,190,351,210,c.reports,12)
-                fill(14,215,351,216,'39444d')
-                line(14,220,111,242,'LAST REPORT',10,'a8b4bf',True)
-                line(115,220,351,242,c.last_report,14)
-                line(14,244,111,265,'SHARD',10,'a8b4bf',True)
-                line(115,244,351,265,c.shard,12)
+                line(24,92,343,118,'SYSTEM RISK: '+minimum_label(c.system_threat,c.system_minimum),14,colors[c.system_threat],True)
+                line(14,125,111,149,'EXIT GATE',10,'a8b4bf',True)
+                line(115,125,351,149,c.services,12)
+                line(14,150,111,174,'EXIT RISK',10,'a8b4bf',True)
+                line(115,150,351,174,minimum_label(c.threat,c.minimum),14,colors[c.threat],True)
+                line(14,175,111,199,'SYSTEM INTEL',10,'a8b4bf',True)
+                line(115,175,351,199,c.system_reports,12)
+                line(14,200,111,224,'EXIT INTEL',10,'a8b4bf',True)
+                line(115,200,351,224,c.reports,12)
+                line(14,225,111,249,'SYS COVERAGE',10,'a8b4bf',True)
+                line(115,225,351,249,c.coverage,12)
+                fill(14,255,351,256,'39444d')
+                line(14,262,111,286,'LAST REPORT',10,'a8b4bf',True)
+                line(115,262,351,286,c.last_report,14)
+                line(14,289,111,313,'SHARD',10,'a8b4bf',True)
+                line(115,289,351,313,c.shard,12)
             else:
-                fill(14,90,351,118,'26231c')
-                line(24,92,343,116,'LOCATION RISK: '+c.threat+'  /  '+c.reports,12,colors[c.threat],True)
-                line(14,124,94,144,'SECURITY',10,'a8b4bf',True)
-                line(97,124,351,144,c.security,12)
-                line(14,145,94,165,'AUTHORITY',10,'a8b4bf',True)
-                line(97,145,351,165,c.jurisdiction,12)
-                line(14,166,94,186,'SERVICES',10,'a8b4bf',True)
-                line(97,166,351,186,c.services,12)
-                line(14,187,94,207,'SHARD',10,'a8b4bf',True)
-                line(97,187,351,207,c.shard,12)
-                fill(14,215,351,216,'39444d')
-                line(14,222,174,238,'DISTANCE REMAINING',10,'a8b4bf',True)
-                line(202,222,351,238,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
-                line(14,241,174,271,c.distance,23,'edf2f4',True)
-                line(202,241,351,271,c.eta,23,'edf2f4',True)
-            line(14,278,351,295,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
+                fill(14,90,351,120,'26231c')
+                line(24,92,343,118,'LOCATION RISK: '+minimum_label(c.threat,c.minimum),14,colors[c.threat],True)
+                line(14,124,111,144,'LOCAL INTEL',10,'a8b4bf',True)
+                line(115,124,351,144,c.reports,12)
+                line(14,145,111,165,'SYS COVERAGE',10,'a8b4bf',True)
+                line(115,145,351,165,c.coverage,12)
+                line(14,166,111,186,'SECURITY',10,'a8b4bf',True)
+                line(115,166,351,186,c.security,12)
+                line(14,187,111,207,'AUTHORITY',10,'a8b4bf',True)
+                line(115,187,351,207,c.jurisdiction,12)
+                line(14,208,111,228,'SERVICES',10,'a8b4bf',True)
+                line(115,208,351,228,c.services,12)
+                line(14,229,111,249,'SHARD',10,'a8b4bf',True)
+                line(115,229,351,249,c.shard,12)
+                fill(14,255,351,256,'39444d')
+                line(14,262,174,278,'DISTANCE REMAINING',10,'a8b4bf',True)
+                line(202,262,351,278,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
+                line(14,280,174,310,c.distance,23,'edf2f4',True)
+                line(202,280,351,310,c.eta,23,'edf2f4',True)
+                line(14,310,351,326,'LAST LOCAL REPORT: '+c.last_report,10,'a8b4bf')
+            line(14,327,351,345,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
             # With AlphaFormat=0 the RGB bitmap is treated as opaque and only the
             # constant opacity is applied. GDI text does not need per-pixel alpha.
             GdiFlush()

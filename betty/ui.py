@@ -354,6 +354,9 @@ class SentinelWindow:
         label(fields,'Reporting key',10,MUTED).grid(row=1,column=0,sticky='w',padx=(0,10),pady=4)
         self.network_key_entry=tk.Entry(fields,textvariable=self.network_key,show='•',bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
         self.network_key_entry.grid(row=1,column=1,columnspan=2,sticky='ew',ipady=6)
+        self.network_coverage=tk.BooleanVar(value=False)
+        self.network_coverage_check=ttk.Checkbutton(r,text='Also share system-level coverage (optional)',variable=self.network_coverage)
+        self.network_coverage_check.pack(anchor='w',padx=18,pady=4)
         self.network_button=button(r,'Enable incident reporting',self.toggle_reporting,True);self.network_button.pack(anchor='w',padx=18,pady=6)
         self.network_status=label(r,'',10,MUTED);self.network_status.configure(wraplength=650,justify='left');wrap_labels.append(self.network_status);self.network_status.pack(fill='x',padx=18,pady=(0,12))
         r=card(p);r.pack(fill='x',pady=(0,12))
@@ -374,6 +377,7 @@ class SentinelWindow:
         r=card(p);r.pack(fill='x')
         label(r,'Current telemetry',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_details);self.intel_details.pack(fill='x',padx=18,pady=(0,8))
+        self.intel_copy_ids=button(r,'Copy risk rule record IDs',self.copy_intel_rule_ids);self.intel_copy_ids.pack(anchor='w',padx=18,pady=(0,8))
         self.intel_diagnostic=label(r,'',10,MUTED);self.intel_diagnostic.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_diagnostic);self.intel_diagnostic.pack(fill='x',padx=18,pady=(0,8))
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Gateway context is a mapped route, not a confirmed active jump. Unreported or expired risk stays UNKNOWN.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
@@ -383,7 +387,7 @@ class SentinelWindow:
         except (OSError,ValueError):
             self.network_lookup.set(self.c.prefs['intel_lookup'])
             messagebox.showwarning('Intel Network','Could not save lookup preference.',parent=self.root)
-        if not self.c.network.enabled:self.network_key.set('')
+        if not self.c.network.enabled:self.network_key.set('');self.network_coverage.set(False)
         self.render_intel()
 
     def apply_network_origin(self):
@@ -398,19 +402,19 @@ class SentinelWindow:
         try:self.c.set_intel_lookup(self.network_lookup.get(),origin)
         except (OSError,ValueError):
             messagebox.showwarning('Intel Network','Could not save API origin.',parent=self.root);return
-        self.network_origin.set(origin);self.network_key.set('')
+        self.network_origin.set(origin);self.network_key.set('');self.network_coverage.set(False)
         self.render_intel()
 
     def toggle_reporting(self):
         network=self.c.network
         if network.share:
-            network.disable_reporting();self.network_key.set('')
+            network.disable_reporting();self.network_key.set('');self.network_coverage.set(False)
         else:
             if not network.enabled:return
             if self.network_origin.get().rstrip('/')!=network.origin:
                 messagebox.showwarning('Intel Network','Apply your API origin before enabling reporting.',parent=self.root);return
-            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
-            try:network.enable_reporting(self.network_key.get())
+            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. If system coverage is checked, share your current system and shard digest every 60 seconds while live in a vehicle; no location or coordinate is included. Coverage expires after 150 seconds and is not stored on disk. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
+            try:network.enable_reporting(self.network_key.get(),self.network_coverage.get())
             except ValueError as exc:
                 messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
             self.network_key.set('')
@@ -421,8 +425,10 @@ class SentinelWindow:
         self._set(self.network_button,text='Disable incident reporting' if network.share else 'Enable incident reporting',
                   state='normal' if network.enabled else 'disabled')
         self._set(self.network_key_entry,state='normal' if network.enabled and not network.share else 'disabled')
+        self._set(self.network_coverage_check,state='normal' if network.enabled and not network.share else 'disabled')
         status=network.status
         if network.enabled:status+= ' • Reporting: '+network.report_status if network.share else ' • Public lookup only'
+        if network.share and network.coverage:status+=' • Coverage: '+network.heartbeat_status
         self._set(self.network_status,text=status,fg=RED if 'unavailable' in status.casefold() else GREEN if status.startswith('Live Intel') else MUTED)
 
     def toggle_jump_capture(self):
@@ -514,6 +520,17 @@ class SentinelWindow:
             destination=self.c.intel.destination
             self.overlay.tick(destination,self.catalogue,self.c.prefs,self.c.network.result_for(destination))
 
+    def copy_intel_rule_ids(self):
+        # User-initiated local copy, no shard ID, account data or coordinates.
+        snap=self.c.intel
+        rows=[('Current system',snap.current_system_id),('Current location',snap.current_location_id),
+              ('Current gateway',snap.current_gate_id)]
+        if snap.destination:
+            rows.extend([('Destination system',snap.destination.system_id),('Destination location',snap.destination.id)])
+        value='\n'.join(f'{name}: {ident}' for name,ident in rows if ident)
+        if value:
+            self.root.clipboard_clear();self.root.clipboard_append(value)
+
     def render_intel(self):
         self.render_jump_capture()
         self.render_network()
@@ -534,7 +551,17 @@ class SentinelWindow:
         self._set(self.catalogue_label,text=cache+('  /  '+self.catalogue_message if self.catalogue_message else ''))
         self._set(self.catalogue_button,state='disabled' if self.catalogue_busy else 'normal')
         s=self.c.intel
-        self._set(self.intel_details,text=f'Destination: {s.destination.display_name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else s.quantum_state or "Not supplied"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}')
+        details=f'Destination: {s.destination.display_name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else s.quantum_state or "Not supplied"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}'
+        live=self.c.network.result_for(s.destination)
+        if live:
+            details+=f'\nSystem risk: {intel.minimum_label(live.system.effective_level,live.system.minimum_level)} | Destination risk: {intel.minimum_label(live.location.effective_level,live.location.minimum_level)}'
+            details+=f'\nSystem coverage: {intel.coverage_label(live.system)} (active reporting credentials, not safe status)'
+        if s.current_system_id:
+            details+=f'\nCurrent system record: {s.current_system_id} | Current location record: {s.current_location_id or "Not supplied"}'
+        if s.destination and s.destination.id:
+            details+=f'\nDestination record: {s.destination.system_id or "Unknown system"} / {s.destination.id}'
+        self._set(self.intel_details,text=details)
+        self._set(self.intel_copy_ids,state='normal' if s.current_system_id or (s.destination and s.destination.id) else 'disabled')
         self._set(self.intel_diagnostic,text=f"Last Intel: {self.overlay.last_live}\nLast preview: {self.overlay.last_preview}")
 
 

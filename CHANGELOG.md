@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.14-alpha (gateway re-entry and coverage)
+
+- Re-arm the exit-gateway latch on a valid system-only hierarchy or explicit new gateway approach; detect verified gate ancestors even when a nested location is reported. Preserve the existing reverse-route suppression while still at the exit gate.
+- Optional separate session-only system coverage sharing using an issued reporting key. One coarse current system/shard-digest heartbeat per minute, in-memory 150-second presence expiry. Display aggregate active credentials and coverage strength, not a safety guarantee.
+- Configure persistent system and exact-location fixed risk minima from the existing admin portal. Live severity can raise a minimum, never lower it; fixed minima are marked separately from incident counts and apply on every shard. Existing keys and incidents remain intact. Update both backend files.
+
 ## Intel backend: administrator portal
 
 - Optional separate loopback admin listener with administrator sign-in, one-time key generation, labels, credential fingerprints and revocation. Reuses existing SQLite data with additive key metadata; public reads and desktop 0.1.13-alpha remain unchanged.

@@ -10,6 +10,9 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const TTL = 900;
+const PRESENCE_TTL = 150;
+const MIN_LEVELS = ['UNKNOWN','LOW','ELEVATED','HIGH','CRITICAL'];
+const maxLevel=(a,b)=>MIN_LEVELS[Math.max(MIN_LEVELS.indexOf(a),MIN_LEVELS.indexOf(b))];
 const ID = /^[A-Za-z0-9_.:-]{1,160}$/;
 const SHARD = /^[a-f0-9]{64}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -40,6 +43,10 @@ export class Store {
       CREATE TABLE IF NOT EXISTS key_metadata (
         digest TEXT PRIMARY KEY, label TEXT NOT NULL, created INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS risk_minima (
+        system TEXT NOT NULL, location TEXT NOT NULL, level TEXT NOT NULL, label TEXT NOT NULL,
+        PRIMARY KEY(system,location)
+      );
       CREATE TABLE IF NOT EXISTS incidents (
         shard TEXT NOT NULL, system TEXT NOT NULL, location TEXT NOT NULL,
         kind TEXT NOT NULL, reporter TEXT NOT NULL, received INTEGER NOT NULL
@@ -47,6 +54,13 @@ export class Store {
       CREATE INDEX IF NOT EXISTS scope_idx ON incidents(shard,system,received);
       CREATE INDEX IF NOT EXISTS expiry_idx ON incidents(received);
       CREATE INDEX IF NOT EXISTS reporter_idx ON incidents(reporter,received);`);
+    // Current system presence only, never persisted or retained as a trail.
+    this.presence=new Map();
+    this.getMinimum=this.db.prepare('SELECT level FROM risk_minima WHERE system=? AND location=?');
+    this.listMinima=this.db.prepare('SELECT system,location,level,label FROM risk_minima ORDER BY system,location LIMIT 1000');
+    this.countMinima=this.db.prepare('SELECT COUNT(*) AS n FROM risk_minima');
+    this.putMinimum=this.db.prepare('INSERT INTO risk_minima VALUES(?,?,?,?) ON CONFLICT(system,location) DO UPDATE SET level=excluded.level,label=excluded.label');
+    this.deleteMinimum=this.db.prepare('DELETE FROM risk_minima WHERE system=? AND location=?');
     this.getKey=this.db.prepare('SELECT digest FROM keys WHERE digest=?');
     this.insertKey=this.db.prepare('INSERT INTO keys(digest) VALUES(?)');
     this.insertMetadata=this.db.prepare('INSERT OR REPLACE INTO key_metadata(digest,label,created) VALUES(?,?,?)');
@@ -84,6 +98,7 @@ export class Store {
       this.deleteReporter.run(digest);
       this.deleteMetadata.run(digest);
       this.db.exec('COMMIT');
+      this.presence.delete(digest);
       return result.changes===1;
     } catch (e) { this.db.exec('ROLLBACK');throw e; }
   }
@@ -92,7 +107,34 @@ export class Store {
     const digest=hash(token);
     return this.getKey.get(digest) ? digest : null;
   }
-  prune(now) { this.pruneStmt.run(now-TTL); }
+  prune(now) {
+    this.pruneStmt.run(now-TTL);
+    for(const [key,p] of this.presence)if(now-p.received>=PRESENCE_TTL||now<p.received)this.presence.delete(key);
+  }
+  heartbeat(reporter,body,now) {
+    this.prune(now);
+    const previous=this.presence.get(reporter);
+    if(previous&&now-previous.received<30)return false;
+    if(!previous&&this.presence.size>=1000)return false;
+    this.presence.set(reporter,{shard:body.shard,system:body.system,received:now});
+    return true;
+  }
+  contributors(body) {
+    let count=0;
+    for(const [key,p] of this.presence) {
+      if(p.shard!==body.shard||p.system!==body.system)continue;
+      if(this.getKey.get(key))count++;
+      else this.presence.delete(key);
+    }
+    return count;
+  }
+  rules() {return this.listMinima.all();}
+  setRule(body) {
+    if(!this.getMinimum.get(body.system,body.location)&&this.countMinima.get().n>=1000)return false;
+    this.putMinimum.run(body.system,body.location,body.level,body.label);
+    return true;
+  }
+  removeRule(system,location){return this.deleteMinimum.run(system,location).changes===1;}
   report(reporter,body,now) {
     this.prune(now);
     if (this.duplicate.get(reporter,body.shard,body.system,body.location,body.kind,now-90)) return false;
@@ -104,18 +146,26 @@ export class Store {
   intel(body,now) {
     this.prune(now);
     const all=this.recent.all(body.shard,body.system,now-TTL);
-    return {version:1,system:summarize(all,now),location:body.location?summarize(all.filter(x=>x.location===body.location),now):unknown()};
+    const minimum=this.getMinimum.get(body.system,'')?.level||'UNKNOWN';
+    const localMinimum=body.location?maxLevel(minimum,this.getMinimum.get(body.system,body.location)?.level||'UNKNOWN'):'UNKNOWN';
+    // Keep the existing live level/count semantics so older clients can read
+    // v1. New clients display the maximum of live evidence and fixed minimum.
+    return {version:1,
+      system:{...summarize(all,now),minimum_level:minimum,contributors:this.contributors(body)},
+      location:{...(body.location?summarize(all.filter(x=>x.location===body.location),now):unknown()),minimum_level:localMinimum}};
+
   }
   close() {this.db.close();}
 }
 
-function valid(body, report) {
+function valid(body, route) {
   if (!body || typeof body!=='object' || Array.isArray(body)) return false;
-  const exact=report?['shard','system','location','kind']:['shard','system','location'];
+  const report=route==='/v1/incidents',heartbeat=route==='/v1/heartbeat';
+  const exact=report?['shard','system','location','kind']:heartbeat?['shard','system']:['shard','system','location'];
   if (Object.keys(body).length!==exact.length || !exact.every(k=>Object.hasOwn(body,k))) return false;
   return typeof body.shard==='string' && SHARD.test(body.shard) &&
     typeof body.system==='string' && ID.test(body.system) &&
-    typeof body.location==='string' && (body.location==='' || ID.test(body.location)) &&
+    (heartbeat || (typeof body.location==='string' && (body.location==='' || ID.test(body.location)))) &&
     (!report || KINDS.includes(body.kind));
 }
 
@@ -147,10 +197,10 @@ export function createServer(store, clock=nowSeconds, publicReadsPerMinute=600) 
   const server=http.createServer(async (req,res)=>{
     const now=clock();
     if (req.method==='GET' && req.url==='/v1/health') return reply(res,200,{version:1,status:'ok'});
-    if (req.method!=='POST' || !['/v1/intel','/v1/incidents'].includes(req.url)) return reply(res,404,{error:'not_found'});
-    const report=req.url==='/v1/incidents';
+    if (req.method!=='POST' || !['/v1/intel','/v1/incidents','/v1/heartbeat'].includes(req.url)) return reply(res,404,{error:'not_found'});
+    const report=req.url==='/v1/incidents', heartbeat=req.url==='/v1/heartbeat', authenticated=report||heartbeat;
     let token='', reporter=null;
-    if (report) {
+    if (authenticated) {
       token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'')?.[1]||'';
       try{reporter=store.authenticate(token);}catch{return reply(res,503,{error:'temporarily_unavailable'});}
       if (!reporter) return reply(res,401,{error:'unauthorized'});
@@ -166,10 +216,10 @@ export function createServer(store, clock=nowSeconds, publicReadsPerMinute=600) 
     }
     let body;
     try{body=await bodyOf(req);}catch{return reply(res,400,{error:'invalid_body'});}
-    if (!valid(body,report)) return reply(res,400,{error:'invalid_fields'});
+    if (!valid(body,req.url)) return reply(res,400,{error:'invalid_fields'});
     try {
-      if (report && !store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
-      return reply(res,200,report?{accepted:store.report(reporter,body,now)}:store.intel(body,now));
+      if (authenticated && !store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
+      return reply(res,200,report?{accepted:store.report(reporter,body,now)}:heartbeat?{accepted:store.heartbeat(reporter,body,now)}:store.intel(body,now));
     } catch {
       return reply(res,503,{error:'temporarily_unavailable'});
     }

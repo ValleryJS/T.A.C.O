@@ -18,6 +18,8 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 ID = re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z')
 KEY = re.compile(r'[A-Za-z0-9_-]{43}\Z')
 LEVELS = ('UNKNOWN', 'ELEVATED', 'HIGH', 'CRITICAL')
+MINIMUM_LEVELS = ('UNKNOWN', 'LOW', 'ELEVATED', 'HIGH', 'CRITICAL')
+HEARTBEAT_INTERVAL = 60
 DEFAULT_ORIGIN = 'https://sentinel-api.redline-arsenal.net'
 REFRESH = 15
 EXPIRE = 30
@@ -56,6 +58,12 @@ class Risk:
     radar_locks: int
     missiles: int
     last_age_seconds: int | None
+    minimum_level: str = 'UNKNOWN'
+    contributors: int | None = None
+
+    @property
+    def effective_level(self):
+        return max((self.level, self.minimum_level), key=MINIMUM_LEVELS.index)
 
 
 @dataclass(frozen=True)
@@ -79,7 +87,12 @@ def risk(value):
             raise ValueError('Invalid report age or level')
     elif age is not None or value['level']!='UNKNOWN':
         raise ValueError('Empty reports cannot establish risk')
-    return Risk(value['level'],total,reporters,locks,missiles,age)
+    minimum=value.get('minimum_level','UNKNOWN')
+    contributors=value.get('contributors')
+    if minimum not in MINIMUM_LEVELS or (contributors is not None and
+            (type(contributors) is not int or not 0<=contributors<=1000)):
+        raise ValueError('Invalid risk minimum or coverage')
+    return Risk(value['level'],total,reporters,locks,missiles,age,minimum,contributors)
 
 
 def parse_intel(value):
@@ -107,11 +120,11 @@ def endpoint(value):
 
 
 def request(origin, token, route, payload):
-    if route not in ('intel','incidents'):
+    if route not in ('intel','incidents','heartbeat'):
         raise ValueError('Invalid route')
     headers={'Content-Type':'application/json','User-Agent':'REDLINE-SENTINEL-Intel/1'}
     # Public lookups must not expose even a valid contribution key.
-    if route=='incidents':
+    if route in ('incidents','heartbeat'):
         if not isinstance(token,str) or not KEY.fullmatch(token):raise ValueError('Contribution key required')
         headers['Authorization']='Bearer '+token
     req=Request(f'{origin}/v1/{route}', data=json.dumps(payload,separators=(',',':')).encode(),
@@ -150,12 +163,13 @@ class IncidentTracker:
 class Network:
     def __init__(self, send=request):
         self.send=send
-        self.enabled=False;self.share=False;self.origin='';self.token=''
+        self.enabled=False;self.share=False;self.coverage=False;self.origin='';self.token=''
         self.generation=0;self.thread=None;self.results=queue.Queue()
         self.pending=deque(maxlen=8);self.tracker=IncidentTracker()
         self.next_lookup=0;self.lookup=None;self.cached=None;self.cache_at=0;self.min_lookup=0
         self.status='Disabled (local-only)'
         self.report_status='Off'
+        self.heartbeat_status='Off';self.presence_context=None;self.next_heartbeat=0
 
     def enable(self, origin=DEFAULT_ORIGIN):
         origin=endpoint(origin)
@@ -165,25 +179,27 @@ class Network:
         self.enabled=True;self.origin=origin
         self.status='Public lookup enabled; waiting for live telemetry'
 
-    def enable_reporting(self, token):
+    def enable_reporting(self, token, coverage=False):
         if not self.enabled:raise ValueError('Enable Intel lookup before contributing reports.')
         token=token.strip()
         if not KEY.fullmatch(token):raise ValueError('Enter an issued 43-character reporting key.')
         self.disable_reporting()
-        self.share=True;self.token=token
+        self.share=True;self.token=token;self.coverage=bool(coverage)
+        self.heartbeat_status='Waiting for eligible live telemetry' if self.coverage else 'Off'
         self.report_status='Waiting for inferred incident'
 
     def disable_reporting(self):
         # Drop pending events and invalidate in-flight results. Public lookup
         # remains enabled and its scoped, still-fresh aggregate remains usable.
         self.generation+=1
-        self.share=False;self.token=''
+        self.share=False;self.coverage=False;self.token=''
         self.pending.clear();self.tracker.reset();self.next_lookup=0
         self.report_status='Off'
+        self.heartbeat_status='Off';self.presence_context=None;self.next_heartbeat=0
 
     def disable(self):
         self.generation+=1
-        self.enabled=False;self.share=False;self.origin='';self.token=''
+        self.enabled=False;self.share=False;self.coverage=False;self.origin='';self.token=''
         self.clear_session();self.status='Disabled (local-only)'
 
     def clear_session(self):
@@ -192,11 +208,17 @@ class Network:
         self.pending.clear();self.tracker.reset()
         if self.enabled:self.status='Public lookup enabled; waiting for live telemetry'
         self.report_status='Waiting for inferred incident' if self.share else 'Off'
+        self.heartbeat_status='Waiting for eligible live telemetry' if self.coverage else 'Off'
+        self.presence_context=None;self.next_heartbeat=0
 
     def observe(self,frame,snapshot,now):
         if not self.enabled or not self.share:
             return
         context=scope(snapshot.shard_id,snapshot.current_system_id,snapshot.current_location_id) if snapshot.game_state=='IN_GAME' else None
+        # Coarse current-system presence only; never send a location or coordinates.
+        eligible=(self.coverage and snapshot.game_state=='IN_GAME' and
+                  bool(frame.get('vehicle',{}).get('state',{})))
+        self.presence_context=scope(snapshot.shard_id,snapshot.current_system_id) if eligible else None
         incident=self.tracker.observe(frame,context,now)
         if incident:self.pending.append((time.monotonic(),incident))
 
@@ -216,13 +238,16 @@ class Network:
                 if kind=='intel' and self.lookup==context:
                     self.status='Risk lookup unavailable';self.cached=None
                 elif kind=='incidents':self.report_status='Unavailable or key denied'
+                elif kind=='heartbeat':self.heartbeat_status='Unavailable or key denied'
             elif kind=='intel' and self.lookup==context:
                 self.cached=result;self.cache_at=now;self.status='Live Intel received'
             elif kind=='incidents':
                 self.report_status='Submitted (or duplicate/limited)'
+            elif kind=='heartbeat':
+                self.heartbeat_status='Sharing system coverage' if result else 'Coverage limited'
         if not self.enabled:return
         if not live:
-            if self.lookup or self.pending or self.tracker.current:
+            if self.lookup or self.pending or self.tracker.current or self.presence_context:
                 self.clear_session()
             self.status='Public lookup enabled; waiting for live telemetry'
             return
@@ -235,14 +260,17 @@ class Network:
             _,payload=self.pending.popleft();route='incidents';context=None
         elif requested and now>=max(self.next_lookup,self.min_lookup):
             payload=requested.body();route='intel';context=requested;self.next_lookup=now+REFRESH;self.min_lookup=now+2
+        elif self.share and self.coverage and self.presence_context and now>=self.next_heartbeat:
+            payload={'shard':self.presence_context.shard,'system':self.presence_context.system}
+            route='heartbeat';context=self.presence_context;self.next_heartbeat=now+HEARTBEAT_INTERVAL
         else:
             if not requested and not self.share:self.status='Waiting for known destination and shard ID'
             return
-        gen=self.generation;origin=self.origin;token=self.token if route=='incidents' else ''
+        gen=self.generation;origin=self.origin;token=self.token if route!='intel' else ''
         def work():
             try:
                 result=self.send(origin,token,route,payload)
-                result=parse_intel(result) if route=='intel' else True if isinstance(result,dict) and type(result.get('accepted')) is bool else None
+                result=parse_intel(result) if route=='intel' else result['accepted'] if isinstance(result,dict) and type(result.get('accepted')) is bool else None
             except Exception:
                 result=None
             self.results.put((gen,route,context,result))

@@ -73,6 +73,7 @@ class Snapshot:
     current_system_id: str = ''
     current_location_id: str = ''
     suppressed_gate: str = ''
+    current_gate_id: str = ''
 
 
 QUANTUM_STATES = ('UNSPECIFIED', 'OFF', 'IDLE', 'ALIGNING', 'TRAVELING', 'COOLDOWN')
@@ -108,15 +109,20 @@ def snapshot(frame, previous=None):
     location_id = clean(obj(hierarchy[-1]).get('id'), 256) if len(hierarchy)>1 else ''
     # A crossing is only an observed system change, not a tunnel completion.
     # Do not advertise a reverse trip immediately at the exit gate.
-    nearby = gateway_lookup(system_id, location_id) if vehicle else None
-    suppression = previous.suppressed_gate if previous and previous.current_system_id == system_id else ''
-    if previous and previous.current_system_id and system_id and previous.current_system_id != system_id:
-        old_gate = gateway_lookup(previous.current_system_id, previous.current_location_id)
-        if old_gate and old_gate.target_id == system_id:
-            suppression = old_gate.exit_id
-        elif nearby:
-            suppression = nearby.gate_id
-    if suppression and location_id and location_id != suppression:
+    # The known gateway may be an ancestor rather than the deepest record.
+    # A system-only hierarchy is positive evidence of leaving the gate area;
+    # a missing hierarchy is not. Preserve the exit latch through missing data.
+    hierarchy_ids = tuple(clean(obj(item).get('id'), 256) for item in hierarchy)
+    gate_here = next((gate for ident in reversed(hierarchy_ids[1:])
+                      if (gate := gateway_lookup(system_id, ident))), None)
+    nearby = gate_here if vehicle else None
+    suppression = previous.suppressed_gate if previous else ''
+    crossing = bool(previous and previous.current_system_id and system_id and previous.current_system_id != system_id)
+    if crossing:
+        old_gate = gateway_lookup(previous.current_system_id, previous.current_gate_id or previous.current_location_id)
+        suppression = old_gate.exit_id if old_gate and old_gate.target_id == system_id else gate_here.gate_id if gate_here else ''
+    elif suppression and system_id and suppression not in hierarchy_ids:
+        # Even if the deepest record is the system itself, re-arm immediately.
         suppression = ''
     travel = obj(vehicle.get('quantum_travel'))
     state = enum_state(travel.get('state'), 'QUANTUM_TRAVEL_STATE_', QUANTUM_STATES)
@@ -150,6 +156,8 @@ def snapshot(frame, previous=None):
                            target_source='last reported')
         gate = gateway_lookup(system_id, dest.id)
         if gate:
+            if suppression == gate.gate_id:
+                suppression = ''  # Explicit fresh approach re-arms the gate.
             dest = replace(dest, id=gate.exit_id, name=gate.target+' System', gateway=gate,
                            system_id=gate.target_id, phase='GATE APPROACH')
     elif nearby and suppression != nearby.gate_id and game_state == 'IN_GAME':
@@ -157,7 +165,7 @@ def snapshot(frame, previous=None):
                            shard_id=sid, shard_name=sname, system=current,
                            target_source='gateway registry', vehicle_model=model,
                            system_id=nearby.target_id, gateway=nearby)
-    return Snapshot(dest, sid, sname, state, game_state, system_id, location_id, suppression)
+    return Snapshot(dest, sid, sname, state, game_state, system_id, location_id, suppression, gate_here.gate_id if gate_here else '')
 
 
 def normalized(value):
@@ -311,12 +319,30 @@ class OverlayContent:
     system_reports: str = 'No live intel'
     last_report: str = '—'
     interstellar: bool = False
+    minimum: str = 'UNKNOWN'
+    system_minimum: str = 'UNKNOWN'
+    coverage: str = 'Coverage unavailable'
 
 
 def risk_label(summary):
-    if summary is None or summary.total == 0:
+    if summary is None:
         return 'UNKNOWN', 'No recent reports'
-    return summary.level, f'{summary.total} reports / {summary.reporters} sources'
+    return summary.effective_level, (f'{summary.total} reports / {summary.reporters} sources'
+                                     if summary.total else 'No recent reports')
+
+
+def coverage_label(summary):
+    count=summary.contributors if summary else None
+    if count is None:
+        return 'Coverage unavailable'
+    if count==0:
+        return 'None / no active sources'
+    grade='Limited' if count<3 else 'Moderate' if count<6 else 'Strong'
+    return f'{grade} / {count} source' + ('s' if count!=1 else '')
+
+
+def minimum_label(level, minimum):
+    return level + (f' (min {minimum})' if minimum!='UNKNOWN' else '')
 
 
 def content_for(dest, catalogue, preview=False, live=None):
@@ -325,6 +351,9 @@ def content_for(dest, catalogue, preview=False, live=None):
     threat, reports = risk_label(local)
     system_threat, system_reports = risk_label(system)
     age = local.last_age_seconds if local and local.total else None
+    minimum=local.minimum_level if local else 'UNKNOWN'
+    system_minimum=system.minimum_level if system else 'UNKNOWN'
+    coverage=coverage_label(system)
     if dest.gateway:
         age = system.last_age_seconds if system and system.total else None
         gate=dest.gateway
@@ -334,7 +363,7 @@ def content_for(dest, catalogue, preview=False, live=None):
             distance_text(dest.distance), eta_text(dest.eta),
             'Route only • jump tunnel state unavailable', preview, threat, system_threat,
             reports if live else 'No live intel', system_reports if live else 'No live intel',
-            f'{age//60}m {age%60}s ago' if age is not None else '—', True)
+            f'{age//60}m {age%60}s ago' if age is not None else '—', True, minimum, system_minimum, coverage)
 
     loc = catalogue.match(dest)
     source = 'UEX catalogue • cached' if loc else 'CIG telemetry • destination metadata unknown'
@@ -360,7 +389,7 @@ def content_for(dest, catalogue, preview=False, live=None):
         dest.shard_name or dest.shard_id or 'Unknown (enable telemetry debug info)',
         distance_text(dest.distance), eta_text(dest.eta), source, preview,
         threat, system_threat, reports if live else 'No live intel',
-        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—')
+        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—', False, minimum, system_minimum, coverage)
 
 
 def preview_content():
@@ -368,7 +397,9 @@ def preview_content():
     dest = Destination('preview', 'Example destination', 'TRAVELING', 24, 124500000, 'preview', 'Example shard')
     loc = Location('Example destination', 'Example system', 'Example moon', jurisdiction='Example jurisdiction',
                    monitored=False, armistice=False, services=('Fuel', 'Repair'), pads='S|M|L')
-    return content_for(dest, Catalogue([loc], time.time()), True)
+    from .intel_network import Intel, Risk
+    example=Intel(Risk('ELEVATED',1,1,1,0,42,'UNKNOWN',4),Risk('UNKNOWN',0,0,0,0,None,'HIGH'))
+    return content_for(dest, Catalogue([loc], time.time()), True, example)
 
 
 def preview_gateway_content():
@@ -377,4 +408,6 @@ def preview_gateway_content():
     dest=Destination(gate.exit_id,gate.target+' System','GATE AREA',
                      shard_name='Example shard',target_source='gateway registry',
                      system_id=gate.target_id,gateway=gate)
-    return content_for(dest,Catalogue(),True)
+    from .intel_network import Intel, Risk
+    example=Intel(Risk('ELEVATED',2,1,1,1,42,'HIGH',4),Risk('UNKNOWN',0,0,0,0,None,'HIGH'))
+    return content_for(dest,Catalogue(),True,example)

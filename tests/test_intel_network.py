@@ -57,6 +57,44 @@ class TestGateway(unittest.TestCase):
         self.assertIsNone(normal.destination.gateway)
         self.assertEqual(normal.destination.id,'OtherTarget')
 
+    def test_reentry_after_system_only_hierarchy_and_nested_gate(self):
+        for first,second in (ROUTES,tuple(reversed(ROUTES))):
+            start=intel.snapshot(gate_frame(first))
+            exit=intel.snapshot(gate_frame(second),start)
+            self.assertIsNone(exit.destination)
+            self.assertEqual(exit.suppressed_gate,second.gate_id)
+            missing=gate_frame(second);missing['actor']['state']['location']['hierarchy']=[]
+            missing=intel.snapshot(missing,exit)
+            self.assertIsNone(missing.destination)
+            self.assertEqual(missing.suppressed_gate,second.gate_id)
+            self.assertIsNone(intel.snapshot(gate_frame(second),missing).destination)
+            outside=gate_frame(second)
+            outside['actor']['state']['location']['hierarchy']=outside['actor']['state']['location']['hierarchy'][:1]
+            outside=intel.snapshot(outside,exit)
+            self.assertEqual(outside.current_location_id,'')
+            self.assertEqual(outside.suppressed_gate,'')
+            nested=gate_frame(second)
+            nested['actor']['state']['location']['hierarchy'].append({'id':'ChildRecord','display_name':'Child'})
+            reentry=intel.snapshot(nested,outside)
+            self.assertEqual(reentry.destination.gateway,second)
+            self.assertEqual(reentry.current_gate_id,second.gate_id)
+            manager=overlay.OverlayManager();manager.native=Mock()
+            with patch.object(overlay,'AVAILABLE',True),patch.object(manager.foreground,'target',return_value=(0,0,1920,1080)):
+                manager.tick(start.destination,intel.Catalogue(),preferences.DEFAULTS)
+                manager.tick(exit.destination,intel.Catalogue(),preferences.DEFAULTS)
+                manager.tick(outside.destination,intel.Catalogue(),preferences.DEFAULTS)
+                manager.tick(reentry.destination,intel.Catalogue(),preferences.DEFAULTS)
+                self.assertEqual(manager.native.show.call_count,2)
+            manager.close()
+
+    def test_explicit_reverse_approach_rearms_latch(self):
+        first=intel.snapshot(gate_frame())
+        exit=intel.snapshot(gate_frame(ROUTES[1]),first)
+        approach=intel.snapshot(gate_frame(ROUTES[1],state='ALIGNING',target=ROUTES[1].gate_id),exit)
+        self.assertEqual(approach.destination.phase,'GATE APPROACH')
+        self.assertEqual(approach.suppressed_gate,'')
+        self.assertEqual(intel.snapshot(gate_frame(ROUTES[1]),approach).destination.phase,'GATE AREA')
+
     def test_overlay_scope_and_risk(self):
         d=intel.snapshot(gate_frame()).destination
         live=wire.parse_intel({'version':1,'system':summary('HIGH',3,2,2,50),'location':summary('ELEVATED',1,1,1,12)})
@@ -74,6 +112,54 @@ class TestGateway(unittest.TestCase):
 
 
 class TestNetwork(unittest.TestCase):
+    def test_minima_do_not_invent_reports_and_coverage_is_separate(self):
+        empty=summary()
+        live=wire.parse_intel({'version':1,'system':{**empty,'minimum_level':'HIGH','contributors':4},
+                              'location':{**empty,'minimum_level':'HIGH'}})
+        self.assertEqual(live.system.level,'UNKNOWN')
+        self.assertEqual(live.system.effective_level,'HIGH')
+        self.assertEqual(live.system.total,0)
+        self.assertEqual(intel.coverage_label(live.system),'Moderate / 4 sources')
+        d=intel.snapshot(gate_frame()).destination
+        c=intel.content_for(d,intel.Catalogue(),live=live)
+        self.assertEqual(c.threat,'HIGH')
+        self.assertEqual(c.minimum,'HIGH')
+        self.assertEqual(c.system_threat,'HIGH')
+        self.assertEqual(c.reports,'No recent reports')
+        high=wire.risk({**summary('CRITICAL',3,3,3,10),'minimum_level':'LOW','contributors':1})
+        self.assertEqual(high.effective_level,'CRITICAL')
+        self.assertEqual(intel.coverage_label(high),'Limited / 1 source')
+        self.assertEqual(wire.risk({**empty,'contributors':100}).effective_level,'UNKNOWN')
+        self.assertEqual(intel.coverage_label(wire.risk(empty)),'Coverage unavailable')
+        for bad in ({'contributors':-1},{'contributors':True},{'minimum_level':'SAFE'}):
+            with self.assertRaises(ValueError):wire.risk({**empty,**bad})
+
+    def test_coverage_opt_in_coarse_scope_and_stale_stop(self):
+        n=wire.Network(Mock(return_value={'accepted':True}))
+        n.enable('https://example.com')
+        f=gate_frame();snap=intel.snapshot(f)
+        n.enable_reporting('x'*43)
+        n.observe(f,snap,0)
+        n.tick(None,True,100)
+        n.send.assert_not_called()
+        n.enable_reporting('x'*43,coverage=True)
+        n.observe(f,snap,1);n.tick(None,True,100)
+        n.thread.join(1);n.tick(None,True,101)
+        self.assertEqual(n.send.call_count,1)
+        origin,token,route,payload=n.send.call_args.args
+        self.assertEqual((token,route),('x'*43,'heartbeat'))
+        self.assertEqual(set(payload),{'shard','system'})
+        self.assertNotIn('example-shard',json.dumps(payload))
+        self.assertEqual(payload['system'],ROUTES[0].origin_id)
+        n.tick(None,True,159);self.assertEqual(n.send.call_count,1)
+        n.tick(None,True,160);n.thread.join(1);self.assertEqual(n.send.call_count,2)
+        n.tick(None,False,161);n.tick(None,True,240)
+        self.assertEqual(n.send.call_count,2)
+        n.observe(gate_frame(game='LOADING'),intel.snapshot(gate_frame(game='LOADING')),2)
+        n.tick(None,True,241);self.assertEqual(n.send.call_count,2)
+        n.disable_reporting();n.observe(f,snap,3);n.tick(None,True,242)
+        self.assertEqual(n.send.call_count,2)
+
     def test_endpoint_and_sensitive_metadata(self):
         for invalid in ('http://example.com','https://user:pass@example.com','https://example.com/path','https://example.com?token=foo'):
             with self.assertRaises(ValueError):wire.endpoint(invalid)
@@ -200,12 +286,21 @@ class TestNetwork(unittest.TestCase):
                 self.assertEqual(win.network_button.cget('state'),'disabled')
                 win.network_lookup.set(True);win.toggle_lookup()
                 self.assertTrue(c.network.enabled)
+                self.assertFalse(win.network_coverage.get())
+                win.network_coverage.set(True)
                 win.network_key.set('x'*43)
                 with patch('betty.ui.messagebox.askyesno',return_value=True):win.toggle_reporting()
                 self.assertTrue(c.network.share);self.assertTrue(c.network.enabled)
+                self.assertTrue(c.network.coverage)
+                c.intel=intel.snapshot(gate_frame());win.render_intel();win.copy_intel_rule_ids()
+                copied=root.clipboard_get()
+                self.assertIn(ROUTES[0].gate_id,copied)
+                self.assertIn(ROUTES[0].target_id,copied)
+                self.assertNotIn('example-shard',copied)
                 self.assertEqual(win.network_key.get(),'')
                 win.toggle_reporting()
                 self.assertFalse(c.network.share);self.assertTrue(c.network.enabled)
+                self.assertFalse(c.network.coverage);self.assertFalse(win.network_coverage.get())
                 self.assertIn('Public lookup only',win.network_status.cget('text'))
             finally:win.close()
 

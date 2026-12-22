@@ -182,13 +182,13 @@ class TestCatalogue(unittest.TestCase):
 
 class TestOverlay(unittest.TestCase):
     def test_placement_multimonitor_and_small_window(self):
-        self.assertEqual(overlay.placement((-1920,0,0,1080)),(-377,12,365,302))
+        self.assertEqual(overlay.placement((-1920,0,0,1080)),(-377,12,365,350))
         x,y,w,h=overlay.placement((120,100,480,400),'Bottom left',160)
         self.assertGreaterEqual(x,120);self.assertGreaterEqual(y,100)
         self.assertLessEqual(x+w,480);self.assertLessEqual(y+h,400)
         self.assertIsNone(overlay.placement((0,0,100,100)))
-        self.assertEqual(overlay.placement((0,0,1920,1080),'Mid-Right'),(1543,389,365,302))
-        self.assertEqual(overlay.placement((-1920,0,0,1080),'Mid-Left'),(-1908,389,365,302))
+        self.assertEqual(overlay.placement((0,0,1920,1080),'Mid-Right'),(1543,365,365,350))
+        self.assertEqual(overlay.placement((-1920,0,0,1080),'Mid-Left'),(-1908,365,365,350))
         for name in ('Mid-Right','Mid-Left'):
             self.assertEqual(preferences._clean({'intel_corner':name})['intel_corner'],name)
     def test_foreground_recognition_is_narrow(self):

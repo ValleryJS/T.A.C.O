@@ -1,6 +1,6 @@
 # SENTINEL Intel Network: public-read pilot backend
 
-This is a low-volume pilot service with public aggregate lookup and individually keyed contributions, not a production-hardened backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The user has not deployed it yet. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
+This is a low-volume pilot service with public aggregate lookup and individually keyed contributions, not a production-hardened backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The operator has confirmed the initial key administration portal works on the VPS; the 0.1.14-alpha backend update still needs deployment and acceptance. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
 
 ## Local trial
 
@@ -169,14 +169,51 @@ directive, reload/restart and remove the admin Tunnel route and Access
 application. Do not expose the portal before verifying Access restrictions.
 This is a pilot and has not undergone independent penetration testing.
 
+## 0.1.14-alpha upgrade: fixed minima and coverage
+
+Replace **both** /opt/sentinel-intel/server.mjs and /opt/sentinel-intel/admin.mjs
+with the matching updated files and restart sentinel-intel. Keep the existing
+database, environment file, ports and Cloudflare Access configuration.
+The database automatically adds the risk_minima table; existing credentials
+and incidents are preserved. No new service or DNS route is required.
+
+The admin portal has a **Fixed risk minima** section. Enter an exact CIG
+system record ID and optionally an exact location record ID, a neutral label,
+and LOW, ELEVATED, HIGH or CRITICAL. A blank location sets a system-wide minimum
+inherited by every exact destination in the system. A location rule may raise
+that minimum but cannot reduce it. Rules apply on all shards; they are not
+incident reports and do not expire. Edit a minimum to update its exact scope,
+or remove it. Only put verified IDs in the portal; display names and UEX
+IDs are not interchangeable with CIG record IDs. In SENTINEL 0.1.14-alpha, use the Intel page’s Copy risk rule record IDs button to copy the currently reported system/location and destination IDs (no shard ID). No fixed areas are seeded.
+LOW can only be an explicit operator baseline, never a conclusion from a
+lack of reports. Fixed ratings require a successful API lookup.
+
+Optional system coverage is a separate explicit opt-in in the desktop app.
+Authenticated POST /v1/heartbeat accepts exactly shard (digest) and system
+(record ID), no location, coordinates or name. One heartbeat per minute per
+client; server limits updates to 30-second intervals and stores one current
+system/shard association per key, in RAM only, max 1000, expiring after 150
+seconds. Revocation removes coverage. A server restart resets coverage.
+Counts are active credentials, not proven independent players or safety.
+Desktop labels 1-2 Limited, 3-5 Moderate, 6+ Strong, zero None. No confidence
+claim is made about an individual location.
+
+The public v1 response preserves level (live-only) and original report
+counts/age, and adds minimum_level (UNKNOWN if no operator baseline) to
+system and location and contributors (system only). Desktop 0.1.14-alpha
+shows the higher of the live level and minimum. Older clients still parse
+the original fields without displaying the minima/coverage. New clients
+can read older backend replies but do not display minima or coverage and
+cannot send heartbeats until the backend is updated.
+
 ## API v1
 
-All POST endpoints accept application/json. Only `/v1/incidents` requires `Authorization: Bearer <issued-key>`. Public lookup ignores Authorization; even reporting clients omit this header on reads. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
+All POST endpoints accept application/json. Both `/v1/incidents` and `/v1/heartbeat` require `Authorization: Bearer <issued-key>`. Public lookup ignores Authorization; even reporting clients omit this header on reads. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
 
 - `GET /v1/health`: readiness, no game data.
 - `POST /v1/intel`: exact keys `shard, system, location`. Public aggregate counts for that system and (if provided) exact location ID in that shard; no reporter identities, individual incidents or credentials returned. Independent global budget of 600 public lookups/minute by default (`INTEL_READS_PER_MINUTE`), configurable for deployment; 429 when exceeded. Configure edge per-client throttling; the service does not trust forwarded IP headers.
 - `POST /v1/incidents`: same keys plus `kind` = `radar_lock` or `missile`. Location may be empty when only the system is known. Timestamp is server receipt.
 - Counts reflect reports and separately issued keys, **not confirmed enemy players or actual missiles**. 90-second duplicate suppression per reporter/scope/type; max 6 reports/minute, 40/15 minutes per key, plus 45 total authenticated calls/minute. Expire reports after 15 minutes. A periodic purge and query/insert pruning remove expired rows; the DB caps queried recent rows at 10,000 per system/shard. Host logs/backups are the operator's responsibility.
-- UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no LOW/safe rating because coverage is unknown. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage, manual reports or public dashboard yet.
+- UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no inferred LOW/safe rating because active credentials do not prove safety; LOW is permitted only as an operator minimum. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage, manual reports or public dashboard yet.
 
 Use the supplied tests, then test with two distinct pilot keys on the same live shard. Risk must be UNKNOWN before any reports, remain isolated by shard and system, and expire. Keep this private until rollout/abuse and compliance checks are complete.

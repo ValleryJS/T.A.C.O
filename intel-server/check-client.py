@@ -28,6 +28,9 @@ def main():
             try:request(host,'','incidents',{**query,'kind':'missile'})
             except ValueError:pass
             else:raise AssertionError('Unauthenticated contribution was allowed')
+            assert request(host,key,'heartbeat',{'shard':query['shard'],'system':query['system']})['accepted']
+            assert parse_intel(request(host,'','intel',query)).system.contributors==1
+            assert parse_intel(request(host,'','intel',query)).system.effective_level=='UNKNOWN'
             assert request(host,key,'incidents',{**query,'kind':'missile'})['accepted']
             assert parse_intel(request(host,'','intel',query)).location.level=='ELEVATED'
             print('Python client ↔ Node API loopback integration passed')
