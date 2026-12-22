@@ -1,2 +1,2 @@
 """Single version identifier for the preview channel."""
-VERSION = '0.1.10-alpha'
+VERSION = '0.1.11-alpha'

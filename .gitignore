@@ -15,3 +15,5 @@ telemetry-*.tmp
 preferences.json
 
 intel_catalogue.json
+
+sentinel-jump-test*.json

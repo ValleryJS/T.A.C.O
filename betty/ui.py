@@ -7,7 +7,7 @@ import tempfile
 import threading
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from . import config, preferences, preflight
 from .sound import output_devices
 from .tray import Tray
@@ -86,6 +86,7 @@ class SentinelWindow:
         self.catalogue_path=Path(config.app_path('intel_catalogue.json'))
         self.catalogue=intel.load_catalogue(self.catalogue_path)
         self.catalogue_results=queue.Queue();self.catalogue_busy=False;self.catalogue_message=''
+        self.jump_saved=False
 
         self.credential_store=credential_store or CredentialStore()
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
@@ -336,6 +337,14 @@ class SentinelWindow:
         if not OVERLAY_AVAILABLE:
             self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled')
         r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'Jump-point diagnostics',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        note=label(r,'Enable Game Telemetry Debug Info, start before targeting a jump gate, then stop after arriving in the new system. Records location names/IDs, quantum and loading states and anonymous shard labels. No uploads. Only Save report writes a file; closing SENTINEL discards unsaved data.',10,MUTED)
+        note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,6))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=18,pady=6)
+        self.jump_button=button(row,'Start jump capture',self.toggle_jump_capture,True);self.jump_button.pack(side='left')
+        self.jump_export=button(row,'Save report…',self.save_jump_report);self.jump_export.pack(side='left',padx=8)
+        self.jump_status=label(r,'',10,MUTED);self.jump_status.configure(wraplength=650,justify='left');wrap_labels.append(self.jump_status);self.jump_status.pack(fill='x',padx=18,pady=(0,12))
+        r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'Destination catalogue',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         msg=label(r,'Download public UEX location data and match names locally. No player telemetry is sent. Ambiguous or unmatched locations stay unknown.',10,MUTED)
         msg.configure(wraplength=650,justify='left');wrap_labels.append(msg);msg.pack(fill='x',padx=18,pady=(0,5))
@@ -348,6 +357,52 @@ class SentinelWindow:
         self.intel_diagnostic=label(r,'',10,MUTED);self.intel_diagnostic.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_diagnostic);self.intel_diagnostic.pack(fill='x',padx=18,pady=(0,8))
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Live danger is UNKNOWN until a separately verified intelligence source is available.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
+
+    def toggle_jump_capture(self):
+        capture=self.c.jump_capture
+        if capture.active:
+            capture.stop()
+        else:
+            if not self.c.can_capture_jump():return
+            replace=' The previous unsaved capture will be discarded.' if capture.started is not None and not self.jump_saved else ''
+            if not messagebox.askyesno('Jump-point diagnostic capture',
+                'Capture up to 45 minutes of live 5.0 telemetry? The report includes in-game location names and IDs, travel states and per-capture shard aliases, but no player handle, actual shard ID/name or passphrase. It stays in memory until you save it. Review before sharing.'+replace,parent=self.root):return
+            try:self.c.start_jump_capture()
+            except ValueError as exc:
+                messagebox.showwarning('Jump-point diagnostics',str(exc),parent=self.root);return
+            self.jump_saved=False
+        self.render_intel()
+
+    def save_jump_report(self):
+        capture=self.c.jump_capture
+        if capture.active or capture.started is None:return
+        folder=Path(self.c.recorder.folder)
+        try:folder.mkdir(parents=True,exist_ok=True)
+        except OSError:folder=Path.home()
+        path=filedialog.asksaveasfilename(parent=self.root,title='Save jump-point observation',
+            defaultextension='.json',initialdir=str(folder),initialfile='sentinel-jump-test.json',
+            filetypes=[('JSON report','*.json'),('All files','*.*')])
+        if not path:return
+        try:Path(path).write_text(capture.report_text(),encoding='utf-8')
+        except (OSError,ValueError):
+            messagebox.showwarning('Jump-point diagnostics','Could not save report. Your capture is still available; choose another location.',parent=self.root);return
+        self.jump_saved=True
+        self.render_intel()
+
+    def render_jump_capture(self):
+        capture=self.c.jump_capture
+        ready=self.c.can_capture_jump()
+        self._set(self.jump_button,text='Stop jump capture' if capture.active else 'Start jump capture',
+                  state='normal' if capture.active or ready else 'disabled')
+        self._set(self.jump_export,state='normal' if capture.started is not None and not capture.active else 'disabled')
+        if capture.started is None:
+            text='Ready to capture (45-minute limit).' if ready else 'Connect to live Star Citizen using the 5.0 profile. Enable Game Telemetry Debug Info for shard comparison.'
+        else:
+            seconds=int(capture.elapsed())
+            stats=f'{seconds//60:02d}:{seconds%60:02d} • {capture.frames:,} frames • {len(capture.entries):,} entries'
+            text=('Recording • '+stats if capture.active else f'Capture ended ({capture.reason}) • '+stats+
+                  (' • Report saved' if self.jump_saved else ' • Save report before closing SENTINEL.'))
+        self._set(self.jump_status,text=text,fg=RED if capture.active else GREEN if self.jump_saved else MUTED)
 
     def save_intel_settings(self):
         try:
@@ -393,6 +448,7 @@ class SentinelWindow:
             self.overlay.tick(destination,self.catalogue,self.c.prefs)
 
     def render_intel(self):
+        self.render_jump_capture()
         enabled=self.c.prefs['intel_overlay']
         preview=time.monotonic()<self.overlay.preview_until
         status=('Native Windows overlay unavailable on this platform.' if not OVERLAY_AVAILABLE else
@@ -682,6 +738,8 @@ def run(startup_smoke=False):
         window.show('Intel');root.update_idletasks();root.update()
         if 'Destination:' not in window.intel_details.cget('text'):
             raise RuntimeError('Intel page failed to initialize')
+        if window.jump_button.cget('state')!='disabled' or window.jump_export.cget('state')!='disabled':
+            raise RuntimeError('Jump diagnostics must be unavailable during simulation')
         if OVERLAY_AVAILABLE:
             from .overlay import native_smoke
             native_smoke()

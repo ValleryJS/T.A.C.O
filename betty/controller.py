@@ -14,6 +14,7 @@ from .ships import ShipClasses, load_ship_db
 from .sound import FakePlayer, MixerPlayer
 from .state import GameState
 from .intel import Snapshot, snapshot
+from .jump_capture import JumpCapture
 
 log = logging.getLogger('betty')
 
@@ -94,6 +95,7 @@ class Controller:
         self.last_demo = None
         self.version = '5.0'
         self.recorder = None
+        self.jump_capture = JumpCapture()
         self.configure(self.prefs['profile'])
 
     def _new_player(self, output):
@@ -217,7 +219,17 @@ class Controller:
         self.demo_started=time.time() if now is None else now
         self.last_demo=None
 
+    def start_jump_capture(self):
+        if not self.can_capture_jump():
+            raise ValueError('Connect to live 5.0 telemetry before starting a jump capture.')
+        self.jump_capture.start()
+
+    def can_capture_jump(self):
+        return (self.mode == 'Live' and self.version == '5.0' and self.conn is not None
+                and self.conn.status == 'CONNECTED' and self.last_frame is not None)
+
     def stop(self):
+        self.jump_capture.stop('session stopped')
         if self.conn is not None:
             self.conn.stop(); self.conn=None
         if self.recorder and self.recorder.active: self.recorder.stop()
@@ -244,11 +256,14 @@ class Controller:
             self.processed_frames+=1
             self.processing_lag_ms=max(0,(now-t)*1000)
             # Never continue a session's alerts on the first frame after a long gap.
-            if self.last_frame is not None and t-self.last_frame>self.settings['connection']['stale_after_seconds']:
+            gap = self.last_frame is not None and t-self.last_frame>self.settings['connection']['stale_after_seconds']
+            if gap:
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
             if self.version == '5.0' and self.mode == 'Live':
+                if self.jump_capture.active:
+                    self.jump_capture.observe(frame, gap=gap)
                 prior=self.intel
                 self.intel=snapshot(frame,prior)
                 if (prior.game_state,prior.quantum_state)!=(self.intel.game_state,self.intel.quantum_state):
@@ -263,6 +278,9 @@ class Controller:
                 self.last_misl = misl
             if self.recorder and self.recorder.active: self.recorder.add(t,scrub_frame(frame))
             self.engine.tick(self.state,t)
+        if self.jump_capture.active and self.mode == 'Live' and self.conn:
+            self.jump_capture.transport(self.conn.status, self.last_frame is not None and
+                                        now-self.last_frame<=self.settings['connection']['stale_after_seconds'])
         if self.mode != 'Live' or (self.conn and self.conn.status != 'CONNECTED'):
             self.intel = Snapshot()
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:

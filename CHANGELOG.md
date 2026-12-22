@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11-alpha (Phase 0: jump-point diagnostics)
+
+- Add a separate, opt-in 5.0 jump-point capture on the Intel page, recording raw documented location/quantum field values even during loading; record connection and freshness changes across temporary stream loss.
+- Bounded in-memory transition timeline and five-second progress samples, with explicit JSON export; preserve actual location names/IDs to identify gates, replace raw shard IDs with per-capture aliases, omit shard names, player details and wall-clock timestamps. No network upload, no simulated or legacy capture, no inferred jump destination or danger rating.
+
 ## 0.1.10-alpha (Intel overlay recovery)
 
 - Show the overlay during confirmed quantum alignment/travel even if CIG omits the optional destination. Clearly label unknown or last-reported targets, use documented travel-only fields when the state enum is unavailable, and clear on ended travel or stale/disconnected telemetry.
