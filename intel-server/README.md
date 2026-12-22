@@ -1,0 +1,86 @@
+# SENTINEL Intel Network: private pilot backend
+
+This is a low-volume private test service, not a public production backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The user has not deployed it yet. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
+
+## Local trial
+
+From the repository's `intel-server` directory, using Node.js 24:
+
+```sh
+node --test test.mjs
+python3 check-client.py
+node server.mjs issue-key
+node server.mjs
+```
+
+The first two commands test it (including the Python client), the third prints a randomly generated 43-character access key once, the fourth listens on **127.0.0.1:8787** only. Store the key privately. The server never prints or stores it in plaintext. Repeat issuance for each trusted pilot; do not share one token among clients. The default database is `./state/intel.sqlite`; use the same working directory or absolute `SENTINEL_DB` for issuing keys and running the process. Keys have lookup and report access; the client's sharing toggle is a consent control, not a server permission boundary.
+
+Health: `curl http://127.0.0.1:8787/v1/health`. HTTP is permitted by the client only for loopback development. In SENTINEL 0.1.12-alpha, use the matching API origin, separately issued access key and choose Enable Intel Network. Leave contribution unchecked for lookup only.
+
+## VPS setup
+
+Use a dedicated non-root service account and a private persistent directory. Install Node 24. Copy `intel-server/server.mjs` to `/opt/sentinel-intel/server.mjs`, owned by root and read-only to the service user. Example commands on Ubuntu, assuming a fresh dedicated account (adapt existing account/path):
+
+```sh
+sudo useradd --system --home /var/lib/sentinel-intel --shell /usr/sbin/nologin sentinel-intel
+sudo install -d -m 0700 -o sentinel-intel -g sentinel-intel /var/lib/sentinel-intel
+sudo install -d -m 0755 /opt/sentinel-intel
+sudo install -m 0644 server.mjs /opt/sentinel-intel/server.mjs
+command -v node
+sudo -u sentinel-intel env SENTINEL_DB=/var/lib/sentinel-intel/intel.sqlite node /opt/sentinel-intel/server.mjs issue-key
+```
+
+Example `/etc/systemd/system/sentinel-intel.service` (adjust `ExecStart` to the actual system-wide Node 24 binary):
+
+```ini
+[Unit]
+Description=REDLINE SENTINEL private Intel API
+After=network.target
+
+[Service]
+User=sentinel-intel
+Group=sentinel-intel
+Environment=PORT=8787
+Environment=SENTINEL_DB=/var/lib/sentinel-intel/intel.sqlite
+ExecStart=/usr/bin/node /opt/sentinel-intel/server.mjs
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sentinel-intel
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now sentinel-intel
+curl http://127.0.0.1:8787/v1/health
+```
+
+Expose only the intended HTTPS hostname through your existing Cloudflare Tunnel or HTTPS reverse proxy, routing to `http://127.0.0.1:8787`. Do not expose port 8787 directly. Do not cache POSTs, log Authorization headers or bodies, or collect lookup routes. Configure edge rate limiting for unauthenticated traffic and oversized requests, restrict deployment to trusted testers, monitor connection/load and review CIG terms and your privacy notice before expanding. These instructions are a suggested deployment, not a deployed or penetration-tested service.
+
+If a key is leaked, revoke it using stdin (avoid shell history/argument exposure):
+
+```sh
+read -rs -p "Key to revoke: " SENTINEL_KEY; echo
+printf '%s' "$SENTINEL_KEY" | sudo -u sentinel-intel env SENTINEL_DB=/var/lib/sentinel-intel/intel.sqlite node /opt/sentinel-intel/server.mjs revoke-key
+unset SENTINEL_KEY
+```
+
+Revocation removes that key and its current incident rows.
+
+## API v1
+
+All POST endpoints accept application/json and a separate `Authorization: Bearer <issued-key>`. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
+
+- `GET /v1/health`: readiness, no game data.
+- `POST /v1/intel`: exact keys `shard, system, location`. Aggregates for that system and (if provided) exact location ID in that shard.
+- `POST /v1/incidents`: same keys plus `kind` = `radar_lock` or `missile`. Location may be empty when only the system is known. Timestamp is server receipt.
+- Counts reflect reports and separately issued keys, **not confirmed enemy players or actual missiles**. 90-second duplicate suppression per reporter/scope/type; max 6 reports/minute, 40/15 minutes per key, plus 45 total authenticated calls/minute. Expire reports after 15 minutes. A periodic purge and query/insert pruning remove expired rows; the DB caps queried recent rows at 10,000 per system/shard. Host logs/backups are the operator's responsibility.
+- UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no LOW/safe rating because coverage is unknown. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage, manual reports or public dashboard yet.
+
+Use the supplied tests, then test with two distinct pilot keys on the same live shard. Risk must be UNKNOWN before any reports, remain isolated by shard and system, and expire. Keep this private until rollout/abuse and compliance checks are complete.

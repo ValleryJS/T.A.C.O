@@ -15,6 +15,7 @@ from .sound import FakePlayer, MixerPlayer
 from .state import GameState
 from .intel import Snapshot, snapshot
 from .jump_capture import JumpCapture
+from .intel_network import Network
 
 log = logging.getLogger('betty')
 
@@ -96,6 +97,7 @@ class Controller:
         self.version = '5.0'
         self.recorder = None
         self.jump_capture = JumpCapture()
+        self.network = Network()
         self.configure(self.prefs['profile'])
 
     def _new_player(self, output):
@@ -230,6 +232,7 @@ class Controller:
 
     def stop(self):
         self.jump_capture.stop('session stopped')
+        self.network.clear_session()
         if self.conn is not None:
             self.conn.stop(); self.conn=None
         if self.recorder and self.recorder.active: self.recorder.stop()
@@ -258,6 +261,7 @@ class Controller:
             # Never continue a session's alerts on the first frame after a long gap.
             gap = self.last_frame is not None and t-self.last_frame>self.settings['connection']['stale_after_seconds']
             if gap:
+                self.network.clear_session()
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
@@ -266,6 +270,7 @@ class Controller:
                     self.jump_capture.observe(frame, gap=gap)
                 prior=self.intel
                 self.intel=snapshot(frame,prior)
+                self.network.observe(frame,self.intel,t)
                 if (prior.game_state,prior.quantum_state)!=(self.intel.game_state,self.intel.quantum_state):
                     # Only known enums; no destination name/ID, shard or raw frame.
                     log.info('Intel telemetry game=%s quantum=%s',self.intel.game_state or 'not supplied',
@@ -287,6 +292,9 @@ class Controller:
             self.last_frame=None;self.processing_lag_ms=None;self._reset_engine()
         elif self.last_frame is not None and not raw:
             self.state.tick(now); self.engine.tick(self.state,now)
+        self.network.tick(self.intel.destination, self.mode=='Live' and self.version=='5.0'
+                          and self.conn is not None and self.conn.status=='CONNECTED'
+                          and self.last_frame is not None)
 
     def preview(self,name):
         if self.mode!='Offline': raise ValueError('Disconnect or stop simulation before previewing sounds.')
@@ -308,6 +316,7 @@ class Controller:
         config.save_ui_state(self.ui_state)
 
     def close(self):
+        self.network.disable()
         with self._audio_lock:
             self._audio_closed=True
             try:pending=self._audio_results.get_nowait()

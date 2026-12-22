@@ -1,0 +1,224 @@
+"""Explicit session-only Intel Network transport. Never accept redirects or send raw frames.
+
+A single bounded worker handles HTTP; the UI/telemetry thread never waits for it.
+No credentials, requests or game identifiers are logged or written to disk.
+"""
+from collections import deque
+from dataclasses import dataclass
+import hashlib
+import json
+import queue
+import re
+import threading
+import time
+from urllib.parse import urlsplit
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+
+ID = re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z')
+KEY = re.compile(r'[A-Za-z0-9_-]{43}\Z')
+LEVELS = ('UNKNOWN', 'ELEVATED', 'HIGH', 'CRITICAL')
+REFRESH = 15
+EXPIRE = 30
+
+
+@dataclass(frozen=True)
+class Scope:
+    shard: str
+    system: str
+    location: str
+
+    def body(self):
+        return {'shard': self.shard, 'system': self.system, 'location': self.location}
+
+
+def scope(shard, system, location=''):
+    # Do not transmit raw shard identifiers. A stable digest allows same-shard
+    # aggregation but is pseudonymous, not a guarantee of anonymity.
+    if not isinstance(shard,str) or not shard or len(shard)>256 or not isinstance(system,str) or not ID.fullmatch(system):
+        return None
+    if not isinstance(location,str) or (location and not ID.fullmatch(location)):
+        return None
+    digest=hashlib.sha256(('sentinel-shard-v1:'+shard).encode('utf-8')).hexdigest()
+    return Scope(digest, system, location)
+
+
+def query_scope(destination):
+    return scope(destination.shard_id,destination.system_id,destination.id) if destination and destination.id else None
+
+
+@dataclass(frozen=True)
+class Risk:
+    level: str
+    total: int
+    reporters: int
+    radar_locks: int
+    missiles: int
+    last_age_seconds: int | None
+
+
+@dataclass(frozen=True)
+class Intel:
+    system: Risk
+    location: Risk
+
+
+def risk(value):
+    if not isinstance(value,dict) or value.get('level') not in LEVELS:
+        raise ValueError('Invalid risk data')
+    vals=[value.get(k) for k in ('total','reporters','radar_locks','missiles')]
+    if any(type(n) is not int or not 0<=n<=1000000 for n in vals):
+        raise ValueError('Invalid report counts')
+    total,reporters,locks,missiles=vals
+    age=value.get('last_age_seconds')
+    if total!=locks+missiles or reporters>total or (total and not reporters):
+        raise ValueError('Inconsistent report counts')
+    if total:
+        if type(age) is not int or not 0<=age<900 or value['level']=='UNKNOWN':
+            raise ValueError('Invalid report age or level')
+    elif age is not None or value['level']!='UNKNOWN':
+        raise ValueError('Empty reports cannot establish risk')
+    return Risk(value['level'],total,reporters,locks,missiles,age)
+
+
+def parse_intel(value):
+    if not isinstance(value,dict) or value.get('version')!=1:
+        raise ValueError('Unsupported Intel Network response')
+    return Intel(risk(value.get('system')),risk(value.get('location')))
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+
+def endpoint(value):
+    p=urlsplit(value.strip())
+    if (p.scheme not in ('http','https') or not p.hostname or p.username or p.password or
+            p.path not in ('','/') or p.query or p.fragment):
+        raise ValueError('Enter an HTTPS API origin without a path.')
+    if p.scheme!='https' and p.hostname not in ('127.0.0.1','localhost','::1'):
+        raise ValueError('HTTPS is required except local development.')
+    if p.port is not None and not 1<=p.port<=65535:
+        raise ValueError('Invalid API port.')
+    return f'{p.scheme}://{p.netloc}'
+
+
+def request(origin, token, route, payload):
+    if route not in ('intel','incidents'):
+        raise ValueError('Invalid route')
+    req=Request(f'{origin}/v1/{route}', data=json.dumps(payload,separators=(',',':')).encode(),
+                headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
+                         'User-Agent':'REDLINE-SENTINEL-Intel/1'},method='POST')
+    with build_opener(NoRedirect()).open(req, timeout=5) as response:
+        body=response.read(16385)
+    if len(body)>16384:
+        raise ValueError('Intel response too large')
+    return json.loads(body)
+
+
+class IncidentTracker:
+    """One report per sustained major MISL episode; no hit/kill assumptions."""
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.current=None
+        self.since=0
+        self.sent=False
+
+    def observe(self,frame,context,now):
+        vehicle=frame.get('vehicle',{}).get('state',{})
+        raw=vehicle.get('annunciators',{}).get('misl')
+        kind={'ANNUNCIATOR_STATE_MAJOR_ON':'radar_lock','ANNUNCIATOR_STATE_MAJOR_FLASHING':'missile',
+              6:'radar_lock',5:'missile'}.get(raw) if isinstance(raw,(str,int)) else None
+        current=(context,kind) if context and kind else None
+        if current!=self.current:
+            self.current=current;self.since=now;self.sent=False
+        if current and not self.sent and now-self.since>=1:
+            self.sent=True
+            return {'kind':kind,**context.body()}
+        return None
+
+
+class Network:
+    def __init__(self, send=request):
+        self.send=send
+        self.enabled=False;self.share=False;self.origin='';self.token=''
+        self.generation=0;self.thread=None;self.results=queue.Queue()
+        self.pending=deque(maxlen=8);self.tracker=IncidentTracker()
+        self.next_lookup=0;self.lookup=None;self.cached=None;self.cache_at=0;self.min_lookup=0
+        self.status='Disabled (local-only)'
+
+    def enable(self, origin, token, share=False):
+        origin=endpoint(origin)
+        token=token.strip()
+        if not KEY.fullmatch(token):raise ValueError('Enter an issued 43-character Intel access key.')
+        self.disable()
+        self.enabled=True;self.share=bool(share);self.origin=origin;self.token=token
+        self.status='Enabled; waiting for live telemetry'
+
+    def disable(self):
+        self.generation+=1
+        self.enabled=False;self.share=False;self.origin='';self.token=''
+        self.clear_session();self.status='Disabled (local-only)'
+
+    def clear_session(self):
+        self.generation+=1
+        self.lookup=None;self.cached=None;self.cache_at=0;self.next_lookup=0
+        self.pending.clear();self.tracker.reset()
+        if self.enabled:self.status='Enabled; waiting for live telemetry'
+
+    def observe(self,frame,snapshot,now):
+        if not self.enabled or not self.share:
+            return
+        context=scope(snapshot.shard_id,snapshot.current_system_id,snapshot.current_location_id) if snapshot.game_state=='IN_GAME' else None
+        incident=self.tracker.observe(frame,context,now)
+        if incident:self.pending.append((time.monotonic(),incident))
+
+    def result_for(self,destination,now=None):
+        now=time.monotonic() if now is None else now
+        if self.enabled and self.cached and self.lookup==query_scope(destination) and now-self.cache_at<EXPIRE:
+            return self.cached
+        return None
+
+    def tick(self,destination,live,now=None):
+        now=time.monotonic() if now is None else now
+        while True:
+            try:gen,kind,context,result=self.results.get_nowait()
+            except queue.Empty:break
+            if gen!=self.generation or not self.enabled:continue
+            if result is None:
+                self.status='Intel API unavailable or access denied'
+                if kind=='intel' and self.lookup==context:self.cached=None
+            elif kind=='intel' and self.lookup==context:
+                self.cached=result;self.cache_at=now;self.status='Live Intel received'
+            elif kind=='incidents':
+                self.status='Incident submitted (or duplicate/limited)'
+        if not self.enabled:return
+        if not live:
+            if self.lookup or self.pending or self.tracker.current:
+                self.clear_session()
+            self.status='Enabled; waiting for live telemetry'
+            return
+        requested=query_scope(destination)
+        if requested!=self.lookup:
+            self.lookup=requested;self.cached=None;self.next_lookup=0
+        if self.thread and self.thread.is_alive():return
+        while self.pending and now-self.pending[0][0]>10:self.pending.popleft()
+        if self.pending and self.share:
+            _,payload=self.pending.popleft();route='incidents';context=None
+        elif requested and now>=max(self.next_lookup,self.min_lookup):
+            payload=requested.body();route='intel';context=requested;self.next_lookup=now+REFRESH;self.min_lookup=now+2
+        else:
+            if not requested and not self.share:self.status='Waiting for known destination and shard ID'
+            return
+        gen=self.generation;origin=self.origin;token=self.token
+        def work():
+            try:
+                result=self.send(origin,token,route,payload)
+                result=parse_intel(result) if route=='intel' else True if isinstance(result,dict) and type(result.get('accepted')) is bool else None
+            except Exception:
+                result=None
+            self.results.put((gen,route,context,result))
+        self.thread=threading.Thread(target=work,daemon=True,name='sentinel-intel-network')
+        self.thread.start()

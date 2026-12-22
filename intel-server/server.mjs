@@ -1,0 +1,178 @@
+/** REDLINE SENTINEL Intel Network pilot API.
+ * Single-process SQLite pilot service; no external dependency or open enrollment.
+ * Bind only loopback, use an HTTPS reverse proxy/Tunnel, never log bodies or keys.
+ */
+import http from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+const TTL = 900;
+const ID = /^[A-Za-z0-9_.:-]{1,160}$/;
+const SHARD = /^[a-f0-9]{64}$/;
+const KEY = /^[A-Za-z0-9_-]{43}$/;
+const KINDS = ['radar_lock', 'missile'];
+const hash = value => createHash('sha256').update(value).digest('hex');
+const nowSeconds = () => Math.floor(Date.now()/1000);
+const unknown = () => ({level:'UNKNOWN',total:0,reporters:0,radar_locks:0,missiles:0,last_age_seconds:null});
+
+export function summarize(rows, now) {
+  if (!rows.length) return unknown();
+  const sources = new Set(rows.map(r=>r.reporter));
+  const missileSources = new Set(rows.filter(r=>r.kind==='missile').map(r=>r.reporter));
+  const missiles = rows.filter(r=>r.kind==='missile').length;
+  // No coverage signal: never assert safe/low. A source is a separately issued
+  // credential, not proven independent players. High/critical require corroboration.
+  const level = missileSources.size >= 3 ? 'CRITICAL'
+              : sources.size >= 2 && (missiles>0 || rows.length>=3) ? 'HIGH' : 'ELEVATED';
+  return {level,total:rows.length,reporters:sources.size,radar_locks:rows.length-missiles,missiles,
+    last_age_seconds:Math.max(0,now-Math.max(...rows.map(r=>r.received)))};
+}
+
+export class Store {
+  constructor(file) {
+    if (file!==':memory:') mkdirSync(dirname(resolve(file)), {recursive:true,mode:0o700});
+    this.db = new DatabaseSync(file);
+    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
+      CREATE TABLE IF NOT EXISTS keys (digest TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS incidents (
+        shard TEXT NOT NULL, system TEXT NOT NULL, location TEXT NOT NULL,
+        kind TEXT NOT NULL, reporter TEXT NOT NULL, received INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS scope_idx ON incidents(shard,system,received);
+      CREATE INDEX IF NOT EXISTS expiry_idx ON incidents(received);
+      CREATE INDEX IF NOT EXISTS reporter_idx ON incidents(reporter,received);`);
+    this.getKey=this.db.prepare('SELECT digest FROM keys WHERE digest=?');
+    this.insertKey=this.db.prepare('INSERT INTO keys(digest) VALUES(?)');
+    this.deleteKey=this.db.prepare('DELETE FROM keys WHERE digest=?');
+    this.deleteReporter=this.db.prepare('DELETE FROM incidents WHERE reporter=?');
+    this.pruneStmt=this.db.prepare('DELETE FROM incidents WHERE received<=?');
+    this.recent=this.db.prepare('SELECT kind,reporter,received,location FROM incidents WHERE shard=? AND system=? AND received>? ORDER BY received DESC LIMIT 10000');
+    this.duplicate=this.db.prepare('SELECT 1 FROM incidents WHERE reporter=? AND shard=? AND system=? AND location=? AND kind=? AND received>? LIMIT 1');
+    this.quota=this.db.prepare('SELECT COUNT(*) AS n FROM incidents WHERE reporter=? AND received>?');
+    this.insert=this.db.prepare('INSERT INTO incidents VALUES(?,?,?,?,?,?)');
+  }
+  issue() {
+    const key=randomBytes(32).toString('base64url');
+    this.insertKey.run(hash(key));
+    return key;
+  }
+  revoke(token) {
+    const digest=hash(token);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result=this.deleteKey.run(digest);
+      this.deleteReporter.run(digest);
+      this.db.exec('COMMIT');
+      return result.changes===1;
+    } catch (e) { this.db.exec('ROLLBACK');throw e; }
+  }
+  authenticate(token) {
+    if (!KEY.test(token)) return null;
+    const digest=hash(token);
+    return this.getKey.get(digest) ? digest : null;
+  }
+  prune(now) { this.pruneStmt.run(now-TTL); }
+  report(reporter,body,now) {
+    this.prune(now);
+    if (this.duplicate.get(reporter,body.shard,body.system,body.location,body.kind,now-90)) return false;
+    // Durable limit; restart does not reset reporting quota.
+    if (this.quota.get(reporter,now-60).n>=6 || this.quota.get(reporter,now-TTL).n>=40) return false;
+    this.insert.run(body.shard,body.system,body.location,body.kind,reporter,now);
+    return true;
+  }
+  intel(body,now) {
+    this.prune(now);
+    const all=this.recent.all(body.shard,body.system,now-TTL);
+    return {version:1,system:summarize(all,now),location:body.location?summarize(all.filter(x=>x.location===body.location),now):unknown()};
+  }
+  close() {this.db.close();}
+}
+
+function valid(body, report) {
+  if (!body || typeof body!=='object' || Array.isArray(body)) return false;
+  const exact=report?['shard','system','location','kind']:['shard','system','location'];
+  if (Object.keys(body).length!==exact.length || !exact.every(k=>Object.hasOwn(body,k))) return false;
+  return typeof body.shard==='string' && SHARD.test(body.shard) &&
+    typeof body.system==='string' && ID.test(body.system) &&
+    typeof body.location==='string' && (body.location==='' || ID.test(body.location)) &&
+    (!report || KINDS.includes(body.kind));
+}
+
+function reply(res, status, body) {
+  res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+  res.end(JSON.stringify(body));
+}
+
+async function bodyOf(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) throw new Error('content type');
+  if (Number(req.headers['content-length']||0)>2048) throw new Error('size');
+  let size=0, chunks=[];
+  for await (const chunk of req) {
+    size+=chunk.length;
+    if (size>2048) throw new Error('size');
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+export function createServer(store, clock=nowSeconds) {
+  const limits=new Map();
+  const server=http.createServer(async (req,res)=>{
+    const now=clock();
+    if (req.method==='GET' && req.url==='/v1/health') return reply(res,200,{version:1,status:'ok'});
+    if (req.method!=='POST' || !['/v1/intel','/v1/incidents'].includes(req.url)) return reply(res,404,{error:'not_found'});
+    const token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'')?.[1]||'';
+    let reporter;
+    try{reporter=store.authenticate(token);}catch{return reply(res,503,{error:'temporarily_unavailable'});}
+    if (!reporter) return reply(res,401,{error:'unauthorized'});
+    for (const [k,v] of limits) if (now-v.start>=60) limits.delete(k);
+    let limit=limits.get(reporter);
+    if (!limit) {limit={start:now,count:0};limits.set(reporter,limit);}
+    if (++limit.count>45) return reply(res,429,{error:'rate_limited'});
+    let body;
+    try{body=await bodyOf(req);}catch{return reply(res,400,{error:'invalid_body'});}
+    const report=req.url==='/v1/incidents';
+    if (!valid(body,report)) return reply(res,400,{error:'invalid_fields'});
+    try {
+      if (!store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
+      return reply(res,200,report?{accepted:store.report(reporter,body,now)}:store.intel(body,now));
+    } catch {
+      return reply(res,503,{error:'temporarily_unavailable'});
+    }
+  });
+  server.requestTimeout=10000;
+  server.headersTimeout=5000;
+  server.maxHeadersCount=32;
+  server.maxConnections=256;
+  const timer=setInterval(()=>{try{store.prune(clock());}catch{}},60000);
+  timer.unref();
+  server.on('close',()=>clearInterval(timer));
+  return server;
+}
+
+if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  // Files created by this service are private by default, including WAL/SHM.
+  process.umask(0o077);
+  const store=new Store(process.env.SENTINEL_DB||'./state/intel.sqlite');
+  if(process.argv[2]==='issue-key') {
+    console.log(store.issue());store.close();
+  } else if (process.argv[2]==='revoke-key') {
+    // Read via stdin rather than exposing tokens as process arguments.
+    let token='';for await(const chunk of process.stdin) token+=chunk;
+    token=token.trim();
+    if(!KEY.test(token)) {console.error('Expected access key on stdin');process.exitCode=1;}
+    else if(!store.revoke(token)) {console.error('Key not found');process.exitCode=1;}
+    else console.log('Revoked');
+    store.close();
+  } else {
+    const port=Number(process.env.PORT||8787);
+    if(!Number.isInteger(port)||port<1||port>65535) throw new Error('Invalid PORT');
+    const server=createServer(store);
+    server.listen(port,'127.0.0.1',()=>console.log('SENTINEL Intel API listening on loopback'));
+    const stop=()=>server.close(()=>{store.close();process.exit(0);});
+    process.on('SIGINT',stop);process.on('SIGTERM',stop);
+  }
+}

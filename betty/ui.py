@@ -314,7 +314,7 @@ class SentinelWindow:
         page.bind_all('<MouseWheel>',lambda e:self.intel_canvas.yview_scroll(-int(e.delta/120),'units') if self.page=='Intel' else None,add='+')
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'SENTINEL INTEL  /  QUANTUM DESTINATION',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        note=label(r,'Click-through overlay for Star Citizen in borderless or windowed mode. Shows during quantum alignment or travel with the game focused, even when the target name is missing. No injection or focus stealing.',10,MUTED)
+        note=label(r,'Click-through overlay for Star Citizen in borderless or windowed mode. Shows during quantum travel or at a known gateway with the game focused. No injection or focus stealing.',10,MUTED)
         note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,9))
         self.intel_enabled=tk.BooleanVar(value=self.c.prefs['intel_overlay'])
         self.intel_check=ttk.Checkbutton(r,text='Enable in-game destination overlay',variable=self.intel_enabled,command=self.save_intel_settings)
@@ -332,10 +332,29 @@ class SentinelWindow:
             spin.pack(side='left',padx=(0,15))
         actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(2,9))
         self.intel_preview_btn=button(actions,f'Preview overlay ({PREVIEW_SECONDS}s)',self.preview_intel,True);self.intel_preview_btn.pack(side='left')
-        button(actions,'Hide preview',self.overlay.stop_preview).pack(side='left',padx=8)
+        self.gateway_preview_btn=button(actions,'Preview gateway',lambda:self.preview_intel(True));self.gateway_preview_btn.pack(side='left',padx=8)
+        button(actions,'Hide preview',self.overlay.stop_preview).pack(side='left')
         self.intel_status=label(r,'',10,MUTED);self.intel_status.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_status);self.intel_status.pack(fill='x',padx=18,pady=(0,14))
         if not OVERLAY_AVAILABLE:
-            self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled')
+            self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled');self.gateway_preview_btn.configure(state='disabled')
+        r=card(p);r.pack(fill='x',pady=(0,12))
+        label(r,'Intel Network / pilot access',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
+        note=label(r,'Optional same-shard risk lookup. No network activity until enabled. The access key is session-only. Sharing inferred major radar-lock/missile incidents is a separate opt-in.',10,MUTED)
+        note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,8))
+        fields=tk.Frame(r,bg=PANEL);fields.pack(fill='x',padx=18,pady=4);fields.columnconfigure(1,weight=1)
+        self.network_origin=tk.StringVar(value='https://sentinel-api.redline-arsenal.net')
+        self.network_key=tk.StringVar()
+        label(fields,'API origin',10,MUTED).grid(row=0,column=0,sticky='w',padx=(0,10),pady=4)
+        self.network_origin_entry=tk.Entry(fields,textvariable=self.network_origin,bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
+        self.network_origin_entry.grid(row=0,column=1,sticky='ew',ipady=6)
+        label(fields,'Access key',10,MUTED).grid(row=1,column=0,sticky='w',padx=(0,10),pady=4)
+        self.network_key_entry=tk.Entry(fields,textvariable=self.network_key,show='•',bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
+        self.network_key_entry.grid(row=1,column=1,sticky='ew',ipady=6)
+        self.network_share=tk.BooleanVar(value=False)
+        self.network_share_check=ttk.Checkbutton(r,text='Contribute inferred radar-lock and missile reports',variable=self.network_share)
+        self.network_share_check.pack(anchor='w',padx=18,pady=4)
+        self.network_button=button(r,'Enable Intel Network',self.toggle_network,True);self.network_button.pack(anchor='w',padx=18,pady=6)
+        self.network_status=label(r,'',10,MUTED);self.network_status.configure(wraplength=650,justify='left');wrap_labels.append(self.network_status);self.network_status.pack(fill='x',padx=18,pady=(0,12))
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'Jump-point diagnostics',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         note=label(r,'Enable Game Telemetry Debug Info, start before targeting a jump gate, then stop after arriving in the new system. Records location names/IDs, quantum and loading states and anonymous shard labels. No uploads. Only Save report writes a file; closing SENTINEL discards unsaved data.',10,MUTED)
@@ -355,8 +374,33 @@ class SentinelWindow:
         label(r,'Current telemetry',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_details);self.intel_details.pack(fill='x',padx=18,pady=(0,8))
         self.intel_diagnostic=label(r,'',10,MUTED);self.intel_diagnostic.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_diagnostic);self.intel_diagnostic.pack(fill='x',padx=18,pady=(0,8))
-        hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Live danger is UNKNOWN until a separately verified intelligence source is available.',10,MUTED)
+        hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Gateway context is a mapped route, not a confirmed active jump. Unreported or expired risk stays UNKNOWN.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
+
+    def toggle_network(self):
+        network=self.c.network
+        if network.enabled:
+            network.disable();self.network_key.set('');self.network_share.set(False)
+        else:
+            sharing=self.network_share.get()
+            message='Lookups send the destination system/location IDs and a pseudonymous shard digest to the selected API. The operator receives normal request metadata. '
+            if sharing:message+='Sharing also sends inferred major MISL incidents, current system/location, shard digest and receipt time; reports expire after 15 minutes. '
+            message+='No player handle, raw telemetry or telemetry passphrase is sent. The access key stays in memory. Enable for this app session?'
+            if not messagebox.askyesno('Intel Network consent',message,parent=self.root):return
+            try:network.enable(self.network_origin.get(),self.network_key.get(),sharing)
+            except ValueError as exc:
+                messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
+            self.network_key.set('')
+        self.render_intel()
+
+    def render_network(self):
+        network=self.c.network
+        self._set(self.network_button,text='Disable Intel Network' if network.enabled else 'Enable Intel Network')
+        for widget in (self.network_origin_entry,self.network_key_entry,self.network_share_check):
+            self._set(widget,state='disabled' if network.enabled else 'normal')
+        status=network.status
+        if network.enabled:status+= ' • Sharing ON' if network.share else ' • Lookup only'
+        self._set(self.network_status,text=status,fg=RED if 'unavailable' in status else GREEN if status.startswith(('Live Intel','Incident submitted')) else MUTED)
 
     def toggle_jump_capture(self):
         capture=self.c.jump_capture
@@ -415,8 +459,8 @@ class SentinelWindow:
         self.overlay_next=0
         self.render_intel()
 
-    def preview_intel(self):
-        self.overlay.preview()
+    def preview_intel(self,gateway=False):
+        self.overlay.preview(gateway)
         self.overlay_next=0
         self.render_intel()
 
@@ -445,10 +489,11 @@ class SentinelWindow:
         if now>=self.overlay_next:
             self.overlay_next=now+.10
             destination=self.c.intel.destination
-            self.overlay.tick(destination,self.catalogue,self.c.prefs)
+            self.overlay.tick(destination,self.catalogue,self.c.prefs,self.c.network.result_for(destination))
 
     def render_intel(self):
         self.render_jump_capture()
+        self.render_network()
         enabled=self.c.prefs['intel_overlay']
         preview=time.monotonic()<self.overlay.preview_until
         status=('Native Windows overlay unavailable on this platform.' if not OVERLAY_AVAILABLE else
@@ -467,7 +512,7 @@ class SentinelWindow:
         self._set(self.catalogue_button,state='disabled' if self.catalogue_busy else 'normal')
         s=self.c.intel
         self._set(self.intel_details,text=f'Destination: {s.destination.display_name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else s.quantum_state or "Not supplied"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}')
-        self._set(self.intel_diagnostic,text=f"Last quantum: {self.overlay.last_live}\nLast preview: {self.overlay.last_preview}")
+        self._set(self.intel_diagnostic,text=f"Last Intel: {self.overlay.last_live}\nLast preview: {self.overlay.last_preview}")
 
 
     def build_performance(self):
@@ -738,6 +783,8 @@ def run(startup_smoke=False):
         window.show('Intel');root.update_idletasks();root.update()
         if 'Destination:' not in window.intel_details.cget('text'):
             raise RuntimeError('Intel page failed to initialize')
+        if c.network.enabled or window.network_share.get():
+            raise RuntimeError('Intel Network must be disabled on startup')
         if window.jump_button.cget('state')!='disabled' or window.jump_export.cget('state')!='disabled':
             raise RuntimeError('Jump diagnostics must be unavailable during simulation')
         if OVERLAY_AVAILABLE:

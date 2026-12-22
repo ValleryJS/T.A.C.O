@@ -35,7 +35,7 @@ class TestLocalhostOnly(unittest.TestCase):
         for path in glob.glob(os.path.join(APP, "betty", "*.py")):
             with open(path, encoding="utf-8") as f:
                 code = f.read()
-            if os.path.basename(path) in ("update_ships.py", "updater.py", "intel_fetch.py"):
+            if os.path.basename(path) in ("update_ships.py", "updater.py", "intel_fetch.py", "intel_network.py"):
                 continue
             for word in ("urllib", "requests", "http.client", "socket"):
                 self.assertNotIn("import " + word, code, path)

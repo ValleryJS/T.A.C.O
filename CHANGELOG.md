@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12-alpha (gateway intelligence / private pilot API)
+
+- Map the two verified Stanton ↔ Nyx gate records exactly; show potential destination-system and exit-gate risk from a known gate area, and suppress the reverse route after an observed system transition. No tunnel activity or completion is inferred.
+- Add separately consented live risk lookup and inferred sustained major MISL incident contributions, off every launch; use scoped cache, digest-only shard identity, memory-only access key and bounded worker.
+- Include deployable Node 24/SQLite pilot API with operator-issued access keys, strict validation, rate and duplicate limits, 15-minute incident expiry and aggregate system/location risk. No reports means UNKNOWN. No hosted service or public enrollment yet.
+
 ## 0.1.11-alpha (Phase 0: jump-point diagnostics)
 
 - Add a separate, opt-in 5.0 jump-point capture on the Intel page, recording raw documented location/quantum field values even during loading; record connection and freshness changes across temporary stream loss.

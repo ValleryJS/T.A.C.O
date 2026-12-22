@@ -12,7 +12,7 @@ import logging
 import sys
 import time
 
-from .intel import preview_content, content_for
+from .intel import preview_content, preview_gateway_content, content_for
 from .preferences import INTEL_PLACEMENTS
 
 log = logging.getLogger('betty')
@@ -195,21 +195,39 @@ class NativeOverlay:
             line(246,9,352,30,'PREVIEW' if c.preview else c.phase,11,'a8b4bf',True)
             line(14,34,351,62,c.name,24,'edf2f4',True)
             line(14,63,351,83,c.location,12,'a8b4bf')
-            fill(14,90,351,118,'26231c')
-            line(24,92,343,116,'THREAT UNKNOWN  •  NO LIVE INTEL',12,'f1ba6d',True)
-            line(14,124,94,144,'SECURITY',10,'a8b4bf',True)
-            line(97,124,351,144,c.security,12)
-            line(14,145,94,165,'AUTHORITY',10,'a8b4bf',True)
-            line(97,145,351,165,c.jurisdiction,12)
-            line(14,166,94,186,'SERVICES',10,'a8b4bf',True)
-            line(97,166,351,186,c.services,12)
-            line(14,187,94,207,'SHARD',10,'a8b4bf',True)
-            line(97,187,351,207,c.shard,12)
-            fill(14,215,351,216,'39444d')
-            line(14,222,174,238,'DISTANCE REMAINING',10,'a8b4bf',True)
-            line(202,222,351,238,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
-            line(14,241,174,271,c.distance,23,'edf2f4',True)
-            line(202,241,351,271,c.eta,23,'edf2f4',True)
+            colors={'UNKNOWN':'f1ba6d','ELEVATED':'f1ba6d','HIGH':'ff966b','CRITICAL':'ff6969'}
+            if c.interstellar:
+                fill(14,90,351,120,'26231c')
+                line(24,92,343,118,'SYSTEM RISK: '+c.system_threat,14,colors[c.system_threat],True)
+                line(14,124,111,144,'EXIT GATE',10,'a8b4bf',True)
+                line(115,124,351,144,c.services,12)
+                line(14,146,111,166,'EXIT RISK',10,'a8b4bf',True)
+                line(115,146,351,166,c.threat,14,colors[c.threat],True)
+                line(14,168,111,188,'SYSTEM INTEL',10,'a8b4bf',True)
+                line(115,168,351,188,c.system_reports,12)
+                line(14,190,111,210,'EXIT INTEL',10,'a8b4bf',True)
+                line(115,190,351,210,c.reports,12)
+                fill(14,215,351,216,'39444d')
+                line(14,220,111,242,'LAST REPORT',10,'a8b4bf',True)
+                line(115,220,351,242,c.last_report,14)
+                line(14,244,111,265,'SHARD',10,'a8b4bf',True)
+                line(115,244,351,265,c.shard,12)
+            else:
+                fill(14,90,351,118,'26231c')
+                line(24,92,343,116,'LOCATION RISK: '+c.threat+'  /  '+c.reports,12,colors[c.threat],True)
+                line(14,124,94,144,'SECURITY',10,'a8b4bf',True)
+                line(97,124,351,144,c.security,12)
+                line(14,145,94,165,'AUTHORITY',10,'a8b4bf',True)
+                line(97,145,351,165,c.jurisdiction,12)
+                line(14,166,94,186,'SERVICES',10,'a8b4bf',True)
+                line(97,166,351,186,c.services,12)
+                line(14,187,94,207,'SHARD',10,'a8b4bf',True)
+                line(97,187,351,207,c.shard,12)
+                fill(14,215,351,216,'39444d')
+                line(14,222,174,238,'DISTANCE REMAINING',10,'a8b4bf',True)
+                line(202,222,351,238,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
+                line(14,241,174,271,c.distance,23,'edf2f4',True)
+                line(202,241,351,271,c.eta,23,'edf2f4',True)
             line(14,278,351,295,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
             # With AlphaFormat=0 the RGB bitmap is treated as opaque and only the
             # constant opacity is applied. GDI text does not need per-pixel alpha.
@@ -347,10 +365,12 @@ class OverlayManager:
         self.last_live='No quantum activity seen this session'
         self.last_preview='No preview attempted'
         self._active=False
+        self._active_key=None
         self._live_submitted=False
         self._last_log=None
 
-    def preview(self):
+    def preview(self, gateway=False):
+        self.example=preview_gateway_content() if gateway else preview_content()
         self.preview_until=time.monotonic()+PREVIEW_SECONDS
         self.error=''
         self.last_preview='Waiting for preview window (Alt-Tab into Star Citizen)'
@@ -369,18 +389,20 @@ class OverlayManager:
         marker=(destination.phase,destination.target_source,self._live_submitted,result)
         # Keep a successful attempt visible when a player Alt-Tabs back to the app.
         self.last_live=f'{destination.phase} / target {destination.target_source} / '+(
-            'Windows overlay submitted during this jump' if self._live_submitted else result)
+            ('Windows overlay submitted at this gateway' if destination.gateway else 'Windows overlay submitted during this jump') if self._live_submitted else result)
         if marker!=self._last_log:
             log.info('Intel quantum: %s / target %s / %s',destination.phase,destination.target_source,result)
             self._last_log=marker
 
-    def tick(self, destination, catalogue, prefs):
+    def tick(self, destination, catalogue, prefs, live_intel=None):
         if not AVAILABLE:
             return
-        if destination and not self._active:
+        active_key=(destination.id,destination.gateway.gate_id if destination.gateway else None) if destination else None
+        if destination and (not self._active or active_key!=self._active_key and destination.gateway):
             self._live_submitted=False
             self._last_log=None
         self._active=destination is not None
+        self._active_key=active_key
         # A real quantum event has priority over the synthetic preview.
         preview=time.monotonic()<self.preview_until and destination is None
         if not preview and not prefs['intel_overlay']:
@@ -389,7 +411,7 @@ class OverlayManager:
             self._record_live(destination,self.status)
             return
         if not preview and destination is None:
-            self.status='Waiting for quantum state or target'
+            self.status='Waiting for quantum travel or known gateway'
             self.hide()
             return
         if self.error:
@@ -413,7 +435,7 @@ class OverlayManager:
                 return
             if self.native is None:
                 self.native=NativeOverlay()
-            view=self.example if preview else content_for(destination,catalogue)
+            view=self.example if preview else content_for(destination,catalogue,live=live_intel)
             self.native.show(view,rect,prefs['intel_corner'],prefs['intel_scale'],prefs['intel_opacity'])
             self.status='Preview submitted to Windows' if preview else 'Live overlay submitted to Windows'
             if preview:
@@ -489,6 +511,10 @@ def native_smoke():
         if underlying==target:assert hit==target, 'Overlay blocked target'
         else:print('Input desktop hit-test target unavailable; verified layered transparency and HTTRANSPARENT message.')
 
+        previous_paints=panel.paint_count
+        panel.show(preview_gateway_content(),rect,'Top right',100,92)
+        assert panel.paint_count>previous_paints and panel.content.interstellar, 'Gateway overlay did not paint'
+        assert GetForegroundWindow()==before, 'Gateway overlay stole focus'
         panel.hide()
         assert not IsWindowVisible(panel.hwnd), 'Overlay did not hide'
     finally:

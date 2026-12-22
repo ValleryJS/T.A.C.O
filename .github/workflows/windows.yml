@@ -23,10 +23,22 @@ jobs:
         with:
           name: REDLINE-SENTINEL-v${{ steps.version.outputs.version }}-windows-preview
           path: release/*.zip
+  test-intel-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test intel-server/test.mjs
+      - run: python intel-server/check-client.py
   publish-preview:
     # Never publish from PRs, forks, or arbitrary branches. This is the unsigned alpha channel, not production.
     if: github.event_name == 'push' && github.ref == 'refs/heads/feat/sentinel-telemetry-rebuild' && github.repository == 'ValleryJS/T.A.C.O'
-    needs: test-build
+    needs: [test-build, test-intel-backend]
     runs-on: ubuntu-latest
     permissions:
       contents: write

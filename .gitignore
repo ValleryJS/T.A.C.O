@@ -17,3 +17,6 @@ preferences.json
 intel_catalogue.json
 
 sentinel-jump-test*.json
+
+intel-server/state/
+intel-server/*.sqlite*

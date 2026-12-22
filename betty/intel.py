@@ -1,7 +1,7 @@
-"""Local quantum destination snapshot and public, destination-independent UEX catalogue.
+"""Local quantum/gateway snapshot and public, destination-independent UEX catalogue.
 
-No player data is sent or stored. The catalogue is fetched only on explicit request.
-No inferred contact, threat, or arrival status is presented as fact.
+This module performs no network I/O. Shared incident data, if explicitly enabled,
+is handled separately. No inferred tunnel state or arrival is presented as fact.
 """
 from dataclasses import dataclass, replace
 import json
@@ -12,6 +12,7 @@ import os
 import time
 import unicodedata
 from collections import defaultdict
+from .gateways import Gateway, lookup as gateway_lookup
 
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -54,6 +55,8 @@ class Destination:
     # Explicit provenance: a name may be omitted on an otherwise active jump.
     target_source: str = 'reported'
     vehicle_model: str = ''
+    system_id: str = ''
+    gateway: Gateway | None = None
 
     @property
     def display_name(self):
@@ -67,6 +70,9 @@ class Snapshot:
     shard_name: str = ''
     quantum_state: str = ''
     game_state: str = ''
+    current_system_id: str = ''
+    current_location_id: str = ''
+    suppressed_gate: str = ''
 
 
 QUANTUM_STATES = ('UNSPECIFIED', 'OFF', 'IDLE', 'ALIGNING', 'TRAVELING', 'COOLDOWN')
@@ -93,8 +99,25 @@ def snapshot(frame, previous=None):
     if game_state in ('FRONT_END', 'LOADING'):
         return Snapshot(game_state=game_state)
     debug = obj(game.get('debug'))
-    sid, sname = clean(debug.get('shard_id')), clean(debug.get('shard_name'))
+    sid, sname = clean(debug.get('shard_id'), 256), clean(debug.get('shard_name'))
     vehicle = obj(obj(frame.get('vehicle')).get('state'))
+    hierarchy = obj(obj(obj(frame.get('actor')).get('state')).get('location')).get('hierarchy')
+    hierarchy = hierarchy if isinstance(hierarchy, list) else []
+    system_id = clean(obj(hierarchy[0]).get('id'), 256) if hierarchy else ''
+    current = clean(obj(hierarchy[0]).get('display_name')) if hierarchy else ''
+    location_id = clean(obj(hierarchy[-1]).get('id'), 256) if len(hierarchy)>1 else ''
+    # A crossing is only an observed system change, not a tunnel completion.
+    # Do not advertise a reverse trip immediately at the exit gate.
+    nearby = gateway_lookup(system_id, location_id) if vehicle else None
+    suppression = previous.suppressed_gate if previous and previous.current_system_id == system_id else ''
+    if previous and previous.current_system_id and system_id and previous.current_system_id != system_id:
+        old_gate = gateway_lookup(previous.current_system_id, previous.current_location_id)
+        if old_gate and old_gate.target_id == system_id:
+            suppression = old_gate.exit_id
+        elif nearby:
+            suppression = nearby.gate_id
+    if suppression and location_id and location_id != suppression:
+        suppression = ''
     travel = obj(vehicle.get('quantum_travel'))
     state = enum_state(travel.get('state'), 'QUANTUM_TRAVEL_STATE_', QUANTUM_STATES)
     target = obj(travel.get('destination'))
@@ -102,34 +125,39 @@ def snapshot(frame, previous=None):
     eta = positive(travel.get('eta_seconds'))
     distance = positive(travel.get('remaining_distance_m'))
     phase = state if state in ('ALIGNING', 'TRAVELING') else ''
-    # The optional ETA/distance are documented as traveling-only. When the enum
-    # is unavailable, real positive values can confirm travel. A named target
-    # independently confirms quantum alignment/travel, but not its phase.
     if state in ('', 'UNSPECIFIED'):
         if (eta is not None and eta > 0) or (distance is not None and distance > 0):
             phase = 'TRAVELING'
         elif ident or name:
             phase = 'TARGET AVAILABLE'
-    # Never override an explicit known inactive drive state.
-    if not phase:
-        return Snapshot(None, sid, sname, state, game_state)
-    hierarchy = obj(obj(obj(frame.get('actor')).get('state')).get('location')).get('hierarchy')
-    current = clean(obj(hierarchy[0]).get('display_name')) if isinstance(hierarchy, list) and hierarchy else ''
-    flying = phase == 'TRAVELING'
     model = clean(vehicle.get('class_name') or vehicle.get('name'))
-    dest = Destination(ident, name, phase, eta if flying else None, distance if flying else None,
-                       sid, sname, current, 'reported' if ident or name else 'not reported', model)
-    prior = previous.destination if previous else None
-    # Only continuity of explicit state allows a previous target to be retained:
-    # ALIGNING -> TRAVELING, or uninterrupted TRAVELING. Do not retain on an
-    # inactive frame, re-alignment, new ship, shard change, or telemetry reset.
-    if (not ident and not name and state == 'TRAVELING' and prior and
-            previous.quantum_state in ('ALIGNING', 'TRAVELING') and
-            (prior.id or prior.name) and prior.vehicle_model == model and
-            prior.shard_id == sid and prior.shard_name == sname and
-            (not prior.system or not current or prior.system == current)):
-        dest = replace(dest, id=prior.id, name=prior.name, target_source='last reported')
-    return Snapshot(dest, sid, sname, state, game_state)
+    dest = None
+    if phase:
+        flying = phase == 'TRAVELING'
+        dest = Destination(ident, name, phase, eta if flying else None, distance if flying else None,
+                           sid, sname, current, 'reported' if ident or name else 'not reported',
+                           model, system_id)
+        prior = previous.destination if previous else None
+        if (not ident and not name and state == 'TRAVELING' and prior and
+                previous.quantum_state in ('ALIGNING', 'TRAVELING') and
+                (prior.id or prior.name) and prior.vehicle_model == model and
+                prior.shard_id == sid and prior.shard_name == sname and
+                (not prior.system or not current or prior.system == current) and
+                (not prior.system_id or not system_id or (prior.gateway.origin_id if prior.gateway else prior.system_id) == system_id)):
+            # Recover original gateway record identity if the last target was a mapped gate.
+            dest = replace(dest, id=prior.gateway.gate_id if prior.gateway else prior.id,
+                           name=prior.gateway.gate_name if prior.gateway else prior.name,
+                           target_source='last reported')
+        gate = gateway_lookup(system_id, dest.id)
+        if gate:
+            dest = replace(dest, id=gate.exit_id, name=gate.target+' System', gateway=gate,
+                           system_id=gate.target_id, phase='GATE APPROACH')
+    elif nearby and suppression != nearby.gate_id and game_state == 'IN_GAME':
+        dest = Destination(nearby.exit_id, nearby.target+' System', 'GATE AREA',
+                           shard_id=sid, shard_name=sname, system=current,
+                           target_source='gateway registry', vehicle_model=model,
+                           system_id=nearby.target_id, gateway=nearby)
+    return Snapshot(dest, sid, sname, state, game_state, system_id, location_id, suppression)
 
 
 def normalized(value):
@@ -277,9 +305,37 @@ class OverlayContent:
     eta: str
     source: str
     preview: bool = False
+    threat: str = 'UNKNOWN'
+    system_threat: str = 'UNKNOWN'
+    reports: str = 'No live intel'
+    system_reports: str = 'No live intel'
+    last_report: str = '—'
+    interstellar: bool = False
 
 
-def content_for(dest, catalogue, preview=False):
+def risk_label(summary):
+    if summary is None or summary.total == 0:
+        return 'UNKNOWN', 'No recent reports'
+    return summary.level, f'{summary.total} reports / {summary.reporters} sources'
+
+
+def content_for(dest, catalogue, preview=False, live=None):
+    local = live.location if live else None
+    system = live.system if live else None
+    threat, reports = risk_label(local)
+    system_threat, system_reports = risk_label(system)
+    age = local.last_age_seconds if local and local.total else None
+    if dest.gateway:
+        age = system.last_age_seconds if system and system.total else None
+        gate=dest.gateway
+        return OverlayContent(dest.phase, dest.display_name, f'{gate.origin} → {gate.target} / mapped route',
+            'Unknown', 'Unknown', gate.exit_name,
+            dest.shard_name or dest.shard_id or 'Unknown (enable debug info)',
+            distance_text(dest.distance), eta_text(dest.eta),
+            'Route only • jump tunnel state unavailable', preview, threat, system_threat,
+            reports if live else 'No live intel', system_reports if live else 'No live intel',
+            f'{age//60}m {age%60}s ago' if age is not None else '—', True)
+
     loc = catalogue.match(dest)
     source = 'UEX catalogue • cached' if loc else 'CIG telemetry • destination metadata unknown'
     if dest.target_source == 'last reported':
@@ -302,7 +358,9 @@ def content_for(dest, catalogue, preview=False):
             services += f' / Pads: {loc.pads}'
     return OverlayContent(dest.phase, dest.display_name, location, security, jurisdiction, services,
         dest.shard_name or dest.shard_id or 'Unknown (enable telemetry debug info)',
-        distance_text(dest.distance), eta_text(dest.eta), source, preview)
+        distance_text(dest.distance), eta_text(dest.eta), source, preview,
+        threat, system_threat, reports if live else 'No live intel',
+        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—')
 
 
 def preview_content():
@@ -311,3 +369,12 @@ def preview_content():
     loc = Location('Example destination', 'Example system', 'Example moon', jurisdiction='Example jurisdiction',
                    monitored=False, armistice=False, services=('Fuel', 'Repair'), pads='S|M|L')
     return content_for(dest, Catalogue([loc], time.time()), True)
+
+
+def preview_gateway_content():
+    from .gateways import ROUTES
+    gate=ROUTES[0]
+    dest=Destination(gate.exit_id,gate.target+' System','GATE AREA',
+                     shard_name='Example shard',target_source='gateway registry',
+                     system_id=gate.target_id,gateway=gate)
+    return content_for(dest,Catalogue(),True)
