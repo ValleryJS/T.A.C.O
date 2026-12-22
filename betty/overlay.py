@@ -45,9 +45,16 @@ if AVAILABLE:
                     ('cbWndExtra', ctypes.c_int), ('hInstance', HANDLE), ('hIcon', HANDLE),
                     ('hCursor', HANDLE), ('hbrBackground', HANDLE), ('lpszMenuName', W.LPCWSTR),
                     ('lpszClassName', W.LPCWSTR)]
-    class PAINTSTRUCT(ctypes.Structure):
-        _fields_ = [('hdc', W.HDC), ('fErase', W.BOOL), ('rcPaint', W.RECT),
-                    ('fRestore', W.BOOL), ('fIncUpdate', W.BOOL), ('rgbReserved', W.BYTE * 32)]
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_=[('size',W.DWORD),('width',W.LONG),('height',W.LONG),
+                  ('planes',W.WORD),('bit_count',W.WORD),('compression',W.DWORD),
+                  ('image_size',W.DWORD),('xppm',W.LONG),('yppm',W.LONG),
+                  ('used',W.DWORD),('important',W.DWORD)]
+    class BITMAPINFO(ctypes.Structure):
+        _fields_=[('header',BITMAPINFOHEADER),('colors',W.DWORD*1)]
+    class BLENDFUNCTION(ctypes.Structure):
+        _fields_=[('operation',ctypes.c_ubyte),('flags',ctypes.c_ubyte),
+                  ('alpha',ctypes.c_ubyte),('format',ctypes.c_ubyte)]
 
     user = ctypes.WinDLL('user32', use_last_error=True)
     gdi = ctypes.WinDLL('gdi32', use_last_error=True)
@@ -67,7 +74,10 @@ if AVAILABLE:
                           W.HWND, HANDLE, HANDLE, W.LPVOID)
     DestroyWindow = bind(user, 'DestroyWindow', W.BOOL, W.HWND)
     DefWindowProc = bind(user, 'DefWindowProcW', LRESULT, W.HWND, W.UINT, WPARAM, LPARAM)
-    SetLayeredWindowAttributes = bind(user, 'SetLayeredWindowAttributes', W.BOOL, W.HWND, W.DWORD, W.BYTE, W.DWORD)
+    UpdateLayeredWindow = bind(user, 'UpdateLayeredWindow', W.BOOL, W.HWND,W.HDC,
+                               ctypes.POINTER(W.POINT),ctypes.POINTER(W.SIZE),W.HDC,
+                               ctypes.POINTER(W.POINT),W.DWORD,ctypes.POINTER(BLENDFUNCTION),W.DWORD)
+    SendMessage = bind(user,'SendMessageW',LRESULT,W.HWND,W.UINT,WPARAM,LPARAM)
     SetWindowPos = bind(user, 'SetWindowPos', W.BOOL, W.HWND, W.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, W.UINT)
     ShowWindow = bind(user, 'ShowWindow', W.BOOL, W.HWND, ctypes.c_int)
     GetForegroundWindow = bind(user, 'GetForegroundWindow', W.HWND)
@@ -80,21 +90,17 @@ if AVAILABLE:
     GetAncestor = bind(user, 'GetAncestor', W.HWND, W.HWND, W.UINT)
     GetWindowLong = bind(user, 'GetWindowLongW', W.LONG, W.HWND, ctypes.c_int)
     WindowFromPoint = bind(user, 'WindowFromPoint', W.HWND, W.POINT)
-    InvalidateRect = bind(user, 'InvalidateRect', W.BOOL, W.HWND, ctypes.POINTER(W.RECT), W.BOOL)
-    UpdateWindow = bind(user, 'UpdateWindow', W.BOOL, W.HWND)
-    BeginPaint = bind(user, 'BeginPaint', W.HDC, W.HWND, ctypes.POINTER(PAINTSTRUCT))
-    EndPaint = bind(user, 'EndPaint', W.BOOL, W.HWND, ctypes.POINTER(PAINTSTRUCT))
     FillRect = bind(user, 'FillRect', ctypes.c_int, W.HDC, ctypes.POINTER(W.RECT), HANDLE)
     DrawText = bind(user, 'DrawTextW', ctypes.c_int, W.HDC, W.LPCWSTR, ctypes.c_int,
                     ctypes.POINTER(W.RECT), W.UINT)
     CreateSolidBrush = bind(gdi, 'CreateSolidBrush', HANDLE, W.DWORD)
     CreateCompatibleDC = bind(gdi, 'CreateCompatibleDC', W.HDC, W.HDC)
-    CreateCompatibleBitmap = bind(gdi, 'CreateCompatibleBitmap', HANDLE, W.HDC, ctypes.c_int, ctypes.c_int)
+    CreateDIBSection = bind(gdi,'CreateDIBSection',HANDLE,W.HDC,ctypes.POINTER(BITMAPINFO),
+                            W.UINT,ctypes.POINTER(ctypes.c_void_p),HANDLE,W.DWORD)
+    GdiFlush = bind(gdi,'GdiFlush',W.BOOL)
     SelectObject = bind(gdi, 'SelectObject', HANDLE, W.HDC, HANDLE)
     DeleteObject = bind(gdi, 'DeleteObject', W.BOOL, HANDLE)
     DeleteDC = bind(gdi, 'DeleteDC', W.BOOL, W.HDC)
-    BitBlt = bind(gdi, 'BitBlt', W.BOOL, W.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                 ctypes.c_int, W.HDC, ctypes.c_int, ctypes.c_int, W.DWORD)
     SetBkMode = bind(gdi, 'SetBkMode', ctypes.c_int, W.HDC, ctypes.c_int)
     SetTextColor = bind(gdi, 'SetTextColor', W.DWORD, W.HDC, W.DWORD)
     CreateFont = bind(gdi, 'CreateFontW', HANDLE, ctypes.c_int, ctypes.c_int, ctypes.c_int,
@@ -115,7 +121,7 @@ class NativeOverlay:
         self.opacity = None
         self.visible = False
         self.paint_count = 0
-        self.paint_error = False
+        self.last_render_sample = None
         self.name = f'RedlineSentinelIntel_{os.getpid()}_{id(self)}'
         self.instance = GetModuleHandle(None)
         self.callback = WNDPROC(self._wndproc)
@@ -135,25 +141,19 @@ class NativeOverlay:
             return 3  # MA_NOACTIVATE
         if msg == 0x14:
             return 1  # WM_ERASEBKGND; paint entire buffer
-        if msg == 0x0F:
-            ps = PAINTSTRUCT()
-            dc = BeginPaint(hwnd, ctypes.byref(ps))
-            try:
-                if dc and self.content and self.bounds:
-                    self._paint(dc, self.bounds[2], self.bounds[3])
-                    self.paint_count += 1
-            except Exception:
-                self.paint_error = True
-            finally:
-                EndPaint(hwnd, ctypes.byref(ps))
-            return 0
         return DefWindowProc(hwnd, msg, wparam, lparam)
 
-    def _paint(self, dc, w, h):
-        mem = CreateCompatibleDC(dc)
-        bm = CreateCompatibleBitmap(dc, w, h) if mem else None
+    def _render_layer(self, bounds, opacity):
+        x,y,w,h=bounds
+        # The compositor receives a complete 32-bit DIB directly: no asynchronous
+        # WM_PAINT or redirected DC is required, including on CI desktops.
+        mem = CreateCompatibleDC(None)
+        bmi=BITMAPINFO()
+        bmi.header=BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER),w,-h,1,32,0,0,0,0,0,0)
+        bits=ctypes.c_void_p()
+        bm=CreateDIBSection(mem,ctypes.byref(bmi),0,ctypes.byref(bits),None,0) if mem else None
         if not mem or not bm:
-            if mem: DeleteDC(mem)
+            if mem:DeleteDC(mem)
             raise OSError('Overlay drawing buffer unavailable')
         previous = SelectObject(mem, bm)
         scale = w / 365
@@ -202,7 +202,19 @@ class NativeOverlay:
             line(14,241,174,271,c.distance,23,'edf2f4',True)
             line(202,241,351,271,c.eta,23,'edf2f4',True)
             line(14,278,351,295,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
-            BitBlt(dc,0,0,w,h,mem,0,0,0x00CC0020)
+            # With AlphaFormat=0 the RGB bitmap is treated as opaque and only the
+            # constant opacity is applied. GDI text does not need per-pixel alpha.
+            GdiFlush()
+            # Verify the painted red header in the actual top-down BGRA surface.
+            self.last_render_sample=ctypes.string_at(bits.value+4*(w//2),3)
+            if self.last_render_sample!=bytes((0x51,0x51,0xd9)):
+                raise RuntimeError('Overlay bitmap failed to draw')
+            point=W.POINT(x,y);size=W.SIZE(w,h);origin=W.POINT(0,0)
+            blend=BLENDFUNCTION(0,0,round(opacity*255/100),0)
+            if not UpdateLayeredWindow(self.hwnd,None,ctypes.byref(point),ctypes.byref(size),
+                                       mem,ctypes.byref(origin),0,ctypes.byref(blend),2):
+                raise ctypes.WinError(ctypes.get_last_error())
+            self.paint_count+=1
         finally:
             SelectObject(mem,previous)
             DeleteObject(bm)
@@ -213,22 +225,17 @@ class NativeOverlay:
         if not bounds:
             self.hide()
             return
-        if opacity != self.opacity:
-            if not SetLayeredWindowAttributes(self.hwnd, 0, round(opacity*255/100), 0x2):
-                raise ctypes.WinError(ctypes.get_last_error())
-            self.opacity = opacity
-        redraw = content != self.content or bounds != self.bounds or not self.visible
+        redraw = content != self.content or bounds != self.bounds or opacity != self.opacity or not self.visible
         self.content = content
-        if bounds != self.bounds or not self.visible:
-            self.bounds = bounds
-            if not SetWindowPos(self.hwnd, W.HWND(-1), *bounds, 0x0010 | 0x0040):  # NOACTIVATE | SHOWWINDOW
-                raise ctypes.WinError(ctypes.get_last_error())
-            self.visible = True
         if redraw:
-            InvalidateRect(self.hwnd, None, False)
-            UpdateWindow(self.hwnd)
-            if self.paint_error:
-                raise RuntimeError('Overlay paint failed')
+            self._render_layer(bounds,opacity)
+            self.bounds=bounds
+            self.opacity=opacity
+        if not self.visible:
+            # Size and position already applied by UpdateLayeredWindow.
+            if not SetWindowPos(self.hwnd,W.HWND(-1),*bounds,0x0010|0x0040):
+                raise ctypes.WinError(ctypes.get_last_error())
+            self.visible=True
 
     def hide(self):
         if self.visible:
@@ -354,11 +361,14 @@ def native_smoke():
         if not target or not SetWindowPos(target,W.HWND(-1),0,0,rect[2],rect[3],0x0010|0x0040):
             raise RuntimeError('Could not show test target')
         before=GetForegroundWindow()
+        expected=placement(rect,'Top right',100)
+        test_point=W.POINT(expected[0]+10,expected[1]+10)
+        underlying=WindowFromPoint(test_point)
         panel.show(preview_content(),rect,'Top right',100,92)
         assert IsWindowVisible(panel.hwnd)
         assert GetWindowLong(panel.hwnd,-20)&EXTENDED==EXTENDED
         assert GetForegroundWindow()==before, 'Overlay stole focus'
-        assert panel.paint_count>0 and not panel.paint_error, 'Native overlay did not paint'
+        assert panel.paint_count>0 and panel.last_render_sample==bytes((0x51,0x51,0xd9)), 'Native layered bitmap did not draw/upload'
         r=W.RECT();assert GetWindowRect(panel.hwnd,ctypes.byref(r))
         assert (r.left,r.top,r.right-r.left,r.bottom-r.top)==panel.bounds
         hwnd=get_next(panel.hwnd,2)  # GW_HWNDNEXT: downward in Z order
@@ -367,7 +377,15 @@ def native_smoke():
             hwnd=get_next(hwnd,2)
         assert hwnd==target, 'Overlay did not appear above target'
         point=W.POINT(r.left+10,r.top+10)
-        assert WindowFromPoint(point)==target, 'Overlay intercepted pointer hit-test'
+        assert SendMessage(panel.hwnd,0x84,0,0)==-1, 'Overlay hit test is not transparent'
+        # Headless runners can report no WindowFromPoint on their inactive
+        # desktop. If input hit testing works, the underlying HWND must remain
+        # unchanged; never claim an actual physical click was tested.
+        hit=WindowFromPoint(point)
+        assert hit!=panel.hwnd, 'Overlay intercepted pointer hit-test'
+        if underlying==target:assert hit==target, 'Overlay blocked target'
+        else:print('Input desktop hit-test target unavailable; verified layered transparency and HTTRANSPARENT message.')
+
         panel.hide()
         assert not IsWindowVisible(panel.hwnd), 'Overlay did not hide'
     finally:

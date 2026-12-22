@@ -174,6 +174,27 @@ class TestOverlay(unittest.TestCase):
             m.tick(None,intel.Catalogue(),prefs)
             self.assertTrue(fake.show.call_args.args[0].preview)
         m.close()
+    def test_intel_page_scroll_and_wrapping_at_minimum_size(self):
+        import tkinter as tk
+        from betty.ui import SentinelWindow
+        try:root=tk.Tk()
+        except tk.TclError as exc:self.skipTest(str(exc))
+        with tempfile.TemporaryDirectory() as d:
+            c=Controller(player=FakePlayer(),preferences_path=Path(d)/'prefs.json')
+            win=None
+            try:
+                win=SentinelWindow(root,c,enable_updates=False);root.geometry('1000x660')
+                win.show('Intel');root.update();root.update_idletasks()
+                region=win.intel_canvas.bbox('all')
+                self.assertIsNotNone(region)
+                self.assertLessEqual(int(win.intel_details.cget('wraplength')),win.intel_canvas.winfo_width())
+                win.intel_canvas.yview_moveto(1);root.update()
+                self.assertLessEqual(win.intel_details.winfo_rooty()+win.intel_details.winfo_height(),
+                                     win.intel_canvas.winfo_rooty()+win.intel_canvas.winfo_height()+1)
+            finally:
+                if win:win.close()
+                else:c.close();root.destroy()
+
     @unittest.skipUnless(overlay.AVAILABLE,'Windows native overlay')
     def test_native_layered_topmost_clickthrough_no_focus(self):
         overlay.native_smoke()

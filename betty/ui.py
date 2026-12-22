@@ -297,11 +297,24 @@ class SentinelWindow:
         return True
 
     def build_intel(self):
-        p=self.page_frame('Intel')
+        page=self.page_frame('Intel')
+        self.intel_canvas=tk.Canvas(page,bg=BG,highlightthickness=0,width=1,height=1)
+        scroll=ttk.Scrollbar(page,orient='vertical',command=self.intel_canvas.yview)
+        scroll.pack(side='right',fill='y');self.intel_canvas.pack(side='left',fill='both',expand=True)
+        self.intel_canvas.configure(yscrollcommand=scroll.set)
+        p=tk.Frame(self.intel_canvas,bg=BG)
+        inner=self.intel_canvas.create_window((0,0),window=p,anchor='nw')
+        p.bind('<Configure>',lambda _:self.intel_canvas.configure(scrollregion=self.intel_canvas.bbox('all')))
+        wrap_labels=[]
+        def resize(event):
+            self.intel_canvas.itemconfigure(inner,width=event.width)
+            for widget in wrap_labels:widget.configure(wraplength=max(200,event.width-40))
+        self.intel_canvas.bind('<Configure>',resize)
+        page.bind_all('<MouseWheel>',lambda e:self.intel_canvas.yview_scroll(-int(e.delta/120),'units') if self.page=='Intel' else None,add='+')
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'SENTINEL INTEL  /  QUANTUM DESTINATION',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        note=label(r,'Native click-through overlay for Star Citizen in borderless or windowed mode. Appears over the focused game only during named quantum alignment/travel. Does not steal focus or inject into the game.',10,MUTED)
-        note.configure(wraplength=730,justify='left');note.pack(fill='x',padx=18,pady=(0,9))
+        note=label(r,'Click-through overlay for Star Citizen in borderless or windowed mode. Shows while aligning or traveling to a named destination with the game focused. No injection or focus stealing.',10,MUTED)
+        note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,9))
         self.intel_enabled=tk.BooleanVar(value=self.c.prefs['intel_overlay'])
         self.intel_check=ttk.Checkbutton(r,text='Enable in-game destination overlay',variable=self.intel_enabled,command=self.save_intel_settings)
         self.intel_check.pack(anchor='w',padx=18,pady=4)
@@ -319,21 +332,21 @@ class SentinelWindow:
         actions=tk.Frame(r,bg=PANEL);actions.pack(fill='x',padx=18,pady=(2,9))
         self.intel_preview_btn=button(actions,'Preview overlay (15s)',self.preview_intel,True);self.intel_preview_btn.pack(side='left')
         button(actions,'Hide preview',self.overlay.stop_preview).pack(side='left',padx=8)
-        self.intel_status=label(r,'',10,MUTED);self.intel_status.configure(wraplength=730,justify='left');self.intel_status.pack(fill='x',padx=18,pady=(0,14))
+        self.intel_status=label(r,'',10,MUTED);self.intel_status.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_status);self.intel_status.pack(fill='x',padx=18,pady=(0,14))
         if not OVERLAY_AVAILABLE:
             self.intel_check.configure(state='disabled');self.intel_preview_btn.configure(state='disabled')
         r=card(p);r.pack(fill='x',pady=(0,12))
         label(r,'Destination catalogue',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        msg=label(r,'Download public UEX location/facility data once, then match destination names locally. No destination, location, shard ID or credentials are sent to UEX. Unmatched or ambiguous locations remain unknown.',10,MUTED)
-        msg.configure(wraplength=730,justify='left');msg.pack(fill='x',padx=18,pady=(0,5))
+        msg=label(r,'Download public UEX location data and match names locally. No player telemetry is sent. Ambiguous or unmatched locations stay unknown.',10,MUTED)
+        msg.configure(wraplength=650,justify='left');wrap_labels.append(msg);msg.pack(fill='x',padx=18,pady=(0,5))
         row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=18,pady=6)
         self.catalogue_button=button(row,'Download / refresh catalogue',self.refresh_catalogue);self.catalogue_button.pack(side='left')
-        self.catalogue_label=label(r,'',10,MUTED);self.catalogue_label.configure(wraplength=730,justify='left');self.catalogue_label.pack(fill='x',padx=18,pady=(0,12))
+        self.catalogue_label=label(r,'',10,MUTED);self.catalogue_label.configure(wraplength=650,justify='left');wrap_labels.append(self.catalogue_label);self.catalogue_label.pack(fill='x',padx=18,pady=(0,12))
         r=card(p);r.pack(fill='x')
         label(r,'Current telemetry',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
-        self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=730,justify='left');self.intel_details.pack(fill='x',padx=18,pady=(0,8))
+        self.intel_details=label(r,'',11,TEXT);self.intel_details.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_details);self.intel_details.pack(fill='x',padx=18,pady=(0,8))
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Live danger is UNKNOWN until a separately verified intelligence source is available.',10,MUTED)
-        hint.configure(wraplength=730,justify='left');hint.pack(fill='x',padx=18,pady=(0,12))
+        hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
 
     def save_intel_settings(self):
         try:
