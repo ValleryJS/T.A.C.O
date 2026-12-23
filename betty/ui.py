@@ -1,5 +1,6 @@
 """REDLINE SENTINEL desktop control surface. Original aviation-inspired interface."""
 import os
+import sys
 import time
 import math
 import queue
@@ -17,7 +18,7 @@ from .credentials import CredentialStore
 from . import updater, intel, intel_fetch
 from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
-from .vehicle_schematic import Schematic
+from .hologram import Hologram
 from .intel_network import MANUAL_KINDS
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
@@ -136,7 +137,7 @@ class SentinelWindow:
         vehicle=card(top);vehicle.grid(row=0,column=0,sticky='nsew',padx=(0,8))
         label(vehicle,'VEHICLE',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,3))
         body=tk.Frame(vehicle,bg=PANEL);body.pack(fill='both',expand=True,padx=12,pady=(0,8))
-        self.schematic=Schematic(body);self.schematic.pack(side='left',fill='both',expand=True,padx=(0,10))
+        self.schematic=Hologram(body);self.schematic.pack(side='left',fill='both',expand=True,padx=(0,10))
         identity=tk.Frame(body,bg=PANEL);identity.pack(side='left',fill='both',expand=True)
         self.ship=label(identity,'No vehicle connected',15,TEXT,PANEL,True)
         self.ship.configure(wraplength=190,justify='left');self.ship.pack(fill='x',pady=(4,4))
@@ -877,7 +878,7 @@ class SentinelWindow:
         self._set(self.ship,text=vehicle or ('On foot / no vehicle' if receiving else 'No vehicle connected'))
         context=' • '.join(x for x in (pilot.manufacturer,vehicle_type if vehicle_type!='UNSPECIFIED' else '',c.state.get('crew_role') or c.state.get('locomotion') if receiving else '',c.state.get('master_mode') if receiving else '') if x)
         self._set(self.context,text=context or 'Connect to Star Citizen')
-        self.schematic.set_vehicle(vehicle_type or '',c.engine.ship_class in ('large','capital'))
+        self.schematic.set_vehicle((pilot.model or c.state.get('ship_model') or '') if receiving else '',vehicle or '')
         self._set(self.pilot_name,text=pilot.name or ('Player not reported' if receiving else 'No player connected'))
         for name,val in self.vital_values.items():
             value=getattr(pilot,name)
@@ -958,6 +959,11 @@ def run(startup_smoke=False,ready_path=None):
             time.sleep(0.025)
         if c.last_frame is None or 'SIMULATION' not in window.status.cget('text'):
             raise RuntimeError('Startup smoke test did not receive simulated telemetry')
+        if getattr(sys,'frozen',False):
+            if window.schematic.status!='ready' or window.schematic.photo is None:
+                raise RuntimeError('Packaged F8C hologram failed to render')
+            window.schematic.set_vehicle('RSI_Ursa_Rover','Ursa');root.update_idletasks()
+            if window.schematic.status!='unavailable':raise RuntimeError('Missing vehicle hologram banner failed')
         window.show('Pre-flight');window.run_preflight()
         if window.preflight_values['engine_test'].cget('text')!='PASS (SIMULATED)':raise RuntimeError('Pre-flight self-test failed')
         window.show('Performance');root.update_idletasks();root.update()

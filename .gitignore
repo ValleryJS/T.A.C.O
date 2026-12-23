@@ -23,3 +23,6 @@ intel-server/*.sqlite*
 
 sentinel-installed.json
 sentinel-portable.txt
+
+# Generated HoloViewer surface pack (published separately)
+data/holograms/

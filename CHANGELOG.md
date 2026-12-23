@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18-alpha (vehicle holograms)
+
+- Official RSI HoloViewer geometry for 251 of 258 catalogue vehicles (226 unique source meshes). Convert verified CTM geometry to compact offline surface samples; drag to rotate, double-click to reset. Render only on vehicle, size or user-input changes.
+- Strict catalogue identity/class-name resolution; missing or unsupported vehicles display a red HOLOGRAM UNAVAILABLE banner instead of an unrelated generic mesh. No vehicle remains a neutral state.
+- Publish the original model pack and sampled assets as a separate versioned GitHub prerelease (not an updater target). CIG assets remain their owners’ property; included with project-owner-confirmed permission. Windows packaging requires the matching validated sample pack. No gameplay data or model requests are sent at runtime.
+
 ## 0.1.17-alpha (dashboard and manual Intel)
 
 - Vehicle-class 3D schematic, reported vehicle/player identity and health/food/water/oxygen/heart rate on the dashboard. Unknown readings remain unknown; stamina is not exposed. No new player fields recorded or uploaded.

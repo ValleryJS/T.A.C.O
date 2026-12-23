@@ -1,0 +1,5386 @@
+{
+ "schema": 1,
+ "tag": "holo-models-2026-12-23-v1",
+ "source": "https://robertsspaceindustries.com/en/pledge/ships",
+ "class_source": "https://api.star-citizen.wiki/api/vehicles",
+ "date": "2026-12-23",
+ "vehicles": [
+  {
+   "name": "100i",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 159,
+   "store_id": "159",
+   "status": "ok",
+   "mesh": "0813485c9896f6e8a436",
+   "classes": [
+    "ORIG_100i"
+   ],
+   "display_aliases": [
+    "Origin 100i"
+   ]
+  },
+  {
+   "name": "125a",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 160,
+   "store_id": "160",
+   "status": "ok",
+   "mesh": "f8888084e410c5192d5e",
+   "classes": [
+    "ORIG_125a"
+   ],
+   "display_aliases": [
+    "Origin 125a"
+   ]
+  },
+  {
+   "name": "135c",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 161,
+   "store_id": "161",
+   "status": "ok",
+   "mesh": "299073bbfe42ea0162fb",
+   "classes": [
+    "ORIG_135c"
+   ],
+   "display_aliases": [
+    "Origin 135c"
+   ]
+  },
+  {
+   "name": "300i",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 7,
+   "store_id": "7",
+   "status": "ok",
+   "mesh": "726d6b3fee4eb200c892",
+   "classes": [
+    "ORIG_300i"
+   ],
+   "display_aliases": [
+    "Origin 300i"
+   ]
+  },
+  {
+   "name": "315p",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 8,
+   "store_id": "8",
+   "status": "ok",
+   "mesh": "a48134606c9576814e87",
+   "classes": [
+    "ORIG_315p"
+   ],
+   "display_aliases": [
+    "Origin 315p"
+   ]
+  },
+  {
+   "name": "325a",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 9,
+   "store_id": "9",
+   "status": "ok",
+   "mesh": "7b43b88feffeae5d5953",
+   "classes": [
+    "ORIG_325a"
+   ],
+   "display_aliases": [
+    "Origin 325a"
+   ]
+  },
+  {
+   "name": "350r",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 10,
+   "store_id": "10",
+   "status": "ok",
+   "mesh": "e64ae188dd8bc8384dcd",
+   "classes": [
+    "ORIG_350r"
+   ],
+   "display_aliases": [
+    "Origin 350r"
+   ]
+  },
+  {
+   "name": "400i",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 223,
+   "store_id": "223",
+   "status": "ok",
+   "mesh": "1aab6ea105810b104c63",
+   "classes": [
+    "ORIG_400i"
+   ],
+   "display_aliases": [
+    "Origin 400i"
+   ]
+  },
+  {
+   "name": "600i Explorer",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 141,
+   "store_id": "141",
+   "status": "ok",
+   "mesh": "e005460adca0550c44d3",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "600i Touring",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 140,
+   "store_id": "140",
+   "status": "ok",
+   "mesh": "fdbb85ae66d35374f636",
+   "classes": [
+    "ORIG_600i_Touring"
+   ],
+   "display_aliases": [
+    "Origin 600i Touring"
+   ]
+  },
+  {
+   "name": "85X",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 123,
+   "store_id": "123",
+   "status": "no_mesh_reference",
+   "classes": [
+    "ORIG_85X"
+   ],
+   "display_aliases": [
+    "85X Limited",
+    "Origin 85X Limited"
+   ]
+  },
+  {
+   "name": "890 Jump",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 55,
+   "store_id": "55",
+   "status": "ok",
+   "mesh": "75e20cc6060aab37bd61",
+   "classes": [
+    "ORIG_890Jump"
+   ],
+   "display_aliases": [
+    "Origin 890 Jump"
+   ]
+  },
+  {
+   "name": "A1 Spirit ",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 237,
+   "store_id": "237",
+   "status": "ok",
+   "mesh": "09b7b99cf51689e1a803",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "A2 Hercules",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 164,
+   "store_id": "164",
+   "status": "ok",
+   "mesh": "f2312e14d23596fd8e00",
+   "classes": [
+    "CRUS_Starlifter_A2"
+   ],
+   "display_aliases": [
+    "A2 Hercules Starlifter",
+    "Crusader A2 Hercules Starlifter"
+   ]
+  },
+  {
+   "name": "Apollo Medivac",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 167,
+   "store_id": "167",
+   "status": "ok",
+   "mesh": "a0a4c9a6b8c920727abc",
+   "classes": [
+    "RSI_Apollo_Medivac"
+   ],
+   "display_aliases": [
+    "RSI Apollo Medivac"
+   ]
+  },
+  {
+   "name": "Apollo Triage",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 166,
+   "store_id": "166",
+   "status": "ok",
+   "mesh": "bb81e1763cfc71751864",
+   "classes": [
+    "RSI_Apollo_Triage"
+   ],
+   "display_aliases": [
+    "RSI Apollo Triage"
+   ]
+  },
+  {
+   "name": "Ares Inferno ",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 198,
+   "store_id": "198",
+   "status": "ok",
+   "mesh": "afbf896e9a4f18ef3fbc",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Ares Ion",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 200,
+   "store_id": "200",
+   "status": "ok",
+   "mesh": "cfc477cd170047e3b3a8",
+   "classes": [
+    "CRUS_Starfighter_Ion"
+   ],
+   "display_aliases": [
+    "Ares Star Fighter Ion",
+    "Crusader Ares Star Fighter Ion"
+   ]
+  },
+  {
+   "name": "Argo Mole Carbon Edition",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 202,
+   "store_id": "202",
+   "status": "ok",
+   "mesh": "8c057bc291739b30fdfa",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Argo Mole Talus Edition",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 203,
+   "store_id": "203",
+   "status": "ok",
+   "mesh": "8c057bc291739b30fdfa",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Arrastra",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 260,
+   "store_id": "260",
+   "status": "ok",
+   "mesh": "d6ad2591d49240c217d9",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Arrow",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 173,
+   "store_id": "173",
+   "status": "ok",
+   "mesh": "d140743922b5e1afe792",
+   "classes": [
+    "ANVL_Arrow"
+   ],
+   "display_aliases": [
+    "Anvil Arrow"
+   ]
+  },
+  {
+   "name": "Asgard",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 299,
+   "store_id": "299",
+   "status": "ok",
+   "mesh": "2915055862e3ca35f922",
+   "classes": [
+    "ANVL_Asgard"
+   ],
+   "display_aliases": [
+    "Anvil Asgard"
+   ]
+  },
+  {
+   "name": "ATLS",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 277,
+   "store_id": "277",
+   "status": "ok",
+   "mesh": "7dd36feb32a5e366d397",
+   "classes": [
+    "ARGO_ATLS"
+   ],
+   "display_aliases": [
+    "Argo ATLS"
+   ]
+  },
+  {
+   "name": "ATLS GEO",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 296,
+   "store_id": "296",
+   "status": "ok",
+   "mesh": "be1c8d632f49f03b8cb8",
+   "classes": [
+    "ARGO_ATLS_GEO"
+   ],
+   "display_aliases": [
+    "Argo ATLS GEO"
+   ]
+  },
+  {
+   "name": "ATLS IKTI Akuma",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 327,
+   "store_id": "327",
+   "status": "ok",
+   "mesh": "46136fd22b6f237b03f1",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Aurora Mk I CL",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 5,
+   "store_id": "5",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_CL"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I CL"
+   ]
+  },
+  {
+   "name": "Aurora Mk I ES",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 1,
+   "store_id": "1",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_ES"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I ES"
+   ]
+  },
+  {
+   "name": "Aurora Mk I LN",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 6,
+   "store_id": "6",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_LN"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I LN"
+   ]
+  },
+  {
+   "name": "Aurora Mk I LX",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 3,
+   "store_id": "3",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_LX"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I  LX"
+   ]
+  },
+  {
+   "name": "Aurora Mk I MR",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 4,
+   "store_id": "4",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_MR"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I MR"
+   ]
+  },
+  {
+   "name": "Aurora Mk I SE",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 313,
+   "store_id": "313",
+   "status": "ok",
+   "mesh": "0a667ad13e637043c24f",
+   "classes": [
+    "RSI_Aurora_GS_SE"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk I SE"
+   ]
+  },
+  {
+   "name": "Aurora Mk II",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 312,
+   "store_id": "312",
+   "status": "ok",
+   "mesh": "bcccddc5997aabc1b71d",
+   "classes": [
+    "RSI_Aurora_Mk2"
+   ],
+   "display_aliases": [
+    "RSI Aurora Mk II"
+   ]
+  },
+  {
+   "name": "Avenger Stalker",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 100,
+   "store_id": "100",
+   "status": "ok",
+   "mesh": "70076c1ff7c84bcca1df",
+   "classes": [
+    "AEGS_Avenger_Stalker",
+    "AEGS_Avenger_Stalker_Display"
+   ],
+   "display_aliases": [
+    "Aegis Avenger Stalker"
+   ]
+  },
+  {
+   "name": "Avenger Titan",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 102,
+   "store_id": "102",
+   "status": "ok",
+   "mesh": "55d245f89f06fc2362e0",
+   "classes": [
+    "AEGS_Avenger_Titan"
+   ],
+   "display_aliases": [
+    "Aegis Avenger Titan"
+   ]
+  },
+  {
+   "name": "Avenger Titan Renegade",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 124,
+   "store_id": "124",
+   "status": "ok",
+   "mesh": "55d245f89f06fc2362e0",
+   "classes": [
+    "AEGS_Avenger_Titan_Renegade"
+   ],
+   "display_aliases": [
+    "Aegis Avenger Titan Renegade"
+   ]
+  },
+  {
+   "name": "Avenger Warlock",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 101,
+   "store_id": "101",
+   "status": "ok",
+   "mesh": "c47548a34e21cfc8810e",
+   "classes": [
+    "AEGS_Avenger_Warlock"
+   ],
+   "display_aliases": [
+    "Aegis Avenger Warlock"
+   ]
+  },
+  {
+   "name": "Basher",
+   "manufacturer": "Grey's Market",
+   "manufacturer_code": "GREY",
+   "ship_matrix_id": 321,
+   "store_id": "321",
+   "status": "ok",
+   "mesh": "1fea407972c9342decf5",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Blade",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 108,
+   "store_id": "108",
+   "status": "ok",
+   "mesh": "5e717923265189424808",
+   "classes": [
+    "VNCL_Blade"
+   ],
+   "display_aliases": [
+    "Esperia Blade"
+   ]
+  },
+  {
+   "name": "Buccaneer",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 110,
+   "store_id": "110",
+   "status": "ok",
+   "mesh": "571c1fbc242a4af52364",
+   "classes": [
+    "DRAK_Buccaneer"
+   ],
+   "display_aliases": [
+    "Drake Buccaneer"
+   ]
+  },
+  {
+   "name": "C1 Spirit",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 234,
+   "store_id": "234",
+   "status": "ok",
+   "mesh": "7905326238b2558d1838",
+   "classes": [
+    "CRUS_Spirit_C1"
+   ],
+   "display_aliases": [
+    "Crusader C1 Spirit"
+   ]
+  },
+  {
+   "name": "C2 Hercules",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 162,
+   "store_id": "162",
+   "status": "ok",
+   "mesh": "850bb701c2bda830ed38",
+   "classes": [
+    "CRUS_Starlifter_C2"
+   ],
+   "display_aliases": [
+    "C2 Hercules Starlifter",
+    "Crusader C2 Hercules Starlifter"
+   ]
+  },
+  {
+   "name": "C8 Pisces",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 191,
+   "store_id": "191",
+   "status": "ok",
+   "mesh": "f495c07613cb7faa6261",
+   "classes": [
+    "ANVL_C8_Pisces"
+   ],
+   "display_aliases": [
+    "Anvil C8 Pisces"
+   ]
+  },
+  {
+   "name": "C8R Pisces",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 241,
+   "store_id": "241",
+   "status": "ok",
+   "mesh": "f495c07613cb7faa6261",
+   "classes": [
+    "ANVL_C8R_Pisces"
+   ],
+   "display_aliases": [
+    "Anvil C8R Pisces Rescue",
+    "C8R Pisces Rescue"
+   ]
+  },
+  {
+   "name": "C8X Pisces Expedition ",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 192,
+   "store_id": "192",
+   "status": "ok",
+   "mesh": "930f7c36355e44215bc9",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Carrack",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 62,
+   "store_id": "62",
+   "status": "ok",
+   "mesh": "701564c5361d74de5058",
+   "classes": [
+    "ANVL_Carrack",
+    "ANVL_Carrack_BIS2950"
+   ],
+   "display_aliases": [
+    "Anvil Carrack"
+   ]
+  },
+  {
+   "name": "Carrack Expedition",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 206,
+   "store_id": "206",
+   "status": "ok",
+   "mesh": "701564c5361d74de5058",
+   "classes": [
+    "ANVL_Carrack_Expedition"
+   ],
+   "display_aliases": [
+    "Anvil Carrack Expedition"
+   ]
+  },
+  {
+   "name": "Carrack Expedition w/C8X",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 205,
+   "store_id": "205",
+   "status": "ok",
+   "mesh": "701564c5361d74de5058",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Carrack w/C8X",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 204,
+   "store_id": "204",
+   "status": "ok",
+   "mesh": "701564c5361d74de5058",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Caterpillar",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 24,
+   "store_id": "24",
+   "status": "ok",
+   "mesh": "a6dd267a8a18a2b5d1bc",
+   "classes": [
+    "DRAK_Caterpillar",
+    "DRAK_Caterpillar_Boarded_ShatteredBlade"
+   ],
+   "display_aliases": [
+    "Drake Caterpillar"
+   ]
+  },
+  {
+   "name": "Clipper",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 308,
+   "store_id": "308",
+   "status": "ok",
+   "mesh": "60ec8bc4663751d7f172",
+   "classes": [
+    "DRAK_Clipper"
+   ],
+   "display_aliases": [
+    "Drake Clipper"
+   ]
+  },
+  {
+   "name": "Constellation Mk IV Andromeda",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 45,
+   "store_id": "45",
+   "status": "ok",
+   "mesh": "9d63f6deb0484e16a295",
+   "classes": [
+    "RSI_Constellation_Andromeda_GS",
+    "RSI_Constellation_Andromeda_GS_Display"
+   ],
+   "display_aliases": [
+    "RSI Constellation Mk IV Andromeda"
+   ]
+  },
+  {
+   "name": "Constellation Mk IV Aquila",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 47,
+   "store_id": "47",
+   "status": "ok",
+   "mesh": "50086d1a938050749dac",
+   "classes": [
+    "RSI_Constellation_Aquila_GS"
+   ],
+   "display_aliases": [
+    "RSI Constellation Mk IV Aquila"
+   ]
+  },
+  {
+   "name": "Constellation Mk IV Phoenix",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 49,
+   "store_id": "49",
+   "status": "ok",
+   "mesh": "9e761b1d3cf8715f064a",
+   "classes": [
+    "RSI_Constellation_Phoenix",
+    "RSI_Constellation_Phoenix_GS"
+   ],
+   "display_aliases": [
+    "RSI Constellation Mk IV Phoenix"
+   ]
+  },
+  {
+   "name": "Constellation Mk IV Taurus",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 46,
+   "store_id": "46",
+   "status": "ok",
+   "mesh": "b880fd366d004f4b90cf",
+   "classes": [
+    "RSI_Constellation_Taurus",
+    "RSI_Constellation_Taurus_GS"
+   ],
+   "display_aliases": [
+    "RSI Constellation Mk IV Taurus"
+   ]
+  },
+  {
+   "name": "Constellation Mk V Centaurus",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 325,
+   "store_id": "325",
+   "status": "ok",
+   "mesh": "c3afd356da384ccee32d",
+   "classes": [
+    "RSI_Constellation_Mk5_Centaurus",
+    "RSI_Constellation_Mk5_Centaurus_Display"
+   ],
+   "display_aliases": [
+    "RSI Constellation Mk V Centaurus"
+   ]
+  },
+  {
+   "name": "Corsair",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 178,
+   "store_id": "178",
+   "status": "ok",
+   "mesh": "40fb6bff7abf2085577c",
+   "classes": [
+    "DRAK_Corsair"
+   ],
+   "display_aliases": [
+    "Drake Corsair"
+   ]
+  },
+  {
+   "name": "Crucible",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 103,
+   "store_id": "103",
+   "status": "ok",
+   "mesh": "7c44999c773bf10c3db9",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "CSV-SM",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 281,
+   "store_id": "281",
+   "status": "ok",
+   "mesh": "6f22d3c13cf937d81dae",
+   "classes": [
+    "ARGO_CSV_Cargo"
+   ],
+   "display_aliases": [
+    "Argo CSV-SM"
+   ]
+  },
+  {
+   "name": "Cutlass Black",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 56,
+   "store_id": "56",
+   "status": "ok",
+   "mesh": "52468607f059108e4462",
+   "classes": [
+    "DRAK_Cutlass_Black",
+    "DRAK_Cutlass_Black_BIS2950"
+   ],
+   "display_aliases": [
+    "Drake Cutlass Black"
+   ]
+  },
+  {
+   "name": "Cutlass Blue",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 58,
+   "store_id": "58",
+   "status": "ok",
+   "mesh": "72e8da21304575d99b88",
+   "classes": [
+    "DRAK_Cutlass_Blue",
+    "DRAK_Cutlass_Blue_BIS2950"
+   ],
+   "display_aliases": [
+    "Drake Cutlass Blue"
+   ]
+  },
+  {
+   "name": "Cutlass Red",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 57,
+   "store_id": "57",
+   "status": "ok",
+   "mesh": "961ee9454c5137af7537",
+   "classes": [
+    "DRAK_Cutlass_Red",
+    "DRAK_Cutlass_Red_BIS2950"
+   ],
+   "display_aliases": [
+    "Drake Cutlass Red"
+   ]
+  },
+  {
+   "name": "Cutlass Steel",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 228,
+   "store_id": "228",
+   "status": "ok",
+   "mesh": "52468607f059108e4462",
+   "classes": [
+    "DRAK_Cutlass_Steel"
+   ],
+   "display_aliases": [
+    "Drake Cutlass Steel"
+   ]
+  },
+  {
+   "name": "Cutter",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 242,
+   "store_id": "242",
+   "status": "ok",
+   "mesh": "7104ca182315cfa1188f",
+   "classes": [
+    "DRAK_Cutter"
+   ],
+   "display_aliases": [
+    "Drake Cutter"
+   ]
+  },
+  {
+   "name": "Cutter Rambler",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 266,
+   "store_id": "266",
+   "status": "ok",
+   "mesh": "28932bf8959715703244",
+   "classes": [
+    "DRAK_Cutter_Rambler"
+   ],
+   "display_aliases": [
+    "Drake Cutter Rambler"
+   ]
+  },
+  {
+   "name": "Cutter Scout",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 259,
+   "store_id": "259",
+   "status": "ok",
+   "mesh": "8b252cd10eba392b95cc",
+   "classes": [
+    "DRAK_Cutter_Scout"
+   ],
+   "display_aliases": [
+    "Drake Cutter Scout"
+   ]
+  },
+  {
+   "name": "Cyclone",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 134,
+   "store_id": "134",
+   "status": "ok",
+   "mesh": "8f5eeccb7e03d32561ee",
+   "classes": [
+    "TMBL_Cyclone"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone"
+   ]
+  },
+  {
+   "name": "Cyclone AA",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 138,
+   "store_id": "138",
+   "status": "ok",
+   "mesh": "7b09e79ce11632336a02",
+   "classes": [
+    "TMBL_Cyclone_AA"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone AA"
+   ]
+  },
+  {
+   "name": "Cyclone MT",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 218,
+   "store_id": "218",
+   "status": "ok",
+   "mesh": "80d8696f7429beffb636",
+   "classes": [
+    "TMBL_Cyclone_MT"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone MT"
+   ]
+  },
+  {
+   "name": "Cyclone RC",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 136,
+   "store_id": "136",
+   "status": "ok",
+   "mesh": "4b3cbba85e3ff128e617",
+   "classes": [
+    "TMBL_Cyclone_RC"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone RC"
+   ]
+  },
+  {
+   "name": "Cyclone RN",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 137,
+   "store_id": "137",
+   "status": "ok",
+   "mesh": "47e999744caeec4f2b0b",
+   "classes": [
+    "TMBL_Cyclone_RN"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone RN"
+   ]
+  },
+  {
+   "name": "Cyclone TR",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 135,
+   "store_id": "135",
+   "status": "ok",
+   "mesh": "35fadbca9a1baa1e5c71",
+   "classes": [
+    "TMBL_Cyclone_TR"
+   ],
+   "display_aliases": [
+    "Tumbril Cyclone TR"
+   ]
+  },
+  {
+   "name": "Defender",
+   "manufacturer": "Banu",
+   "manufacturer_code": "BANU",
+   "ship_matrix_id": 129,
+   "store_id": "129",
+   "status": "ok",
+   "mesh": "3f172916664e810460a5",
+   "classes": [
+    "BANU_Defender"
+   ],
+   "display_aliases": [
+    "Banu Defender"
+   ]
+  },
+  {
+   "name": "Dragonfly Black",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 112,
+   "store_id": "112",
+   "status": "ok",
+   "mesh": "46258e98e60fc6bbc7e0",
+   "classes": [
+    "DRAK_Dragonfly"
+   ],
+   "display_aliases": [
+    "Dragonfly",
+    "Drake Dragonfly"
+   ]
+  },
+  {
+   "name": "Dragonfly Yellowjacket",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 111,
+   "store_id": "111",
+   "status": "ok",
+   "mesh": "46258e98e60fc6bbc7e0",
+   "classes": [
+    "DRAK_Dragonfly_Yellow"
+   ],
+   "display_aliases": [
+    "Drake Dragonfly Yellowjacket"
+   ]
+  },
+  {
+   "name": "E1 Spirit",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 239,
+   "store_id": "239",
+   "status": "ok",
+   "mesh": "5f20ff8d41d12f50e9f0",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Eclipse",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 130,
+   "store_id": "130",
+   "status": "ok",
+   "mesh": "1b94232883f9b38dc484",
+   "classes": [
+    "AEGS_Eclipse",
+    "AEGS_Eclipse_BIS2950"
+   ],
+   "display_aliases": [
+    "Aegis Eclipse"
+   ]
+  },
+  {
+   "name": "Endeavor",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 97,
+   "store_id": "97",
+   "status": "ok",
+   "mesh": "913c21be72923c2b4659",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Expanse",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 230,
+   "store_id": "230",
+   "status": "ok",
+   "mesh": "3a53bf83a6d881704b53",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "F7A Hornet Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 269,
+   "store_id": "269",
+   "status": "ok",
+   "mesh": "88492a108e651a4916a8",
+   "classes": [
+    "ANVL_Hornet_F7A_Mk1"
+   ],
+   "display_aliases": [
+    "Anvil F7A Hornet Mk I"
+   ]
+  },
+  {
+   "name": "F7A Hornet Mk II",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 37,
+   "store_id": "37",
+   "status": "ok",
+   "mesh": "693a396ad26a00aa5e9e",
+   "classes": [
+    "ANVL_Hornet_F7A_Mk2"
+   ],
+   "display_aliases": [
+    "Anvil F7A Hornet Mk II"
+   ]
+  },
+  {
+   "name": "F7C Hornet Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 11,
+   "store_id": "11",
+   "status": "ok",
+   "mesh": "88492a108e651a4916a8",
+   "classes": [
+    "ANVL_Hornet_F7C"
+   ],
+   "display_aliases": [
+    "Anvil F7C Hornet Mk I"
+   ]
+  },
+  {
+   "name": "F7C Hornet Mk II",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 270,
+   "store_id": "270",
+   "status": "ok",
+   "mesh": "e1618fd7421cd7622bab",
+   "classes": [
+    "ANVL_Hornet_F7C_Mk2"
+   ],
+   "display_aliases": [
+    "Anvil F7C Hornet Mk II"
+   ]
+  },
+  {
+   "name": "F7C Hornet Wildfire Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 122,
+   "store_id": "122",
+   "status": "ok",
+   "mesh": "22d62864e80f2346bdb7",
+   "classes": [
+    "ANVL_Hornet_F7C_Wildfire"
+   ],
+   "display_aliases": [
+    "Anvil F7C Hornet Wildfire Mk I"
+   ]
+  },
+  {
+   "name": "F7C-M Super Hornet Heartseeker Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 177,
+   "store_id": "177",
+   "status": "ok",
+   "mesh": "d96ad9d744d8a13b5d0b",
+   "classes": [
+    "ANVL_Hornet_F7CM_Heartseeker"
+   ],
+   "display_aliases": [
+    "Anvil F7C-M Hornet Heartseeker Mk I",
+    "F7C-M Hornet Heartseeker Mk I"
+   ]
+  },
+  {
+   "name": "F7C-M Super Hornet Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 15,
+   "store_id": "15",
+   "status": "ok",
+   "mesh": "d96ad9d744d8a13b5d0b",
+   "classes": [
+    "ANVL_Hornet_F7CM"
+   ],
+   "display_aliases": [
+    "Anvil F7C-M Super Hornet Mk I"
+   ]
+  },
+  {
+   "name": "F7C-M Super Hornet Mk II ",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 293,
+   "store_id": "293",
+   "status": "ok",
+   "mesh": "40dca6e5b96a95b18089",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "F7C-R Hornet Tracker Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 14,
+   "store_id": "14",
+   "status": "ok",
+   "mesh": "8d55a75353d45239af74",
+   "classes": [
+    "ANVL_Hornet_F7CR"
+   ],
+   "display_aliases": [
+    "Anvil F7C-R Hornet Tracker Mk I"
+   ]
+  },
+  {
+   "name": "F7C-R Hornet Tracker Mk II",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 284,
+   "store_id": "284",
+   "status": "ok",
+   "mesh": "4431a2c4c3c28e98f862",
+   "classes": [
+    "ANVL_Hornet_F7CR_Mk2"
+   ],
+   "display_aliases": [
+    "Anvil F7C-R Hornet Tracker Mk II"
+   ]
+  },
+  {
+   "name": "F7C-S Hornet Ghost Mk I",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 13,
+   "store_id": "13",
+   "status": "ok",
+   "mesh": "035839a92cf409ddea79",
+   "classes": [
+    "ANVL_Hornet_F7CS"
+   ],
+   "display_aliases": [
+    "Anvil F7C-S Hornet Ghost Mk I"
+   ]
+  },
+  {
+   "name": "F7C-S Hornet Ghost Mk II",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 285,
+   "store_id": "285",
+   "status": "ok",
+   "mesh": "cde09d99fae3db73032b",
+   "classes": [
+    "ANVL_Hornet_F7CS_Mk2"
+   ],
+   "display_aliases": [
+    "Anvil F7C-S Hornet Ghost Mk II"
+   ]
+  },
+  {
+   "name": "F8C Lightning",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 261,
+   "store_id": "261",
+   "status": "ok",
+   "mesh": "a4e8b0d365fc23030256",
+   "classes": [
+    "ANVL_Lightning_F8C",
+    "ANVL_Lightning_F8C_Plat"
+   ],
+   "display_aliases": [
+    "Anvil F8C Lightning"
+   ]
+  },
+  {
+   "name": "F8C Lightning Executive Edition",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 263,
+   "store_id": "263",
+   "status": "ok",
+   "mesh": "a4e8b0d365fc23030256",
+   "classes": [
+    "ANVL_Lightning_F8C_Exec"
+   ],
+   "display_aliases": [
+    "Anvil F8C Lightning Executive Edition"
+   ]
+  },
+  {
+   "name": "Fortune",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 288,
+   "store_id": "288",
+   "status": "ok",
+   "mesh": "2609383b9bc5a3ffa449",
+   "classes": [
+    "MISC_Fortune"
+   ],
+   "display_aliases": [
+    "MISC Fortune"
+   ]
+  },
+  {
+   "name": "Freelancer",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 16,
+   "store_id": "16",
+   "status": "ok",
+   "mesh": "e56b48e8cc831e873202",
+   "classes": [
+    "MISC_Freelancer"
+   ],
+   "display_aliases": [
+    "MISC Freelancer"
+   ]
+  },
+  {
+   "name": "Freelancer DUR",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 31,
+   "store_id": "31",
+   "status": "ok",
+   "mesh": "87b5356f4c6f18ffc566",
+   "classes": [
+    "MISC_Freelancer_DUR"
+   ],
+   "display_aliases": [
+    "MISC Freelancer DUR"
+   ]
+  },
+  {
+   "name": "Freelancer MAX",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 32,
+   "store_id": "32",
+   "status": "ok",
+   "mesh": "e8f6273b0015088243b3",
+   "classes": [
+    "MISC_Freelancer_MAX"
+   ],
+   "display_aliases": [
+    "MISC Freelancer MAX"
+   ]
+  },
+  {
+   "name": "Freelancer MIS",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 33,
+   "store_id": "33",
+   "status": "ok",
+   "mesh": "9e2dc330c2e019495d7c",
+   "classes": [
+    "MISC_Freelancer_MIS"
+   ],
+   "display_aliases": [
+    "MISC Freelancer MIS"
+   ]
+  },
+  {
+   "name": "Fury",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 246,
+   "store_id": "246",
+   "status": "ok",
+   "mesh": "3e1287e72e72a9199b59",
+   "classes": [
+    "MISC_Fury"
+   ],
+   "display_aliases": [
+    "Mirai Fury"
+   ]
+  },
+  {
+   "name": "Fury LX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 250,
+   "store_id": "250",
+   "status": "ok",
+   "mesh": "f0ae9264a46050972a50",
+   "classes": [
+    "MISC_Fury_LX"
+   ],
+   "display_aliases": [
+    "Mirai Fury LX"
+   ]
+  },
+  {
+   "name": "Fury MX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 248,
+   "store_id": "248",
+   "status": "ok",
+   "mesh": "a959b2a4d5f940d8d8c6",
+   "classes": [
+    "MISC_Fury_Miru"
+   ],
+   "display_aliases": [
+    "Mirai Fury MX"
+   ]
+  },
+  {
+   "name": "G12",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 208,
+   "store_id": "208",
+   "status": "ok",
+   "mesh": "66a68f9527efcbe7b832",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "G12a",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 210,
+   "store_id": "210",
+   "status": "ok",
+   "mesh": "2ae4153007928f81b65e",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "G12r",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 209,
+   "store_id": "209",
+   "status": "ok",
+   "mesh": "c89e80dce26c786cee65",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Galaxy",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 244,
+   "store_id": "244",
+   "status": "ok",
+   "mesh": "e500aa15da90050f33be",
+   "classes": [
+    "RSI_Galaxy",
+    "RSI_Galaxy_TEMP_Cargo",
+    "RSI_Galaxy_TEMP_Medical"
+   ],
+   "display_aliases": [
+    "RSI Galaxy"
+   ]
+  },
+  {
+   "name": "Genesis",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 91,
+   "store_id": "91",
+   "status": "ok",
+   "mesh": "dd05e9aa524e9725fa1f",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Gladiator",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 64,
+   "store_id": "64",
+   "status": "ok",
+   "mesh": "1e6a7568691e5312eb3b",
+   "classes": [
+    "ANVL_Gladiator"
+   ],
+   "display_aliases": [
+    "Anvil Gladiator"
+   ]
+  },
+  {
+   "name": "Gladius",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 60,
+   "store_id": "60",
+   "status": "ok",
+   "mesh": "b2fa0f20677e7c46aa11",
+   "classes": [
+    "AEGS_Gladius"
+   ],
+   "display_aliases": [
+    "Aegis Gladius"
+   ]
+  },
+  {
+   "name": "Gladius Pirate Edition",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 188,
+   "store_id": "188",
+   "status": "ok",
+   "mesh": "b2fa0f20677e7c46aa11",
+   "classes": [
+    "AEGS_Gladius_PIR"
+   ],
+   "display_aliases": [
+    "Aegis Gladius Pirate",
+    "Gladius Pirate"
+   ]
+  },
+  {
+   "name": "Gladius Valiant",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 121,
+   "store_id": "121",
+   "status": "ok",
+   "mesh": "8a26858a2f846382468e",
+   "classes": [
+    "AEGS_Gladius_Valiant"
+   ],
+   "display_aliases": [
+    "Aegis Gladius Valiant"
+   ]
+  },
+  {
+   "name": "Glaive",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 93,
+   "store_id": "93",
+   "status": "ok",
+   "mesh": "cb780591aadaecbe4df5",
+   "classes": [
+    "VNCL_Glaive"
+   ],
+   "display_aliases": [
+    "Esperia Glaive"
+   ]
+  },
+  {
+   "name": "Golem",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 295,
+   "store_id": "295",
+   "status": "ok",
+   "mesh": "21c66193489dc1cc63f9",
+   "classes": [
+    "DRAK_Golem"
+   ],
+   "display_aliases": [
+    "Drake Golem"
+   ]
+  },
+  {
+   "name": "Golem OX",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 309,
+   "store_id": "309",
+   "status": "ok",
+   "mesh": "eb5c3929c9d55818d643",
+   "classes": [
+    "DRAK_Golem_OX"
+   ],
+   "display_aliases": [
+    "Drake Golem OX"
+   ]
+  },
+  {
+   "name": "Guardian",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 286,
+   "store_id": "286",
+   "status": "ok",
+   "mesh": "38a0b4961897b3f050ba",
+   "classes": [
+    "MRAI_Guardian"
+   ],
+   "display_aliases": [
+    "Mirai Guardian"
+   ]
+  },
+  {
+   "name": "Guardian MX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 298,
+   "store_id": "298",
+   "status": "ok",
+   "mesh": "d2f29e72644c8b1adb51",
+   "classes": [
+    "MRAI_Guardian_MX"
+   ],
+   "display_aliases": [
+    "Mirai Guardian MX"
+   ]
+  },
+  {
+   "name": "Guardian QI",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 287,
+   "store_id": "287",
+   "status": "ok",
+   "mesh": "959bfe333511559f39cc",
+   "classes": [
+    "MRAI_Guardian_QI"
+   ],
+   "display_aliases": [
+    "Mirai Guardian QI"
+   ]
+  },
+  {
+   "name": "Hammerhead",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 151,
+   "store_id": "151",
+   "status": "ok",
+   "mesh": "7b23ec14b3b3f9b0e102",
+   "classes": [
+    "AEGS_Hammerhead_GS"
+   ],
+   "display_aliases": [
+    "Aegis Hammerhead"
+   ]
+  },
+  {
+   "name": "Hawk",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 150,
+   "store_id": "150",
+   "status": "ok",
+   "mesh": "eef634864ffdb416d538",
+   "classes": [
+    "ANVL_Hawk"
+   ],
+   "display_aliases": [
+    "Anvil Hawk"
+   ]
+  },
+  {
+   "name": "Herald",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 61,
+   "store_id": "61",
+   "status": "ok",
+   "mesh": "bc7380de98ab20992edf",
+   "classes": [
+    "DRAK_Herald"
+   ],
+   "display_aliases": [
+    "Drake Herald"
+   ]
+  },
+  {
+   "name": "Hermes",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 310,
+   "store_id": "310",
+   "status": "ok",
+   "mesh": "8c725594daf0ecf37b9b",
+   "classes": [
+    "RSI_Hermes"
+   ],
+   "display_aliases": [
+    "RSI Hermes"
+   ]
+  },
+  {
+   "name": "HM6 Auxilia",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 323,
+   "store_id": "323",
+   "status": "ok",
+   "mesh": "7314da10ee5c378eac8b",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "HM6 Ballista",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 183,
+   "store_id": "183",
+   "status": "ok",
+   "mesh": "e1e3c272b7c4acb62c38",
+   "classes": [
+    "ANVL_Ballista"
+   ],
+   "display_aliases": [
+    "Anvil HM6 Ballista"
+   ]
+  },
+  {
+   "name": "HM6 Centurion",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 233,
+   "store_id": "233",
+   "status": "ok",
+   "mesh": "96f3979058d4ccc74061",
+   "classes": [
+    "ANVL_Centurion"
+   ],
+   "display_aliases": [
+    "Anvil HM6 Centurion"
+   ]
+  },
+  {
+   "name": "HM6 Spartan",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 225,
+   "store_id": "225",
+   "status": "ok",
+   "mesh": "6fe8b19faf297364943e",
+   "classes": [
+    "ANVL_Spartan"
+   ],
+   "display_aliases": [
+    "Anvil HM6 Spartan"
+   ]
+  },
+  {
+   "name": "HoverQuad",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 229,
+   "store_id": "229",
+   "status": "ok",
+   "mesh": "dfb96a04c4436906afac",
+   "classes": [
+    "CNOU_HoverQuad"
+   ],
+   "display_aliases": [
+    "C.O. HoverQuad"
+   ]
+  },
+  {
+   "name": "Hull A",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 84,
+   "store_id": "84",
+   "status": "ok",
+   "mesh": "012e9b91f05476384c8f",
+   "classes": [
+    "MISC_Hull_A"
+   ],
+   "display_aliases": [
+    "MISC Hull A"
+   ]
+  },
+  {
+   "name": "Hull B",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 85,
+   "store_id": "85",
+   "status": "ok",
+   "mesh": "e0b7265fdabe240c846c",
+   "classes": [
+    "MISC_Hull_B"
+   ],
+   "display_aliases": [
+    "MISC Hull B"
+   ]
+  },
+  {
+   "name": "Hull C",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 41,
+   "store_id": "41",
+   "status": "ok",
+   "mesh": "ba2d2ef2ad53ba967f68",
+   "classes": [
+    "MISC_Hull_C"
+   ],
+   "display_aliases": [
+    "MISC Hull C"
+   ]
+  },
+  {
+   "name": "Hull D",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 86,
+   "store_id": "86",
+   "status": "ok",
+   "mesh": "24f9bd00a1a329cb9a58",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Hull E",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 87,
+   "store_id": "87",
+   "status": "ok",
+   "mesh": "b3ebe5a5607d50d9b307",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Hurricane",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 128,
+   "store_id": "128",
+   "status": "ok",
+   "mesh": "010378f920c3ef8cc55c",
+   "classes": [
+    "ANVL_Hurricane"
+   ],
+   "display_aliases": [
+    "Anvil Hurricane"
+   ]
+  },
+  {
+   "name": "Hyūn",
+   "manufacturer": "Gatac Manufacture",
+   "manufacturer_code": "GAMA",
+   "ship_matrix_id": 330,
+   "store_id": "330",
+   "status": "ok",
+   "mesh": "c33d46af14029a516d59",
+   "classes": [
+    "GAMA_Hyun"
+   ],
+   "display_aliases": [
+    "Gatac Hyun",
+    "Hyun"
+   ]
+  },
+  {
+   "name": "Idris-M",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 27,
+   "store_id": "27",
+   "status": "ok",
+   "mesh": "8695eb9178a7728a749f",
+   "classes": [
+    "AEGS_Idris_M"
+   ],
+   "display_aliases": [
+    "Aegis Idris-M"
+   ]
+  },
+  {
+   "name": "Idris-P",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 28,
+   "store_id": "28",
+   "status": "ok",
+   "mesh": "3641fde926334a0c23c6",
+   "classes": [
+    "AEGS_Idris_P",
+    "AEGS_Idris_P_FW_25",
+    "AEGS_Idris_P_TSG"
+   ],
+   "display_aliases": [
+    "Aegis Idris-P"
+   ]
+  },
+  {
+   "name": "Intrepid",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 280,
+   "store_id": "280",
+   "status": "ok",
+   "mesh": "b4027912e88b53473268",
+   "classes": [
+    "CRUS_Intrepid"
+   ],
+   "display_aliases": [
+    "Crusader Intrepid"
+   ]
+  },
+  {
+   "name": "Ironclad",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 274,
+   "store_id": "274",
+   "status": "ok",
+   "mesh": "61c1797409b39e75f5a7",
+   "classes": [
+    "DRAK_Ironclad"
+   ],
+   "display_aliases": [
+    "Drake Ironclad"
+   ]
+  },
+  {
+   "name": "Ironclad Assault",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 275,
+   "store_id": "275",
+   "status": "ok",
+   "mesh": "40ba88fcbc14bcc44a24",
+   "classes": [
+    "DRAK_Ironclad_Assault"
+   ],
+   "display_aliases": [
+    "Drake Ironclad Assault"
+   ]
+  },
+  {
+   "name": "Javelin",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 63,
+   "store_id": "63",
+   "status": "ok",
+   "mesh": "94ab48c90a9239e4fc2e",
+   "classes": [
+    "AEGS_Javelin"
+   ],
+   "display_aliases": [
+    "Aegis Javelin"
+   ]
+  },
+  {
+   "name": "Khartu-al",
+   "manufacturer": "Aopoa",
+   "manufacturer_code": "XNAA",
+   "ship_matrix_id": 35,
+   "store_id": "35",
+   "status": "ok",
+   "mesh": "5352e588001f2083c400",
+   "classes": [
+    "XIAN_Scout"
+   ],
+   "display_aliases": [
+    "Aopoa Khartu-al"
+   ]
+  },
+  {
+   "name": "Kraken",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 170,
+   "store_id": "170",
+   "status": "ok",
+   "mesh": "1ce4653a10eb27bd0eba",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Kraken Privateer",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 175,
+   "store_id": "175",
+   "status": "ok",
+   "mesh": "1ce4653a10eb27bd0eba",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "L-21 Wolf",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 302,
+   "store_id": "302",
+   "status": "ok",
+   "mesh": "8928b2d43bb070d35367",
+   "classes": [
+    "KRIG_L21_Wolf"
+   ],
+   "display_aliases": [
+    "Kruger L-21 Wolf"
+   ]
+  },
+  {
+   "name": "L-22 Alpha Wolf",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 305,
+   "store_id": "305",
+   "status": "ok",
+   "mesh": "d39c71b31d7d1f3b70ec",
+   "classes": [
+    "KRIG_L22_AlphaWolf"
+   ],
+   "display_aliases": [
+    "Kruger L-22 Alpha Wolf"
+   ]
+  },
+  {
+   "name": "Legionnaire",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 232,
+   "store_id": "232",
+   "status": "ok",
+   "mesh": "f5b7e0be5302f793e48d",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Liberator",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 224,
+   "store_id": "224",
+   "status": "ok",
+   "mesh": "3171e4980ffff0536540",
+   "classes": [
+    "ANVL_Liberator"
+   ],
+   "display_aliases": [
+    "Anvil Liberator"
+   ]
+  },
+  {
+   "name": "Lynx ",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 245,
+   "store_id": "245",
+   "status": "ok",
+   "mesh": "15d75f6a39d23436a59b",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "M2 Hercules",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 163,
+   "store_id": "163",
+   "status": "ok",
+   "mesh": "6db249588327002a0122",
+   "classes": [
+    "CRUS_Starlifter_M2"
+   ],
+   "display_aliases": [
+    "Crusader M2 Hercules Starlifter",
+    "M2 Hercules Starlifter"
+   ]
+  },
+  {
+   "name": "M50",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 22,
+   "store_id": "22",
+   "status": "ok",
+   "mesh": "6b850e648d50efbd094c",
+   "classes": [
+    "ORIG_m50"
+   ],
+   "display_aliases": [
+    "M50 Interceptor",
+    "Origin M50 Interceptor"
+   ]
+  },
+  {
+   "name": "M60",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 331,
+   "store_id": "331",
+   "status": "ok",
+   "mesh": "da7fefc2c7efd6e1ca52",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "M80",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 315,
+   "store_id": "315",
+   "status": "ok",
+   "mesh": "17eb5bb901826b495f92",
+   "classes": [
+    "ORIG_m80"
+   ],
+   "display_aliases": [
+    "Origin M80"
+   ]
+  },
+  {
+   "name": "Mantis",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 189,
+   "store_id": "189",
+   "status": "ok",
+   "mesh": "9bee9b7d088011c12a6d",
+   "classes": [
+    "RSI_Mantis"
+   ],
+   "display_aliases": [
+    "RSI Mantis"
+   ]
+  },
+  {
+   "name": "Marauder",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 329,
+   "store_id": "329",
+   "status": "ok",
+   "mesh": "25126c2aaeb39768394f",
+   "classes": [
+    "DRAK_Marauder"
+   ],
+   "display_aliases": [
+    "Drake Marauder"
+   ]
+  },
+  {
+   "name": "MDC",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 306,
+   "store_id": "306",
+   "status": "ok",
+   "mesh": "7c415ee907c2af71062e",
+   "classes": [
+    "GRIN_MDC"
+   ],
+   "display_aliases": [
+    "Greycat MDC"
+   ]
+  },
+  {
+   "name": "Merchantman",
+   "manufacturer": "Banu",
+   "manufacturer_code": "BANU",
+   "ship_matrix_id": 36,
+   "store_id": "36",
+   "status": "no_mesh_reference",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Mercury",
+   "manufacturer": "Crusader Industries",
+   "manufacturer_code": "CRUS",
+   "ship_matrix_id": 168,
+   "store_id": "168",
+   "status": "ok",
+   "mesh": "ac6f3eee010929137ebc",
+   "classes": [
+    "CRUS_Star_Runner"
+   ],
+   "display_aliases": [
+    "Crusader Mercury Star Runner",
+    "Mercury Star Runner"
+   ]
+  },
+  {
+   "name": "Meteor",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 301,
+   "store_id": "301",
+   "status": "ok",
+   "mesh": "7615de2262d664bb81a3",
+   "classes": [
+    "RSI_Meteor"
+   ],
+   "display_aliases": [
+    "RSI Meteor"
+   ]
+  },
+  {
+   "name": "MFC",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 324,
+   "store_id": "324",
+   "status": "ok",
+   "mesh": "94f95015a7eae4f363e5",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "MOLE",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 201,
+   "store_id": "201",
+   "status": "ok",
+   "mesh": "8c057bc291739b30fdfa",
+   "classes": [
+    "ARGO_MOLE"
+   ],
+   "display_aliases": [
+    "Argo MOLE"
+   ]
+  },
+  {
+   "name": "MOTH",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 311,
+   "store_id": "311",
+   "status": "ok",
+   "mesh": "3e0c81934d3fbdb21ec1",
+   "classes": [
+    "ARGO_MOTH"
+   ],
+   "display_aliases": [
+    "Argo MOTH"
+   ]
+  },
+  {
+   "name": "MPUV",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 268,
+   "store_id": "268",
+   "status": "ok",
+   "mesh": "e727cbe8c1c5b9670649",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "MTC",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 297,
+   "store_id": "297",
+   "status": "ok",
+   "mesh": "8a647677b5c18ea1d0c6",
+   "classes": [
+    "GRIN_MTC"
+   ],
+   "display_aliases": [
+    "Greycat MTC"
+   ]
+  },
+  {
+   "name": "Mule",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 231,
+   "store_id": "231",
+   "status": "ok",
+   "mesh": "52355f67f8ef44e856dc",
+   "classes": [
+    "DRAK_Mule"
+   ],
+   "display_aliases": [
+    "Drake Mule"
+   ]
+  },
+  {
+   "name": "Mustang Alpha",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 65,
+   "store_id": "65",
+   "status": "ok",
+   "mesh": "b35ed8e1ce58dd4a9a20",
+   "classes": [
+    "CNOU_Mustang_Alpha"
+   ],
+   "display_aliases": [
+    "C.O. Mustang Alpha"
+   ]
+  },
+  {
+   "name": "Mustang Alpha Vindicator",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 172,
+   "store_id": "172",
+   "status": "ok",
+   "mesh": "b35ed8e1ce58dd4a9a20",
+   "classes": [
+    "CNOU_Mustang_Alpha_CitizenCon2018"
+   ],
+   "display_aliases": [
+    "C.O. Mustang CitizenCon 2948 Edition",
+    "Mustang CitizenCon 2948 Edition"
+   ]
+  },
+  {
+   "name": "Mustang Beta",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 66,
+   "store_id": "66",
+   "status": "ok",
+   "mesh": "e67cb781b1fbfa8ff511",
+   "classes": [
+    "CNOU_Mustang_Beta"
+   ],
+   "display_aliases": [
+    "C.O. Mustang Beta"
+   ]
+  },
+  {
+   "name": "Mustang Delta",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 69,
+   "store_id": "69",
+   "status": "ok",
+   "mesh": "e7f2d64da39f17b2715f",
+   "classes": [
+    "CNOU_Mustang_Delta"
+   ],
+   "display_aliases": [
+    "C.O. Mustang Delta"
+   ]
+  },
+  {
+   "name": "Mustang Gamma",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 67,
+   "store_id": "67",
+   "status": "ok",
+   "mesh": "00f26f1b8ac025e3b6a4",
+   "classes": [
+    "CNOU_Mustang_Gamma"
+   ],
+   "display_aliases": [
+    "C.O. Mustang Gamma"
+   ]
+  },
+  {
+   "name": "Mustang Omega",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 70,
+   "store_id": "70",
+   "status": "ok",
+   "mesh": "9d56cc3e5839cf996d30",
+   "classes": [
+    "CNOU_Mustang_Omega"
+   ],
+   "display_aliases": [
+    "C.O. Mustang Omega"
+   ]
+  },
+  {
+   "name": "Nautilus ",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 186,
+   "store_id": "186",
+   "status": "ok",
+   "mesh": "a6e6bb90f719e772e683",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Nautilus Solstice Edition",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 187,
+   "store_id": "187",
+   "status": "ok",
+   "mesh": "a6e6bb90f719e772e683",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Nomad",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 216,
+   "store_id": "216",
+   "status": "ok",
+   "mesh": "9983fe6266e7fc5e0955",
+   "classes": [
+    "CNOU_Nomad"
+   ],
+   "display_aliases": [
+    "C.O. Nomad"
+   ]
+  },
+  {
+   "name": "Nova",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 154,
+   "store_id": "154",
+   "status": "ok",
+   "mesh": "9343369dd51f8158791e",
+   "classes": [
+    "TMBL_Nova"
+   ],
+   "display_aliases": [
+    "Tumbril Nova"
+   ]
+  },
+  {
+   "name": "Nox",
+   "manufacturer": "Aopoa",
+   "manufacturer_code": "XNAA",
+   "ship_matrix_id": 131,
+   "store_id": "131",
+   "status": "ok",
+   "mesh": "23ca862c5fa85fed9534",
+   "classes": [
+    "XIAN_Nox"
+   ],
+   "display_aliases": [
+    "Aopoa Nox"
+   ]
+  },
+  {
+   "name": "Nox Kue",
+   "manufacturer": "Aopoa",
+   "manufacturer_code": "XNAA",
+   "ship_matrix_id": 132,
+   "store_id": "132",
+   "status": "ok",
+   "mesh": "23ca862c5fa85fed9534",
+   "classes": [
+    "XIAN_Nox_Kue"
+   ],
+   "display_aliases": [
+    "Aopoa Nox Kue"
+   ]
+  },
+  {
+   "name": "Odin",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 317,
+   "store_id": "317",
+   "status": "ok",
+   "mesh": "1ff0ab93a6949631f914",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Odyssey",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 227,
+   "store_id": "227",
+   "status": "ok",
+   "mesh": "24ea1cb37ea276da0638",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Orion",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 71,
+   "store_id": "71",
+   "status": "ok",
+   "mesh": "577a0a353aaaf485df29",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "P-52 Merlin",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 92,
+   "store_id": "92",
+   "status": "ok",
+   "mesh": "01b51cb60c096c41b812",
+   "classes": [
+    "KRIG_P52_Merlin"
+   ],
+   "display_aliases": [
+    "Kruger P-52 Merlin"
+   ]
+  },
+  {
+   "name": "P-72 Archimedes",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 104,
+   "store_id": "104",
+   "status": "ok",
+   "mesh": "986209be42112a29985d",
+   "classes": [
+    "KRIG_P72_Archimedes"
+   ],
+   "display_aliases": [
+    "Kruger P-72 Archimedes"
+   ]
+  },
+  {
+   "name": "P-72 Archimedes Emerald",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 207,
+   "store_id": "207",
+   "status": "no_mesh_reference",
+   "classes": [
+    "KRIG_P72_Archimedes_Emerald"
+   ],
+   "display_aliases": [
+    "Kruger P-72 Archimedes Emerald"
+   ]
+  },
+  {
+   "name": "Paladin",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 282,
+   "store_id": "282",
+   "status": "ok",
+   "mesh": "ac27fc23625704c341cc",
+   "classes": [
+    "ANVL_Paladin"
+   ],
+   "display_aliases": [
+    "Anvil Paladin"
+   ]
+  },
+  {
+   "name": "Perseus",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 217,
+   "store_id": "217",
+   "status": "ok",
+   "mesh": "0124e6c6cd18ef99b07d",
+   "classes": [
+    "RSI_Perseus"
+   ],
+   "display_aliases": [
+    "RSI Perseus"
+   ]
+  },
+  {
+   "name": "Pioneer",
+   "manufacturer": "Consolidated Outland",
+   "manufacturer_code": "CNOU",
+   "ship_matrix_id": 149,
+   "store_id": "149",
+   "status": "ok",
+   "mesh": "7e3c12bc80b62b7f776d",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Pitbull",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 318,
+   "store_id": "318",
+   "status": "ok",
+   "mesh": "abb56b3853c844b540bc",
+   "classes": [
+    "DRAK_Pitbull"
+   ],
+   "display_aliases": [
+    "Drake Pitbull"
+   ]
+  },
+  {
+   "name": "Polaris",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 116,
+   "store_id": "116",
+   "status": "ok",
+   "mesh": "a99b3bae84d72bb176a0",
+   "classes": [
+    "RSI_Polaris",
+    "RSI_Polaris_Collector_Military"
+   ],
+   "display_aliases": [
+    "RSI Polaris"
+   ]
+  },
+  {
+   "name": "Prospector",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 109,
+   "store_id": "109",
+   "status": "ok",
+   "mesh": "e69655aa209ad166b5a9",
+   "classes": [
+    "MISC_Prospector"
+   ],
+   "display_aliases": [
+    "MISC Prospector"
+   ]
+  },
+  {
+   "name": "Prowler",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 117,
+   "store_id": "117",
+   "status": "ok",
+   "mesh": "e34831e815c473f8af95",
+   "classes": [
+    "ESPR_Prowler"
+   ],
+   "display_aliases": [
+    "Esperia Prowler"
+   ]
+  },
+  {
+   "name": "Prowler Utility",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 300,
+   "store_id": "300",
+   "status": "ok",
+   "mesh": "02671d4910094414acf2",
+   "classes": [
+    "ESPR_Prowler_Utility"
+   ],
+   "display_aliases": [
+    "Esperia Prowler Utility"
+   ]
+  },
+  {
+   "name": "PTV",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 215,
+   "store_id": "215",
+   "status": "no_mesh_reference",
+   "classes": [
+    "GRIN_PTV"
+   ],
+   "display_aliases": [
+    "Greycat PTV"
+   ]
+  },
+  {
+   "name": "Pulse",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 271,
+   "store_id": "271",
+   "status": "no_mesh_reference",
+   "classes": [
+    "MRAI_Pulse"
+   ],
+   "display_aliases": [
+    "Mirai Pulse"
+   ]
+  },
+  {
+   "name": "Pulse LX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 272,
+   "store_id": "272",
+   "status": "ok",
+   "mesh": "5f1dcbcddbb78adc5091",
+   "classes": [
+    "MRAI_Pulse_LX"
+   ],
+   "display_aliases": [
+    "Mirai Pulse LX"
+   ]
+  },
+  {
+   "name": "RAFT",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 226,
+   "store_id": "226",
+   "status": "ok",
+   "mesh": "132f64b24b5845f4fd72",
+   "classes": [
+    "ARGO_RAFT"
+   ],
+   "display_aliases": [
+    "Argo RAFT"
+   ]
+  },
+  {
+   "name": "Railen",
+   "manufacturer": "Gatac Manufacture",
+   "manufacturer_code": "GAMA",
+   "ship_matrix_id": 222,
+   "store_id": "222",
+   "status": "ok",
+   "mesh": "693feb324090ff0384e3",
+   "classes": [
+    "GAMA_Railen"
+   ],
+   "display_aliases": [
+    "Gatac Railen"
+   ]
+  },
+  {
+   "name": "Ranger CV",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 182,
+   "store_id": "182",
+   "status": "ok",
+   "mesh": "090aa79844ece15bdd6f",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Ranger RC",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 180,
+   "store_id": "180",
+   "status": "ok",
+   "mesh": "ae790ddef24c0ac7395f",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Ranger TR",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 181,
+   "store_id": "181",
+   "status": "ok",
+   "mesh": "93919cecaf913b840f4a",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "RAPTOR",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 332,
+   "store_id": "332",
+   "status": "ok",
+   "mesh": "367ab0bef714f83d2662",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Razor",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 126,
+   "store_id": "126",
+   "status": "ok",
+   "mesh": "6d5533ee72b6573c1e7d",
+   "classes": [
+    "MISC_Razor"
+   ],
+   "display_aliases": [
+    "Mirai Razor"
+   ]
+  },
+  {
+   "name": "Razor EX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 157,
+   "store_id": "157",
+   "status": "ok",
+   "mesh": "e112429a0b0f5e0dec17",
+   "classes": [
+    "MISC_Razor_EX"
+   ],
+   "display_aliases": [
+    "Mirai Razor EX"
+   ]
+  },
+  {
+   "name": "Razor LX",
+   "manufacturer": "Mirai",
+   "manufacturer_code": "MRAI",
+   "ship_matrix_id": 158,
+   "store_id": "158",
+   "status": "ok",
+   "mesh": "5f679867fe8616efeca3",
+   "classes": [
+    "MISC_Razor_LX"
+   ],
+   "display_aliases": [
+    "Mirai Razor LX"
+   ]
+  },
+  {
+   "name": "Reclaimer",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 51,
+   "store_id": "51",
+   "status": "ok",
+   "mesh": "5a2d024e47f1cbbcc0b9",
+   "classes": [
+    "AEGS_Reclaimer"
+   ],
+   "display_aliases": [
+    "Aegis Reclaimer"
+   ]
+  },
+  {
+   "name": "Redeemer",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 59,
+   "store_id": "59",
+   "status": "ok",
+   "mesh": "bcb9b10196e0c190497f",
+   "classes": [
+    "AEGS_Redeemer"
+   ],
+   "display_aliases": [
+    "Aegis Redeemer"
+   ]
+  },
+  {
+   "name": "Reliant Kore",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 90,
+   "store_id": "90",
+   "status": "ok",
+   "mesh": "70a6236038bc3dad0f92",
+   "classes": [
+    "MISC_Reliant"
+   ],
+   "display_aliases": [
+    "MISC Reliant Kore"
+   ]
+  },
+  {
+   "name": "Reliant Mako",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 105,
+   "store_id": "105",
+   "status": "ok",
+   "mesh": "e02f05690d055a797630",
+   "classes": [
+    "MISC_Reliant_Mako"
+   ],
+   "display_aliases": [
+    "MISC Reliant Mako"
+   ]
+  },
+  {
+   "name": "Reliant Sen",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 106,
+   "store_id": "106",
+   "status": "ok",
+   "mesh": "3ab5e9bc6a25078fd0e9",
+   "classes": [
+    "MISC_Reliant_Sen"
+   ],
+   "display_aliases": [
+    "MISC Reliant Sen"
+   ]
+  },
+  {
+   "name": "Reliant Tana",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 107,
+   "store_id": "107",
+   "status": "ok",
+   "mesh": "50b3ac500826d6e12f10",
+   "classes": [
+    "MISC_Reliant_Tana"
+   ],
+   "display_aliases": [
+    "MISC Reliant Tana"
+   ]
+  },
+  {
+   "name": "Retaliator",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 99,
+   "store_id": "99",
+   "status": "ok",
+   "mesh": "56675a6fa402b021c73d",
+   "classes": [
+    "AEGS_Retaliator"
+   ],
+   "display_aliases": [
+    "Aegis Retaliator"
+   ]
+  },
+  {
+   "name": "ROC",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 214,
+   "store_id": "214",
+   "status": "ok",
+   "mesh": "9994988c3f9a07b4a637",
+   "classes": [
+    "GRIN_ROC"
+   ],
+   "display_aliases": [
+    "Greycat ROC"
+   ]
+  },
+  {
+   "name": "ROC-DS",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 219,
+   "store_id": "219",
+   "status": "ok",
+   "mesh": "07c7eebaae5068f053b1",
+   "classes": [
+    "GRIN_ROC_DS"
+   ],
+   "display_aliases": [
+    "Greycat ROC-DS"
+   ]
+  },
+  {
+   "name": "S-65 Stingray",
+   "manufacturer": "Kruger Intergalactic",
+   "manufacturer_code": "KRIG",
+   "ship_matrix_id": 322,
+   "store_id": "322",
+   "status": "ok",
+   "mesh": "1465940b0c8ff2e30cec",
+   "classes": [
+    "KRIG_S65_Stingray",
+    "KRIG_S65_Stingray_BALLISTIC"
+   ],
+   "display_aliases": [
+    "Kruger S-65 Stingray"
+   ]
+  },
+  {
+   "name": "Sabre",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 98,
+   "store_id": "98",
+   "status": "ok",
+   "mesh": "7168979330f0acd1723b",
+   "classes": [
+    "AEGS_Sabre"
+   ],
+   "display_aliases": [
+    "Aegis Sabre"
+   ]
+  },
+  {
+   "name": "Sabre Comet",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 120,
+   "store_id": "120",
+   "status": "ok",
+   "mesh": "3c9b077233baec9f0ffb",
+   "classes": [
+    "AEGS_Sabre_Comet"
+   ],
+   "display_aliases": [
+    "Aegis Sabre Comet"
+   ]
+  },
+  {
+   "name": "Sabre Firebird",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 267,
+   "store_id": "267",
+   "status": "ok",
+   "mesh": "cbcee269561161e2ed56",
+   "classes": [
+    "AEGS_Sabre_Firebird"
+   ],
+   "display_aliases": [
+    "Aegis Sabre Firebird"
+   ]
+  },
+  {
+   "name": "Sabre Peregrine",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 276,
+   "store_id": "276",
+   "status": "ok",
+   "mesh": "7a6336327d2356402277",
+   "classes": [
+    "AEGS_Sabre_Peregrine"
+   ],
+   "display_aliases": [
+    "Aegis Sabre Peregrine"
+   ]
+  },
+  {
+   "name": "Sabre Raven",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 148,
+   "store_id": "148",
+   "status": "ok",
+   "mesh": "9a7b3c246ef7b2872a79",
+   "classes": [
+    "AEGS_Sabre_Raven"
+   ],
+   "display_aliases": [
+    "Aegis Sabre Raven"
+   ]
+  },
+  {
+   "name": "Sabre Raven EX",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 328,
+   "store_id": "328",
+   "status": "ok",
+   "mesh": "27d7f5db43c147f70bfc",
+   "classes": [
+    "AEGS_Sabre_Raven_EX"
+   ],
+   "display_aliases": [
+    "Aegis Sabre Raven EX"
+   ]
+  },
+  {
+   "name": "Salvation",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 307,
+   "store_id": "307",
+   "status": "ok",
+   "mesh": "df23524fb77dcc6aa2e8",
+   "classes": [
+    "RSI_Salvation"
+   ],
+   "display_aliases": [
+    "RSI Salvation"
+   ]
+  },
+  {
+   "name": "San'tok.yāi",
+   "manufacturer": "Aopoa",
+   "manufacturer_code": "XNAA",
+   "ship_matrix_id": 174,
+   "store_id": "174",
+   "status": "ok",
+   "mesh": "5ccf141b19196cda9c6d",
+   "classes": [
+    "XNAA_SanTokYai"
+   ],
+   "display_aliases": [
+    "Aopoa San'tok.yāi"
+   ]
+  },
+  {
+   "name": "Scorpius",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 221,
+   "store_id": "221",
+   "status": "ok",
+   "mesh": "e89a0d49667ae2d462cf",
+   "classes": [
+    "RSI_Scorpius"
+   ],
+   "display_aliases": [
+    "RSI Scorpius"
+   ]
+  },
+  {
+   "name": "Scorpius Antares",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 243,
+   "store_id": "243",
+   "status": "ok",
+   "mesh": "e89a0d49667ae2d462cf",
+   "classes": [
+    "RSI_Scorpius_Antares"
+   ],
+   "display_aliases": [
+    "RSI Scorpius Antares"
+   ]
+  },
+  {
+   "name": "Scythe",
+   "manufacturer": "Vanduul",
+   "manufacturer_code": "VNCL",
+   "ship_matrix_id": 26,
+   "store_id": "26",
+   "status": "ok",
+   "mesh": "ea9371de4f7e433de31f",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Shiv",
+   "manufacturer": "Grey's Market",
+   "manufacturer_code": "GREY",
+   "ship_matrix_id": 304,
+   "store_id": "304",
+   "status": "ok",
+   "mesh": "c0f5d874456f9f3c013a",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Skylark",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 326,
+   "store_id": "326",
+   "status": "ok",
+   "mesh": "56b1ebf332c02b5f36a9",
+   "classes": [
+    "RSI_Skylark",
+    "RSI_Skylark_Display"
+   ],
+   "display_aliases": [
+    "RSI Skylark"
+   ]
+  },
+  {
+   "name": "SRV",
+   "manufacturer": "Argo Astronautics",
+   "manufacturer_code": "ARGO",
+   "ship_matrix_id": 176,
+   "store_id": "176",
+   "status": "ok",
+   "mesh": "f16c89316331afa6ed3e",
+   "classes": [
+    "ARGO_SRV"
+   ],
+   "display_aliases": [
+    "Argo SRV"
+   ]
+  },
+  {
+   "name": "Starfarer",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 88,
+   "store_id": "88",
+   "status": "ok",
+   "mesh": "a3a7ae5b50c12e72bcc0",
+   "classes": [
+    "MISC_Starfarer"
+   ],
+   "display_aliases": [
+    "MISC Starfarer"
+   ]
+  },
+  {
+   "name": "Starfarer Gemini",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 89,
+   "store_id": "89",
+   "status": "ok",
+   "mesh": "a248f811fa15be34314d",
+   "classes": [
+    "MISC_Starfarer_Gemini"
+   ],
+   "display_aliases": [
+    "MISC Starfarer Gemini"
+   ]
+  },
+  {
+   "name": "Starlancer MAX",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 278,
+   "store_id": "278",
+   "status": "ok",
+   "mesh": "ccdfc265ff0ec209644b",
+   "classes": [
+    "MISC_Starlancer_Max"
+   ],
+   "display_aliases": [
+    "MISC Starlancer MAX"
+   ]
+  },
+  {
+   "name": "Starlancer TAC",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 279,
+   "store_id": "279",
+   "status": "ok",
+   "mesh": "282ce9a9b1afbb053acc",
+   "classes": [
+    "MISC_Starlancer_TAC"
+   ],
+   "display_aliases": [
+    "MISC Starlancer TAC"
+   ]
+  },
+  {
+   "name": "Starlite",
+   "manufacturer": "MISC",
+   "manufacturer_code": "MISC",
+   "ship_matrix_id": 319,
+   "store_id": "319",
+   "status": "ok",
+   "mesh": "e59b515dd6b8bf7ef925",
+   "classes": [
+    "MISC_Starlite"
+   ],
+   "display_aliases": [
+    "MISC Starlite"
+   ]
+  },
+  {
+   "name": "Stinger",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 303,
+   "store_id": "303",
+   "status": "ok",
+   "mesh": "63d644e889550315fcb1",
+   "classes": [
+    "VNCL_Stinger"
+   ],
+   "display_aliases": [
+    "Esperia Stinger"
+   ]
+  },
+  {
+   "name": "Storm",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 249,
+   "store_id": "249",
+   "status": "ok",
+   "mesh": "a6a01789e3381f727884",
+   "classes": [
+    "TMBL_Storm"
+   ],
+   "display_aliases": [
+    "Tumbril Storm"
+   ]
+  },
+  {
+   "name": "Storm AA",
+   "manufacturer": "Tumbril",
+   "manufacturer_code": "TMBL",
+   "ship_matrix_id": 264,
+   "store_id": "264",
+   "status": "ok",
+   "mesh": "f6ea4cc77257a4c8fd62",
+   "classes": [
+    "TMBL_Storm_AA"
+   ],
+   "display_aliases": [
+    "Tumbril Storm AA"
+   ]
+  },
+  {
+   "name": "STV",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 240,
+   "store_id": "240",
+   "status": "ok",
+   "mesh": "beb5be2af2ffa35d1fce",
+   "classes": [
+    "GRIN_STV"
+   ],
+   "display_aliases": [
+    "Greycat STV"
+   ]
+  },
+  {
+   "name": "Syulen",
+   "manufacturer": "Gatac Manufacture",
+   "manufacturer_code": "GAMA",
+   "ship_matrix_id": 265,
+   "store_id": "265",
+   "status": "ok",
+   "mesh": "74317c9380e0379c07c9",
+   "classes": [
+    "GAMA_Syulen"
+   ],
+   "display_aliases": [
+    "Gatac Syulen"
+   ]
+  },
+  {
+   "name": "Talon",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 211,
+   "store_id": "211",
+   "status": "ok",
+   "mesh": "474e35689fb366f38d95",
+   "classes": [
+    "ESPR_Talon"
+   ],
+   "display_aliases": [
+    "Esperia Talon"
+   ]
+  },
+  {
+   "name": "Talon Shrike",
+   "manufacturer": "Esperia",
+   "manufacturer_code": "ESPR",
+   "ship_matrix_id": 212,
+   "store_id": "212",
+   "status": "ok",
+   "mesh": "5bb00abf22a07b494203",
+   "classes": [
+    "ESPR_Talon_Shrike"
+   ],
+   "display_aliases": [
+    "Esperia Talon Shrike"
+   ]
+  },
+  {
+   "name": "Terrapin",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 115,
+   "store_id": "115",
+   "status": "ok",
+   "mesh": "fcf1059ae7a7c423d94c",
+   "classes": [
+    "ANVL_Terrapin"
+   ],
+   "display_aliases": [
+    "Anvil Terrapin"
+   ]
+  },
+  {
+   "name": "Terrapin Medic",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 283,
+   "store_id": "283",
+   "status": "ok",
+   "mesh": "708435f82bc8701f211b",
+   "classes": [
+    "ANVL_Terrapin_Medic"
+   ],
+   "display_aliases": [
+    "Anvil Terrapin Medic"
+   ]
+  },
+  {
+   "name": "Tiburon",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 316,
+   "store_id": "316",
+   "status": "ok",
+   "mesh": "a5c40f327bdfd47b61f0",
+   "classes": [
+    "AEGS_Tiburon"
+   ],
+   "display_aliases": [
+    "Aegis Tiburon"
+   ]
+  },
+  {
+   "name": "Tyilui",
+   "manufacturer": "Gatac Manufacture",
+   "manufacturer_code": "GAMA",
+   "ship_matrix_id": 320,
+   "store_id": "320",
+   "status": "ok",
+   "mesh": "c5258168d0f649e7b8f9",
+   "classes": [
+    "GAMA_Tyilui"
+   ],
+   "display_aliases": [
+    "Gatac Tyilui"
+   ]
+  },
+  {
+   "name": "Ursa",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 139,
+   "store_id": "139",
+   "status": "not_viewable",
+   "classes": [
+    "RSI_Ursa_Rover"
+   ],
+   "display_aliases": [
+    "RSI Ursa"
+   ]
+  },
+  {
+   "name": "Ursa Fortuna",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 179,
+   "store_id": "179",
+   "status": "no_mesh_reference",
+   "classes": [
+    "RSI_Ursa_Rover_Emerald"
+   ],
+   "display_aliases": [
+    "RSI Ursa Fortuna"
+   ]
+  },
+  {
+   "name": "Ursa Medivac",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 273,
+   "store_id": "273",
+   "status": "ok",
+   "mesh": "666d56115660d8c46077",
+   "classes": [
+    "RSI_Ursa_Medivac"
+   ],
+   "display_aliases": [
+    "RSI Ursa Medivac"
+   ]
+  },
+  {
+   "name": "UTV",
+   "manufacturer": "Greycat Industrial",
+   "manufacturer_code": "GRIN",
+   "ship_matrix_id": 314,
+   "store_id": "314",
+   "status": "ok",
+   "mesh": "ac9355de5259c1c98d19",
+   "classes": [
+    "GRIN_UTV"
+   ],
+   "display_aliases": [
+    "Greycat UTV"
+   ]
+  },
+  {
+   "name": "Valkyrie",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 169,
+   "store_id": "169",
+   "status": "ok",
+   "mesh": "7e56a736c0413f1b48df",
+   "classes": [
+    "ANVL_Valkyrie",
+    "ANVL_Valkyrie_BIS2950"
+   ],
+   "display_aliases": [
+    "Anvil Valkyrie"
+   ]
+  },
+  {
+   "name": "Valkyrie Liberator Edition",
+   "manufacturer": "Anvil Aerospace",
+   "manufacturer_code": "ANVL",
+   "ship_matrix_id": 171,
+   "store_id": "171",
+   "status": "ok",
+   "mesh": "7e56a736c0413f1b48df",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Vanguard Harbinger",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 95,
+   "store_id": "95",
+   "status": "ok",
+   "mesh": "d2a96a720df3def94356",
+   "classes": [
+    "AEGS_Vanguard_Harbinger"
+   ],
+   "display_aliases": [
+    "Aegis Vanguard Harbinger"
+   ]
+  },
+  {
+   "name": "Vanguard Hoplite",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 127,
+   "store_id": "127",
+   "status": "ok",
+   "mesh": "d8045b5a47138c749119",
+   "classes": [
+    "AEGS_Vanguard_Hoplite"
+   ],
+   "display_aliases": [
+    "Aegis Vanguard Hoplite"
+   ]
+  },
+  {
+   "name": "Vanguard Sentinel",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 96,
+   "store_id": "96",
+   "status": "ok",
+   "mesh": "44f62a959d6ba41c305a",
+   "classes": [
+    "AEGS_Vanguard_Sentinel"
+   ],
+   "display_aliases": [
+    "Aegis Vanguard Sentinel"
+   ]
+  },
+  {
+   "name": "Vanguard Warden",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 75,
+   "store_id": "75",
+   "status": "ok",
+   "mesh": "a1fc6f50fc4214777a38",
+   "classes": [
+    "AEGS_Vanguard"
+   ],
+   "display_aliases": [
+    "Aegis Vanguard Warden"
+   ]
+  },
+  {
+   "name": "Vulcan",
+   "manufacturer": "Aegis Dynamics",
+   "manufacturer_code": "AEGS",
+   "ship_matrix_id": 155,
+   "store_id": "155",
+   "status": "ok",
+   "mesh": "7ed8fe24925c1c401407",
+   "classes": [],
+   "display_aliases": []
+  },
+  {
+   "name": "Vulture",
+   "manufacturer": "Drake Interplanetary",
+   "manufacturer_code": "DRAK",
+   "ship_matrix_id": 165,
+   "store_id": "165",
+   "status": "ok",
+   "mesh": "e4b27c3e99e2cafe1019",
+   "classes": [
+    "DRAK_Vulture"
+   ],
+   "display_aliases": [
+    "Drake Vulture"
+   ]
+  },
+  {
+   "name": "X1",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 143,
+   "store_id": "143",
+   "status": "ok",
+   "mesh": "9e593b67a2362675b989",
+   "classes": [
+    "ORIG_X1"
+   ],
+   "display_aliases": [
+    "Origin X1"
+   ]
+  },
+  {
+   "name": "X1 Force",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 147,
+   "store_id": "147",
+   "status": "ok",
+   "mesh": "9e593b67a2362675b989",
+   "classes": [
+    "ORIG_X1_Force"
+   ],
+   "display_aliases": [
+    "Origin X1 Force"
+   ]
+  },
+  {
+   "name": "X1 Velocity",
+   "manufacturer": "Origin Jumpworks",
+   "manufacturer_code": "ORIG",
+   "ship_matrix_id": 145,
+   "store_id": "145",
+   "status": "ok",
+   "mesh": "f8ba56d39f64fa17fa04",
+   "classes": [
+    "ORIG_X1_Velocity"
+   ],
+   "display_aliases": [
+    "Origin X1 Velocity"
+   ]
+  },
+  {
+   "name": "Zeus Mk II CL",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 257,
+   "store_id": "257",
+   "status": "ok",
+   "mesh": "11e32f42f323b18e941f",
+   "classes": [
+    "RSI_Zeus_CL",
+    "RSI_Zeus_CL_Collector_Indust"
+   ],
+   "display_aliases": [
+    "RSI Zeus Mk II CL"
+   ]
+  },
+  {
+   "name": "Zeus Mk II ES",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 251,
+   "store_id": "251",
+   "status": "ok",
+   "mesh": "2c00a4d3dd887ccc6c7b",
+   "classes": [
+    "RSI_Zeus_ES"
+   ],
+   "display_aliases": [
+    "RSI Zeus Mk II ES"
+   ]
+  },
+  {
+   "name": "Zeus Mk II MR",
+   "manufacturer": "Roberts Space Industries",
+   "manufacturer_code": "RSI",
+   "ship_matrix_id": 256,
+   "store_id": "256",
+   "status": "ok",
+   "mesh": "1d0fe28f9bc6dfad14f8",
+   "classes": [],
+   "display_aliases": []
+  }
+ ],
+ "meshes": {
+  "0813485c9896f6e8a436": {
+   "source_url": "https://robertsspaceindustries.com/media/3pbu69b7j423kr/source/Origin_100i_v2.ctm",
+   "bytes": 1959988,
+   "sha256": "d783cda6219745a7596be8a4b60ce85b0a217d420d9f752a7bfeab9ba46f1d9a",
+   "vertices": 212193,
+   "triangles": 400151
+  },
+  "f8888084e410c5192d5e": {
+   "source_url": "https://robertsspaceindustries.com/media/dxlin2lzrdqn8r/source/Origin_100i_combat.ctm",
+   "bytes": 2273466,
+   "sha256": "1c2d67def49d41e6fa7ff8619fe08506c61948a62dd315ea055a3927b46aaa79",
+   "vertices": 252597,
+   "triangles": 464256
+  },
+  "299073bbfe42ea0162fb": {
+   "source_url": "https://robertsspaceindustries.com/media/bbcxmz62e3aaqr/source/Origin_100i_cargo.ctm",
+   "bytes": 1995901,
+   "sha256": "cf8d0624f71357312cc20be7dc9ab105db2dbab3cddbd3cc757821cc0bb0ba71",
+   "vertices": 214487,
+   "triangles": 400126
+  },
+  "726d6b3fee4eb200c892": {
+   "source_url": "https://media.robertsspaceindustries.com/wtjb81fo283zb/source.ctm",
+   "bytes": 1096639,
+   "sha256": "babbcf37b31083dd42aa4cc5a310b2382a21fb15c28a56d431c787c28cc38333",
+   "vertices": 138127,
+   "triangles": 248496
+  },
+  "a48134606c9576814e87": {
+   "source_url": "https://robertsspaceindustries.com/media/vm94cq29ylqulr/source/ORIGIN-315P3.ctm",
+   "bytes": 2764208,
+   "sha256": "a38ec800bb36c133d11b40e773918b69e20d4909a6921a8bd4aabc03035933f1",
+   "vertices": 448579,
+   "triangles": 403063
+  },
+  "7b43b88feffeae5d5953": {
+   "source_url": "https://robertsspaceindustries.com/media/nc147yxwmx0m6r/source/ORIGIN-325A.ctm",
+   "bytes": 2581251,
+   "sha256": "55ecb60d710bb6e22f10a4bef70f1510b580479ba3759c22b2996499915dea59",
+   "vertices": 450367,
+   "triangles": 342196
+  },
+  "e64ae188dd8bc8384dcd": {
+   "source_url": "https://media.robertsspaceindustries.com/5q3xnx86ttntk/source.ctm",
+   "bytes": 1119752,
+   "sha256": "34cefe36afa0efd844577a0e60ed98752fc76ca88bd340cd0400a9094b7746b3",
+   "vertices": 141600,
+   "triangles": 252674
+  },
+  "1aab6ea105810b104c63": {
+   "source_url": "https://media.robertsspaceindustries.com/q2jta1eq8s1bt/source.ctm",
+   "bytes": 2437836,
+   "sha256": "6609e2e159025e7063078def7985cb8bca465ecd787f31024d5d9d09d1e8162c",
+   "vertices": 303408,
+   "triangles": 569930
+  },
+  "e005460adca0550c44d3": {
+   "source_url": "https://robertsspaceindustries.com/media/wg6k6v0r1ysqyr/source/ORIGIN_600i_EXPLORER.ctm",
+   "bytes": 2105878,
+   "sha256": "8be4a637f34031c3bfd32ba32c008f18359fa6f049b19c958dfdbea6707e3d4a",
+   "vertices": 267825,
+   "triangles": 469371
+  },
+  "fdbb85ae66d35374f636": {
+   "source_url": "https://robertsspaceindustries.com/media/ohndkfqlx55tvr/source/ORIGIN_600i.ctm",
+   "bytes": 1942530,
+   "sha256": "b9a3333402160d5117b3604ba36cf7f022ce23271c8cf105a1aa1ad0ff727049",
+   "vertices": 287778,
+   "triangles": 549424
+  },
+  "75e20cc6060aab37bd61": {
+   "source_url": "https://media.robertsspaceindustries.com/lzn7sgmz55lyt/source.ctm",
+   "bytes": 1701929,
+   "sha256": "b661315096965d65b1fdf19e732c4c8340789d63a8c5d30ac1468e9f227a361b",
+   "vertices": 212926,
+   "triangles": 335700
+  },
+  "09b7b99cf51689e1a803": {
+   "source_url": "https://media.robertsspaceindustries.com/4qv02svge2ljc/source.ctm",
+   "bytes": 4258745,
+   "sha256": "8cd67b7cebf051b3508953f5cabc2d743c52ecef54527bcedb91fadbb7dd65b1",
+   "vertices": 572502,
+   "triangles": 979516
+  },
+  "f2312e14d23596fd8e00": {
+   "source_url": "https://media.robertsspaceindustries.com/5p7vdysvb5kxr/source.ctm",
+   "bytes": 3559405,
+   "sha256": "693ab73bdbf8163c8cc84d2ba34cd01a3d58b7c8702c1e8ead80e278d412643c",
+   "vertices": 457025,
+   "triangles": 832761
+  },
+  "a0a4c9a6b8c920727abc": {
+   "source_url": "https://robertsspaceindustries.com/media/w29tifhncoqi9r/source/RSI-Apollo-Medivac.ctm",
+   "bytes": 3864134,
+   "sha256": "747d81369d873959919566fe4a4b42da7ea98d1ee1f1bd6aa5c0f89c3cdd1fb7",
+   "vertices": 433367,
+   "triangles": 788860
+  },
+  "bb81e1763cfc71751864": {
+   "source_url": "https://robertsspaceindustries.com/media/mwpjvt8oedqexr/source/RSI-Apollo-Triage.ctm",
+   "bytes": 3849807,
+   "sha256": "b73cbb65b89cbc8e9348ab5cb6290fb6f11f5dd09a42760bc2965cbbd6a91091",
+   "vertices": 431597,
+   "triangles": 786186
+  },
+  "afbf896e9a4f18ef3fbc": {
+   "source_url": "https://media.robertsspaceindustries.com/x4brx2gnrgk5a/source.ctm",
+   "bytes": 1105896,
+   "sha256": "f765a4a6ab652e908cdc7c89f72e8e34401769a1cef68aa91159f6f2c2452b72",
+   "vertices": 140109,
+   "triangles": 263909
+  },
+  "cfc477cd170047e3b3a8": {
+   "source_url": "https://media.robertsspaceindustries.com/fla4fmfc0ukau/source.ctm",
+   "bytes": 1112134,
+   "sha256": "5340fb7ec0c17293b55b65ef8f5780e1673b456874bbbcd72c02b1dd4378eca8",
+   "vertices": 136227,
+   "triangles": 255984
+  },
+  "8c057bc291739b30fdfa": {
+   "source_url": "https://media.robertsspaceindustries.com/h73lukwu3912e/source.ctm",
+   "bytes": 3479648,
+   "sha256": "128065e71c8b62c7bc1c1f44718549333fde06b0a42fe229ad1d04f1be5af67b",
+   "vertices": 486571,
+   "triangles": 897072
+  },
+  "d6ad2591d49240c217d9": {
+   "source_url": "https://media.robertsspaceindustries.com/9eqdurywku3r6/source.ctm",
+   "bytes": 372052,
+   "sha256": "0d5d98eaf3a51fb6e652716633b379a95a759535732175235e3bcf37aa3a189e",
+   "vertices": 39657,
+   "triangles": 67280
+  },
+  "d140743922b5e1afe792": {
+   "source_url": "https://robertsspaceindustries.com/media/tz3cozg51fyi7r/source/ANVIL_ARROW2.ctm",
+   "bytes": 2011667,
+   "sha256": "fd18facc9e7685b8d349722a2d2adf78f0427804e9d4ad80ef312209285290f6",
+   "vertices": 233527,
+   "triangles": 423109
+  },
+  "2915055862e3ca35f922": {
+   "source_url": "https://media.robertsspaceindustries.com/ppf2d374vdr7c/source.ctm",
+   "bytes": 487355,
+   "sha256": "573012cdd335bbbc20241d94cc5a52841abfc898611ccf2f5120e62524541d99",
+   "vertices": 42871,
+   "triangles": 79527
+  },
+  "7dd36feb32a5e366d397": {
+   "source_url": "https://media.robertsspaceindustries.com/e1ob5s8fr9ahb/source.ctm",
+   "bytes": 1109781,
+   "sha256": "5135b40f599d32c0ce070eaa934375eb755cca428569bec6f934e0002d80a339",
+   "vertices": 126267,
+   "triangles": 246658
+  },
+  "be1c8d632f49f03b8cb8": {
+   "source_url": "https://media.robertsspaceindustries.com/ho14c755erc24/source.ctm",
+   "bytes": 1653354,
+   "sha256": "5cc05482f2cf944b370f1387fcf037c6d78ba57c415c72e9f9c8b35ad70e02f3",
+   "vertices": 187403,
+   "triangles": 360768
+  },
+  "46136fd22b6f237b03f1": {
+   "source_url": "https://media.robertsspaceindustries.com/fveffxi3nt9ei/source.ctm",
+   "bytes": 1421989,
+   "sha256": "317b30f7f77b9a6f27e6936cf326514e88c68b923f770a72f5851c272e3f4372",
+   "vertices": 190662,
+   "triangles": 357149
+  },
+  "0a667ad13e637043c24f": {
+   "source_url": "https://media.robertsspaceindustries.com/4x6e0cz58vkxc/source.ctm",
+   "bytes": 535730,
+   "sha256": "a83a643897ac2d626c2405f2b5fb04f1aa37707515a104f33ad98702bfeba262",
+   "vertices": 62455,
+   "triangles": 76754
+  },
+  "bcccddc5997aabc1b71d": {
+   "source_url": "https://media.robertsspaceindustries.com/btj5u1v7p3tw5/source.ctm",
+   "bytes": 2507607,
+   "sha256": "0b3f3448f1ddf83b3ff43290dd66fa5b57ac10b1bb134475fe0dbadd079dc9dc",
+   "vertices": 330518,
+   "triangles": 603951
+  },
+  "70076c1ff7c84bcca1df": {
+   "source_url": "https://robertsspaceindustries.com/media/ct7eey0jlo7yzr/source/AEGIS-Avenger.ctm",
+   "bytes": 1131989,
+   "sha256": "42f3729aa758fda35a160be879d92bf552c56b1cccdc6d804fdf41cfa08d0605",
+   "vertices": 131210,
+   "triangles": 232122
+  },
+  "55d245f89f06fc2362e0": {
+   "source_url": "https://robertsspaceindustries.com/media/pr95737pl0obdr/source/AEGIS_AVENGER_TITAN.ctm",
+   "bytes": 1076767,
+   "sha256": "04966003e204aa49185079006301d3df1fd13791985dc37a67a734115366418f",
+   "vertices": 182992,
+   "triangles": 316241
+  },
+  "c47548a34e21cfc8810e": {
+   "source_url": "https://robertsspaceindustries.com/media/a03drsgan2lp7r/source/AEGIS_AVENGER_WARLOCK.ctm",
+   "bytes": 874490,
+   "sha256": "48346cb7b59f2c2e40c4444d9c000d41edfba42730b638ad197fd3577c91cd76",
+   "vertices": 147729,
+   "triangles": 261827
+  },
+  "1fea407972c9342decf5": {
+   "source_url": "https://media.robertsspaceindustries.com/m5dbpnz08r73k/source.ctm",
+   "bytes": 502607,
+   "sha256": "9a4cac57685560efbd9abd54720d84ff596ec4485f2769437ccb1d5dd5bee4eb",
+   "vertices": 73221,
+   "triangles": 202699
+  },
+  "5e717923265189424808": {
+   "source_url": "https://robertsspaceindustries.com/media/pujbt9uhoxz4ir/source/VANDUUL_BLADE_ROTATED4.ctm",
+   "bytes": 2292780,
+   "sha256": "06d1f0902ad2340047c83e16bc4b4ff3d06c8048ff3171d16da431e51e08bbef",
+   "vertices": 299294,
+   "triangles": 538870
+  },
+  "571c1fbc242a4af52364": {
+   "source_url": "https://robertsspaceindustries.com/media/3ibgatzkhr8lxr/source/DRAKE_Buccaneer-1.ctm",
+   "bytes": 804987,
+   "sha256": "3a214eb34d35e8163f279eeb8582c47e296c0720e8bcd412a7c5a21572007fb5",
+   "vertices": 77966,
+   "triangles": 267284
+  },
+  "7905326238b2558d1838": {
+   "source_url": "https://media.robertsspaceindustries.com/4su71rn23jaml/source.ctm",
+   "bytes": 3630959,
+   "sha256": "d9b338bd5f03ba05fc92eab307e34427fa98762f65bbdef24c6d8e511def262b",
+   "vertices": 500959,
+   "triangles": 852532
+  },
+  "850bb701c2bda830ed38": {
+   "source_url": "https://robertsspaceindustries.com/media/bzk12730mpuv8r/source/CRUSADER_HERCULES_STARLIFTER_C2.ctm",
+   "bytes": 2013556,
+   "sha256": "b805a9ee53a0b516559661647f0cce56553eac3f1a9ef697969844243a13459e",
+   "vertices": 324086,
+   "triangles": 610706
+  },
+  "f495c07613cb7faa6261": {
+   "source_url": "https://media.robertsspaceindustries.com/nmjy8eno0qwfs/source.ctm",
+   "bytes": 327830,
+   "sha256": "a9a2092ff991b7c81be3ff13534006d5702d62325a3c8f73319a6617add3918a",
+   "vertices": 69959,
+   "triangles": 111566
+  },
+  "930f7c36355e44215bc9": {
+   "source_url": "https://media.robertsspaceindustries.com/i2k8f4qixapvh/source.ctm",
+   "bytes": 439336,
+   "sha256": "a64086ef7d6070e1dd4143f0b7bf4a73c9968a8d107f27f6d97d69a7107d5c91",
+   "vertices": 95084,
+   "triangles": 150670
+  },
+  "701564c5361d74de5058": {
+   "source_url": "https://media.robertsspaceindustries.com/5d19z1ni409r5/source.ctm",
+   "bytes": 859689,
+   "sha256": "c5264151a4b99a8202281e3d411479513c4265f33b6f20d09cf8e4df67d5700a",
+   "vertices": 109833,
+   "triangles": 187336
+  },
+  "a6dd267a8a18a2b5d1bc": {
+   "source_url": "https://robertsspaceindustries.com/media/lcpg319apivogr/source/DRAKE-Caterpillar.ctm",
+   "bytes": 1439462,
+   "sha256": "ceb70713dd58caf11e206a9be464e95c7a886c1fc6e496f30ac9bf24e76bc2b4",
+   "vertices": 173795,
+   "triangles": 243274
+  },
+  "60ec8bc4663751d7f172": {
+   "source_url": "https://media.robertsspaceindustries.com/ehmrf2bwa8343/source.ctm",
+   "bytes": 4333399,
+   "sha256": "f5674f2d81ceb3dabfc79b1914c856a2db8e74d3d9b94f81faacd2ea762a4278",
+   "vertices": 476286,
+   "triangles": 886795
+  },
+  "9d63f6deb0484e16a295": {
+   "source_url": "https://media.robertsspaceindustries.com/wtrorjd0xeu4e/source.ctm",
+   "bytes": 2583667,
+   "sha256": "686683df24a21efa860b8540b1bd16497b9312737c15b82546fb3e2699c65d04",
+   "vertices": 516100,
+   "triangles": 900469
+  },
+  "50086d1a938050749dac": {
+   "source_url": "https://media.robertsspaceindustries.com/4sg4wncc3yub7/source.ctm",
+   "bytes": 2671559,
+   "sha256": "595a8b3d1a15fe1f8a7ab7d25588b8a35bfda668df4f062382587738d85e91a0",
+   "vertices": 519995,
+   "triangles": 900731
+  },
+  "9e761b1d3cf8715f064a": {
+   "source_url": "https://media.robertsspaceindustries.com/c9dv1kca5bgy0/source.ctm",
+   "bytes": 3751912,
+   "sha256": "d4f8e6326846c4375d04dbe607b470c1da244ea065c115c4b7e1c24409851161",
+   "vertices": 501211,
+   "triangles": 846528
+  },
+  "b880fd366d004f4b90cf": {
+   "source_url": "https://media.robertsspaceindustries.com/99lxxo9a9pxac/source.ctm",
+   "bytes": 3619698,
+   "sha256": "3c82b382a80c9e2d1610505a2b900b27db3d171e57a99152ff37cfb9e0ffe802",
+   "vertices": 487272,
+   "triangles": 826164
+  },
+  "c3afd356da384ccee32d": {
+   "source_url": "https://media.robertsspaceindustries.com/2x6lywmyaq5i3/source.ctm",
+   "bytes": 2524080,
+   "sha256": "16b7a89a9c657b66e38ad53969f1bdd2b51e477f3b948e746e3b6d0d77f83ffa",
+   "vertices": 302481,
+   "triangles": 546391
+  },
+  "40fb6bff7abf2085577c": {
+   "source_url": "https://media.robertsspaceindustries.com/84zd04oj05btt/source.ctm",
+   "bytes": 2871835,
+   "sha256": "faf4094073a5495497a8e6e3a6e8c28ac470b2e452e1966cc36d1c2f99e94d9a",
+   "vertices": 564356,
+   "triangles": 997240
+  },
+  "7c44999c773bf10c3db9": {
+   "source_url": "https://robertsspaceindustries.com/media/4blyneqonxfqbr/source/ANVIL-Crucible.ctm",
+   "bytes": 1672810,
+   "sha256": "1f953006a6bda8398bac7df64255a1dddaebf6fd0f82a565ed5b6c503698ac3c",
+   "vertices": 212888,
+   "triangles": 424460
+  },
+  "6f22d3c13cf937d81dae": {
+   "source_url": "https://media.robertsspaceindustries.com/9elvwjdpctgyk/source.ctm",
+   "bytes": 1630424,
+   "sha256": "853b9c954f434144209c8818197b08d32707a6f95b274d3dc0a7f13a0339f74b",
+   "vertices": 178697,
+   "triangles": 341773
+  },
+  "52468607f059108e4462": {
+   "source_url": "https://robertsspaceindustries.com/media/7w8rse7wgq0bir/source/DRAKE_CUTLASSBLACK.ctm",
+   "bytes": 959166,
+   "sha256": "b46124a070c8c937782624f71384f537a0e4de443f7f7a5a0ef9c6c3dcc43ca7",
+   "vertices": 149983,
+   "triangles": 265504
+  },
+  "72e8da21304575d99b88": {
+   "source_url": "https://media.robertsspaceindustries.com/ww8pshs4npg8i/source.ctm",
+   "bytes": 3050955,
+   "sha256": "c5ab6b55b1a98107c02bdaabb1261a57bcbb870e77122cd69cb3681790a82614",
+   "vertices": 337858,
+   "triangles": 599981
+  },
+  "961ee9454c5137af7537": {
+   "source_url": "https://media.robertsspaceindustries.com/f5j9gogwnbh57/source.ctm",
+   "bytes": 1543212,
+   "sha256": "1c7a6a71f1b55fc41ac7586d7f039cea0e07bfa74d15334fd552ccd6ae9df216",
+   "vertices": 211163,
+   "triangles": 374336
+  },
+  "7104ca182315cfa1188f": {
+   "source_url": "https://media.robertsspaceindustries.com/2pyvf2kk53lyn/source.ctm",
+   "bytes": 4001595,
+   "sha256": "6f9428ff10e05c0b09abbd181cbe730ae8eeada3ef2a3567b3d08731fc9a04fc",
+   "vertices": 505725,
+   "triangles": 825558
+  },
+  "28932bf8959715703244": {
+   "source_url": "https://media.robertsspaceindustries.com/0eb0gbexdlfnc/source.ctm",
+   "bytes": 3954892,
+   "sha256": "7d559dbfaede407a99b545e07dba0d2b62ca61c4dbc42fc9f1b5326755e2a300",
+   "vertices": 506641,
+   "triangles": 809069
+  },
+  "8b252cd10eba392b95cc": {
+   "source_url": "https://media.robertsspaceindustries.com/7orvmsokx5aqy/source.ctm",
+   "bytes": 4563736,
+   "sha256": "462bcf0ba5531e44b6be5a8433ff80e81e090131e0aef946098feb2a852bae78",
+   "vertices": 484290,
+   "triangles": 795970
+  },
+  "8f5eeccb7e03d32561ee": {
+   "source_url": "https://robertsspaceindustries.com/media/pwj6or2stnrmar/source/Cyclone_31_3.ctm",
+   "bytes": 571396,
+   "sha256": "dfda1284dbbe497d84c8e0c8669797f8c2fa769db7a4ec294ae4c6ba72c89b8e",
+   "vertices": 80094,
+   "triangles": 144714
+  },
+  "7b09e79ce11632336a02": {
+   "source_url": "https://robertsspaceindustries.com/media/i1bgu8c0m3r8tr/source/TUMBRIL_CYCLONE_AA.ctm",
+   "bytes": 2764685,
+   "sha256": "486b329207c791afbdcd0bf88a773832996d95fefe2d7d96a55b98d11757c1a4",
+   "vertices": 290703,
+   "triangles": 548791
+  },
+  "80d8696f7429beffb636": {
+   "source_url": "https://media.robertsspaceindustries.com/jiwipkd7q2ukc/source.ctm",
+   "bytes": 1528599,
+   "sha256": "cdf29527aece4152d210edc2921aaed8aa376a4e30466b6e09f8cab99755dcfc",
+   "vertices": 197631,
+   "triangles": 360965
+  },
+  "4b3cbba85e3ff128e617": {
+   "source_url": "https://robertsspaceindustries.com/media/8cadofq6qo4dyr/source/TUMBRIL_CYCLONE_RC.ctm",
+   "bytes": 2389993,
+   "sha256": "0e20ff34cac2101b81a1e12310cada0b3dc12b9be3bfafa771e4cc9020e52932",
+   "vertices": 245825,
+   "triangles": 468801
+  },
+  "47e999744caeec4f2b0b": {
+   "source_url": "https://robertsspaceindustries.com/media/igt24zjwuo5g9r/source/TUMBRIL_CYCLONE_RN.ctm",
+   "bytes": 3305575,
+   "sha256": "43e1483ac31903c98601883942bfc6d898de0b072b3712ffd7fa5e907d030e92",
+   "vertices": 360245,
+   "triangles": 673003
+  },
+  "35fadbca9a1baa1e5c71": {
+   "source_url": "https://robertsspaceindustries.com/media/b50t19ut6e94tr/source/TUMBRIL_CYCLONE_TR_.ctm",
+   "bytes": 2400167,
+   "sha256": "081ec3b1857f9c272dec31a3b2547d03704a3222ef362b3e8765a592a919b7eb",
+   "vertices": 252455,
+   "triangles": 476956
+  },
+  "3f172916664e810460a5": {
+   "source_url": "https://media.robertsspaceindustries.com/wnckwb23w1qi4/source.ctm",
+   "bytes": 1947354,
+   "sha256": "95359ccc5813fa6ae66d8dbfaf6ab7f23d667a5ce7466422493401c98ec945a9",
+   "vertices": 225982,
+   "triangles": 400758
+  },
+  "46258e98e60fc6bbc7e0": {
+   "source_url": "https://robertsspaceindustries.com/media/l4f6394uo04qor/source/DRAKE-Dragonfly.ctm",
+   "bytes": 2769782,
+   "sha256": "e251cccdabf0b15d7eebb2788a17e7d941f2a6715c1e606b7878ad3229f0f896",
+   "vertices": 438415,
+   "triangles": 540500
+  },
+  "5f20ff8d41d12f50e9f0": {
+   "source_url": "https://media.robertsspaceindustries.com/ox23fi4mey7kb/source.ctm",
+   "bytes": 4001333,
+   "sha256": "fe9507713b340c8519b570fab05001d71222d9e9d02def8c2f8adae9eebaa5a9",
+   "vertices": 525485,
+   "triangles": 909274
+  },
+  "1b94232883f9b38dc484": {
+   "source_url": "https://robertsspaceindustries.com/media/pj30vwd8f32r5r/source/AEGIS_ECLIPSE_ROTATED3.ctm",
+   "bytes": 873884,
+   "sha256": "e2e7f03a4c1dac79190138a111105436173f75df726fa103703411806093f92e",
+   "vertices": 174315,
+   "triangles": 320422
+  },
+  "913c21be72923c2b4659": {
+   "source_url": "https://robertsspaceindustries.com/media/8irwyka793wucr/source/MISC-Endeavor.ctm",
+   "bytes": 1906971,
+   "sha256": "8ed250e66523d5d98b86eb760af1d1c378c1517bed2f4612a99e8b681509c064",
+   "vertices": 267168,
+   "triangles": 507963
+  },
+  "3a53bf83a6d881704b53": {
+   "source_url": "https://media.robertsspaceindustries.com/gjedu643ymv6b/source.ctm",
+   "bytes": 3893805,
+   "sha256": "458711cfa2ad1309f2d98ddf5edba2628a478d2c26175260f77829e1767cba0c",
+   "vertices": 517856,
+   "triangles": 977827
+  },
+  "88492a108e651a4916a8": {
+   "source_url": "https://robertsspaceindustries.com/media/z8jid7tacmes7r/source/ANVIL-Hornet-F7C3.ctm",
+   "bytes": 2118519,
+   "sha256": "919b5469d43c60805204c24082863f46151d2c9381cde3116620a4094cdcdd5e",
+   "vertices": 348772,
+   "triangles": 287335
+  },
+  "693a396ad26a00aa5e9e": {
+   "source_url": "https://media.robertsspaceindustries.com/pf4v3rykdf0rl/source.ctm",
+   "bytes": 1908871,
+   "sha256": "0cfb6bcac20ed81e16962cf5674acb59c927e65f7b86ebe2ea4f8ba68ef4afbe",
+   "vertices": 184234,
+   "triangles": 382178
+  },
+  "e1618fd7421cd7622bab": {
+   "source_url": "https://media.robertsspaceindustries.com/yk49a70sob8nl/source.ctm",
+   "bytes": 1216293,
+   "sha256": "5ab391213d752088ec24bb3bdeda3b55694aa932351eb16aaabe065d38862827",
+   "vertices": 115518,
+   "triangles": 215963
+  },
+  "22d62864e80f2346bdb7": {
+   "source_url": "https://robertsspaceindustries.com/media/gmpmvy9gd8bwur/source/ANVIL_F7C_HORNET_WILDFIRE.ctm",
+   "bytes": 1191865,
+   "sha256": "51d8d2e9c932b75a1f3e00d22d80e552ed086e684be3566a2757a2b9c97b6bbd",
+   "vertices": 195313,
+   "triangles": 350253
+  },
+  "d96ad9d744d8a13b5d0b": {
+   "source_url": "https://robertsspaceindustries.com/media/316nwcsk1agm2r/source/ANVIL-Hornet-F7CM.ctm",
+   "bytes": 3112455,
+   "sha256": "da66749482da98e77833f982037923d2f311f28a4900b0c13cf4db79b38ebff9",
+   "vertices": 506279,
+   "triangles": 420540
+  },
+  "40dca6e5b96a95b18089": {
+   "source_url": "https://media.robertsspaceindustries.com/ccve744c0n63o/source.ctm",
+   "bytes": 1361874,
+   "sha256": "e823133ad15362165a841a5c6eb90155ff911b6d773635829f4cc8b9a2aa7b3b",
+   "vertices": 206477,
+   "triangles": 381957
+  },
+  "8d55a75353d45239af74": {
+   "source_url": "https://robertsspaceindustries.com/media/sokp1oqaotbudr/source/ANVIL-Hornet-F7CR2.ctm",
+   "bytes": 2711673,
+   "sha256": "983acee5ea76f0fd2916feee0d929c73bfbbc60b2113b570378ae6cc0031bba8",
+   "vertices": 436417,
+   "triangles": 366411
+  },
+  "4431a2c4c3c28e98f862": {
+   "source_url": "https://media.robertsspaceindustries.com/le1xtd2whstll/source.ctm",
+   "bytes": 1195624,
+   "sha256": "e45953a838aaece9e24efdf71f1e55419ce24757e2262f4c4c5edeb930235711",
+   "vertices": 121958,
+   "triangles": 211503
+  },
+  "035839a92cf409ddea79": {
+   "source_url": "https://robertsspaceindustries.com/media/ek9qoudwbhha1r/source/ANVIL-Hornet-F7CS2.ctm",
+   "bytes": 2212777,
+   "sha256": "e507dd203619b9c7f146d454b930112066c4f748f696dfc3fe622c985f4513a6",
+   "vertices": 367362,
+   "triangles": 290257
+  },
+  "cde09d99fae3db73032b": {
+   "source_url": "https://media.robertsspaceindustries.com/d5mmnge4hnyjn/source.ctm",
+   "bytes": 1052028,
+   "sha256": "dfbc48ba3bdf8684f28c82951f4aac4e1d3e143610a2daef0afc4a5987ecf559",
+   "vertices": 105657,
+   "triangles": 181777
+  },
+  "a4e8b0d365fc23030256": {
+   "source_url": "https://media.robertsspaceindustries.com/qo7vb25rgufzr/source.ctm",
+   "bytes": 1202786,
+   "sha256": "404531c984bc88bdd865fb757e2a6baaba730ec6ec7c16cb43ecb2cce1f3f903",
+   "vertices": 172340,
+   "triangles": 313032
+  },
+  "2609383b9bc5a3ffa449": {
+   "source_url": "https://media.robertsspaceindustries.com/hrdlf2f0r76ho/source.ctm",
+   "bytes": 2131554,
+   "sha256": "64d1cf78598086f88afdda7d646fb53f6b976a2c0bd394494eabbd79d65d2071",
+   "vertices": 239254,
+   "triangles": 432810
+  },
+  "e56b48e8cc831e873202": {
+   "source_url": "https://robertsspaceindustries.com/media/h31sdu0iioxgjr/source/MISC-Freelancer.ctm",
+   "bytes": 7157838,
+   "sha256": "ab489e4a2b901f69547b940c1cc8c50851b1dff5d826959f10f50b2a3b692d4f",
+   "vertices": 840220,
+   "triangles": 1606338
+  },
+  "87b5356f4c6f18ffc566": {
+   "source_url": "https://media.robertsspaceindustries.com/u6mjeysgv5i9w/source.ctm",
+   "bytes": 1165153,
+   "sha256": "b65d1f81b4204425dc07b6b6dadc1a8b15d129b3de9ae5ca44ad7f0ded419749",
+   "vertices": 249438,
+   "triangles": 394864
+  },
+  "e8f6273b0015088243b3": {
+   "source_url": "https://media.robertsspaceindustries.com/idapj2mzbcr98/source.ctm",
+   "bytes": 1040190,
+   "sha256": "bf7de26aa75dcf201e32c92adff1cef746d64bb5ebfdb347145be6e4f2a49db8",
+   "vertices": 232028,
+   "triangles": 363604
+  },
+  "9e2dc330c2e019495d7c": {
+   "source_url": "https://media.robertsspaceindustries.com/hdpf9svz8der6/source.ctm",
+   "bytes": 1144683,
+   "sha256": "ec76076b63034f49cc1d1734a7e89a03990929a55b5ec6a424b8050c0e734935",
+   "vertices": 245059,
+   "triangles": 380312
+  },
+  "3e1287e72e72a9199b59": {
+   "source_url": "https://media.robertsspaceindustries.com/kjtrayxqls6wk/source.ctm",
+   "bytes": 815982,
+   "sha256": "2ee977c7fd405079362ae5f03b295b7b059b37760629519d3d8793c22e8ed2a1",
+   "vertices": 110738,
+   "triangles": 204227
+  },
+  "f0ae9264a46050972a50": {
+   "source_url": "https://media.robertsspaceindustries.com/rnyr2daobfy9t/source.ctm",
+   "bytes": 1093867,
+   "sha256": "db7e0ecb2afc4b484fdb8f09b787d6ce1b69eaddf87f2cef93df62aa3cd6e7f6",
+   "vertices": 138529,
+   "triangles": 267157
+  },
+  "a959b2a4d5f940d8d8c6": {
+   "source_url": "https://media.robertsspaceindustries.com/2bwvooii6vr0m/source.ctm",
+   "bytes": 717322,
+   "sha256": "4dc660cf89016013195eccef94b95443891204d07cdc597c8cd16bb9ef21d829",
+   "vertices": 120963,
+   "triangles": 210052
+  },
+  "66a68f9527efcbe7b832": {
+   "source_url": "https://media.robertsspaceindustries.com/65vy8lvrl6pmi/source.ctm",
+   "bytes": 3750219,
+   "sha256": "70addecf98156cbd92237549a9f2ad09eefecc6984e6b978bc3233eb651c4ebe",
+   "vertices": 434604,
+   "triangles": 839184
+  },
+  "2ae4153007928f81b65e": {
+   "source_url": "https://media.robertsspaceindustries.com/arqsgn0u5fgan/source.ctm",
+   "bytes": 4180662,
+   "sha256": "45d8eb8e9024ada2b83a464471cd24c030ede7616ec4488a0f41cfa3e0c91754",
+   "vertices": 478801,
+   "triangles": 919988
+  },
+  "c89e80dce26c786cee65": {
+   "source_url": "https://media.robertsspaceindustries.com/35kua74sd3rou/source.ctm",
+   "bytes": 3743431,
+   "sha256": "bb8ab9b633a3386056b65a600c16a963c37c83c40d42488f74254f939dbe78c4",
+   "vertices": 419956,
+   "triangles": 821931
+  },
+  "e500aa15da90050f33be": {
+   "source_url": "https://media.robertsspaceindustries.com/3qfnc2a6ga02q/source.ctm",
+   "bytes": 4881895,
+   "sha256": "6d8aa2dc756cc7166ff9b5726ba4189dafc6a894045baf2369d8e3e39ae9b377",
+   "vertices": 645206,
+   "triangles": 1146460
+  },
+  "dd05e9aa524e9725fa1f": {
+   "source_url": "https://robertsspaceindustries.com/media/w558ix98pd084r/source/Crusader-Genesis-Starliner.ctm",
+   "bytes": 795016,
+   "sha256": "bf68f8e7ece2860e9a1ffc324c4758d5b037fecdbb0936060b5af670af1bad13",
+   "vertices": 134407,
+   "triangles": 258776
+  },
+  "1e6a7568691e5312eb3b": {
+   "source_url": "https://robertsspaceindustries.com/media/0z6gvbcvhpvqmr/source/ANVIL-Gladiator_LOD1.ctm",
+   "bytes": 1576707,
+   "sha256": "5a32551492951ec364b6d14b2c2e7871d1dc4801af9f55dd64d74685bd763520",
+   "vertices": 171353,
+   "triangles": 273551
+  },
+  "b2fa0f20677e7c46aa11": {
+   "source_url": "https://robertsspaceindustries.com/media/oibvdxxco2narr/source/AEGIS-Gladius2.ctm",
+   "bytes": 2198586,
+   "sha256": "ef7cde675e1a99c7e3ec23300963d7afb0f3e1471f3709a4a12c99373d311e2d",
+   "vertices": 221470,
+   "triangles": 417696
+  },
+  "8a26858a2f846382468e": {
+   "source_url": "https://robertsspaceindustries.com/media/3hlkgpwpgsnzcr/source/AEGIS_GLADIUS_VALIANT.ctm",
+   "bytes": 1183230,
+   "sha256": "9c0d2f4f18780fe9f0edcf343b9961908878813e18c169a65b4f993cf9e8b5a9",
+   "vertices": 190924,
+   "triangles": 347146
+  },
+  "cb780591aadaecbe4df5": {
+   "source_url": "https://robertsspaceindustries.com/media/slwxueaytl5pqr/source/VANDUUL-Glaive2.ctm",
+   "bytes": 1159062,
+   "sha256": "897ffb90c58aae72382303761957889cd2c9c16c814ec0371924865afb9ca40a",
+   "vertices": 114060,
+   "triangles": 206757
+  },
+  "21c66193489dc1cc63f9": {
+   "source_url": "https://media.robertsspaceindustries.com/p7gxg2sgvs9pd/source.ctm",
+   "bytes": 1262559,
+   "sha256": "7b8e8649d5680b6831e610b2685ebd448d2c3907bef556b151911abbb7343ed7",
+   "vertices": 167852,
+   "triangles": 323291
+  },
+  "eb5c3929c9d55818d643": {
+   "source_url": "https://media.robertsspaceindustries.com/s532r4zzmsqms/source.ctm",
+   "bytes": 4667006,
+   "sha256": "2947a3705a860532816cb2720a320d00adda9f88b686a3816ef5cd9270fa2fdb",
+   "vertices": 525710,
+   "triangles": 945268
+  },
+  "38a0b4961897b3f050ba": {
+   "source_url": "https://media.robertsspaceindustries.com/phfzwmf9f79wf/source.ctm",
+   "bytes": 3148506,
+   "sha256": "70088452b3c451d86478ef40f427a499bbd5b93f1b2d55cf2ff73d86ac4a8573",
+   "vertices": 333135,
+   "triangles": 624938
+  },
+  "d2f29e72644c8b1adb51": {
+   "source_url": "https://media.robertsspaceindustries.com/g3rs9hygkpybo/source.ctm",
+   "bytes": 3192584,
+   "sha256": "5b2a8f05c7c64f7dbd68f97cb2aa8f847129673439b8778f0596015d40f02514",
+   "vertices": 329847,
+   "triangles": 623802
+  },
+  "959bfe333511559f39cc": {
+   "source_url": "https://media.robertsspaceindustries.com/cjmrvyc497vbu/source.ctm",
+   "bytes": 3296481,
+   "sha256": "5fd70f2a4883a800153e334495f72b6d439a8268b028549b344e502e2b9efc6e",
+   "vertices": 347471,
+   "triangles": 652905
+  },
+  "7b23ec14b3b3f9b0e102": {
+   "source_url": "https://robertsspaceindustries.com/media/6tk7y9bo869byr/source/AEGIS_HAMMERHEAD_v3.ctm",
+   "bytes": 4774327,
+   "sha256": "53a4ac1fafe45d8533e4d95ca0d58e95dbab2df97f0d529151f2a3732e0ce1f8",
+   "vertices": 590091,
+   "triangles": 900000
+  },
+  "eef634864ffdb416d538": {
+   "source_url": "https://media.robertsspaceindustries.com/tg65rr2gd0owz/source.ctm",
+   "bytes": 2744443,
+   "sha256": "69eba30455d51d4f5299f659ad193699aacd495c1de75867a3e1c190147d7244",
+   "vertices": 343392,
+   "triangles": 620052
+  },
+  "bc7380de98ab20992edf": {
+   "source_url": "https://robertsspaceindustries.com/media/3rfns6dn3oc0zr/source/DRAKE_Herald.ctm",
+   "bytes": 1397120,
+   "sha256": "21e7d88fa11083504dee06d7aff80de033e50681ccebea4136e7ee70b0e813cb",
+   "vertices": 210102,
+   "triangles": 352814
+  },
+  "8c725594daf0ecf37b9b": {
+   "source_url": "https://media.robertsspaceindustries.com/i680xvxq78pj7/source.ctm",
+   "bytes": 4313297,
+   "sha256": "136f1ae2b47d0ee879002c9e6dd1068fc1bff06e5d1b4545dd0d930f86cc4093",
+   "vertices": 480267,
+   "triangles": 877522
+  },
+  "7314da10ee5c378eac8b": {
+   "source_url": "https://media.robertsspaceindustries.com/1sbo49hiq20sc/source.ctm",
+   "bytes": 1694257,
+   "sha256": "a0b10c51ef8b0bc96fb0a7b0b3b569333d6543bd7008c7a05a87e5a39ae3e85c",
+   "vertices": 227309,
+   "triangles": 408861
+  },
+  "e1e3c272b7c4acb62c38": {
+   "source_url": "https://media.robertsspaceindustries.com/uott2v11q7fki/source.ctm",
+   "bytes": 1474186,
+   "sha256": "d91411b95fbf7f895d1a2d824080bee526ef9939d6cca78611a9088a4c13259a",
+   "vertices": 172568,
+   "triangles": 326919
+  },
+  "96f3979058d4ccc74061": {
+   "source_url": "https://media.robertsspaceindustries.com/q61pn4wdthpvn/source.ctm",
+   "bytes": 2365970,
+   "sha256": "0a684541d9e2cc7fdd9f28f45ec4ef5c4af2fa0125d388593697171386bc0de1",
+   "vertices": 301897,
+   "triangles": 511306
+  },
+  "6fe8b19faf297364943e": {
+   "source_url": "https://media.robertsspaceindustries.com/u4dgcppvferjr/source.ctm",
+   "bytes": 1171829,
+   "sha256": "9c80ab2c39f3c563cda9d2a75c09d64dd3c31701cfba607b381e956396354bd2",
+   "vertices": 156365,
+   "triangles": 241452
+  },
+  "dfb96a04c4436906afac": {
+   "source_url": "https://media.robertsspaceindustries.com/0axxxncetg92w/source.ctm",
+   "bytes": 1070241,
+   "sha256": "24cef23e457efc14268ed01141324ca0e9f15d471b4dc169d1dda9a98913f08e",
+   "vertices": 136963,
+   "triangles": 257319
+  },
+  "012e9b91f05476384c8f": {
+   "source_url": "https://robertsspaceindustries.com/media/8ay6e9wxefsn0r/source/MISC-HullA.ctm",
+   "bytes": 557503,
+   "sha256": "f2c1fd44e537805be3960280c45b872cd18f71f2d0670a998c976a142c001b78",
+   "vertices": 104970,
+   "triangles": 197946
+  },
+  "e0b7265fdabe240c846c": {
+   "source_url": "https://media.robertsspaceindustries.com/ka3aq8d9zvhks/source.ctm",
+   "bytes": 2349894,
+   "sha256": "408ff4fb46f6284e42fe694d159f673bb99747192eeaf34d330064ff5a20e948",
+   "vertices": 277441,
+   "triangles": 504415
+  },
+  "ba2d2ef2ad53ba967f68": {
+   "source_url": "https://robertsspaceindustries.com/media/3a5p02rnr932vr/source/MISC-HullC.ctm",
+   "bytes": 1602117,
+   "sha256": "23bc50459502a1c04a1a4cf7c4aaed3065d01a181bd9ba010cb655eeebce8c5e",
+   "vertices": 303838,
+   "triangles": 530586
+  },
+  "24f9bd00a1a329cb9a58": {
+   "source_url": "https://robertsspaceindustries.com/media/u044v5azkzfwtr/source/MISC-HullD.ctm",
+   "bytes": 2268512,
+   "sha256": "2d18ff792b513ab806285b6ae34d5a4d5d80f194010cfb366128b0d3a6a801bb",
+   "vertices": 428910,
+   "triangles": 744060
+  },
+  "b3ebe5a5607d50d9b307": {
+   "source_url": "https://robertsspaceindustries.com/media/st2avbfbqgj5br/source/MISC-HullE.ctm",
+   "bytes": 3491637,
+   "sha256": "9fe7dbcc59ddd2b55681a160978118b610aa14ac7126241b23f4d70cc9fe8572",
+   "vertices": 671344,
+   "triangles": 1186455
+  },
+  "010378f920c3ef8cc55c": {
+   "source_url": "https://robertsspaceindustries.com/media/tsoe8jbqj9n73r/source/ANVIL_HURRICANE_OBJ2.ctm",
+   "bytes": 2761233,
+   "sha256": "5005a6af8f04c79f9eac0a9a270fd4497d055b347d222b608ef8b9c005f3deb7",
+   "vertices": 425802,
+   "triangles": 787151
+  },
+  "c33d46af14029a516d59": {
+   "source_url": "https://media.robertsspaceindustries.com/6blzt2m8e577w/source.ctm",
+   "bytes": 1482537,
+   "sha256": "1ea03deb5234a2310d799d75a7020272c009593e3311282d07cfa3ff8090f41f",
+   "vertices": 177076,
+   "triangles": 295399
+  },
+  "8695eb9178a7728a749f": {
+   "source_url": "https://media.robertsspaceindustries.com/rui1ecy702hcj/source.ctm",
+   "bytes": 3000534,
+   "sha256": "32a4c44e32917c7d4aac7165de5649c609a9e1842e69d221c8d5cc80d14ac33c",
+   "vertices": 388198,
+   "triangles": 707456
+  },
+  "3641fde926334a0c23c6": {
+   "source_url": "https://media.robertsspaceindustries.com/ld5xf2238sqvb/source.ctm",
+   "bytes": 2911739,
+   "sha256": "33a500a528cf8e11b49cdd84532fd73882d640516f62a2951dcc7bb497065fd2",
+   "vertices": 377055,
+   "triangles": 686384
+  },
+  "b4027912e88b53473268": {
+   "source_url": "https://media.robertsspaceindustries.com/k3kld8ta9tes2/source.ctm",
+   "bytes": 2492003,
+   "sha256": "d0335937c8a7cd30fce5a716cbf5f949de45a13fd704218a3d1c635bfea5eb51",
+   "vertices": 281809,
+   "triangles": 521370
+  },
+  "61c1797409b39e75f5a7": {
+   "source_url": "https://media.robertsspaceindustries.com/w08mxkteaqpxl/source.ctm",
+   "bytes": 1798251,
+   "sha256": "5ffec692a50139028c2d975b96ad8a9ce46f86b32b24357377cff1c65b9c6c9f",
+   "vertices": 261602,
+   "triangles": 387503
+  },
+  "40ba88fcbc14bcc44a24": {
+   "source_url": "https://media.robertsspaceindustries.com/lv23pjdjox5jf/source.ctm",
+   "bytes": 2223114,
+   "sha256": "6fd183d9ab01ef31137c81d30042eefc72aa9ddb33d6046b5c60f7ea766be463",
+   "vertices": 301403,
+   "triangles": 816432
+  },
+  "94ab48c90a9239e4fc2e": {
+   "source_url": "https://robertsspaceindustries.com/media/kvt3bfwjb1cxwr/source/AEGIS_JAVELIN.ctm",
+   "bytes": 3288607,
+   "sha256": "18ce2e6ff5ade2ceb84e35f5696241a08c9ba92eb047a58bb9a2e20ecb631b1f",
+   "vertices": 556213,
+   "triangles": 995000
+  },
+  "5352e588001f2083c400": {
+   "source_url": "https://robertsspaceindustries.com/media/h23gran7882ykr/source/XIAN-Karthu-Al2.ctm",
+   "bytes": 864600,
+   "sha256": "062f395ac99cb42cd9ec12e09c4dc135d3336bf37e2f2b4aaa1c7d0e3a7efa53",
+   "vertices": 120290,
+   "triangles": 113421
+  },
+  "1ce4653a10eb27bd0eba": {
+   "source_url": "https://robertsspaceindustries.com/media/bkqg6vmixwic8r/source/DRAKE_KRAKEN.ctm",
+   "bytes": 2823610,
+   "sha256": "7296b94cbe3c30056fa78e9316d3c18f2e692c4b655b1ae599f5c8e1abc803b2",
+   "vertices": 454804,
+   "triangles": 760598
+  },
+  "8928b2d43bb070d35367": {
+   "source_url": "https://media.robertsspaceindustries.com/9ppk6baqna8li/source.ctm",
+   "bytes": 1983775,
+   "sha256": "c5828b01b28121c304a96191d41d0a393171c6e5657cc68f2e56c025dc086d37",
+   "vertices": 213744,
+   "triangles": 411142
+  },
+  "d39c71b31d7d1f3b70ec": {
+   "source_url": "https://media.robertsspaceindustries.com/k474tkm5usaev/source.ctm",
+   "bytes": 2161253,
+   "sha256": "3f3ec2d75b54e4afd5d3b9756a81b30a4de1741473d48c490e451f86ecf15dd1",
+   "vertices": 236949,
+   "triangles": 448564
+  },
+  "f5b7e0be5302f793e48d": {
+   "source_url": "https://media.robertsspaceindustries.com/8vspejutqmh43/source.ctm",
+   "bytes": 3252297,
+   "sha256": "7e8e8705d84663eca0df21194eb8b4ce49ef70e4ad667d5ebdf6199f801cc02b",
+   "vertices": 455385,
+   "triangles": 875058
+  },
+  "3171e4980ffff0536540": {
+   "source_url": "https://media.robertsspaceindustries.com/cela6x2bb31n0/source.ctm",
+   "bytes": 5569765,
+   "sha256": "f9ab50e01644f23e1c678911af1e6e4da4429955c26e283ef0fe673c501bc9fa",
+   "vertices": 820635,
+   "triangles": 1521590
+  },
+  "15d75f6a39d23436a59b": {
+   "source_url": "https://media.robertsspaceindustries.com/k23zfbh7qeb8u/source.ctm",
+   "bytes": 595056,
+   "sha256": "835c2e49c387b96396950a338179da90526f9ef23fde1914f2baefe77458d612",
+   "vertices": 69137,
+   "triangles": 127308
+  },
+  "6db249588327002a0122": {
+   "source_url": "https://robertsspaceindustries.com/media/hf0yvi22fmlt9r/source/CRUSADER_HERCULES_STARLIFTER_M2.ctm",
+   "bytes": 2261967,
+   "sha256": "ace200f2f88f4bda9a84251c02292eadbdf72979165701714834b6fdd79f66cb",
+   "vertices": 350233,
+   "triangles": 660979
+  },
+  "6b850e648d50efbd094c": {
+   "source_url": "https://media.robertsspaceindustries.com/8mumlch9tu3q5/source.ctm",
+   "bytes": 1488206,
+   "sha256": "e1948ef140bf9e8633e5117984295ee8feda98cc0585c7a9b49504c06e6864c2",
+   "vertices": 167016,
+   "triangles": 300494
+  },
+  "da7fefc2c7efd6e1ca52": {
+   "source_url": "https://media.robertsspaceindustries.com/jqpd9cuen2z6d/source.ctm",
+   "bytes": 1030150,
+   "sha256": "84f1a003d6944cf3b63b9deb4c35927beec1b6ca93b5009ff41f8ec7577c14d2",
+   "vertices": 159518,
+   "triangles": 275724
+  },
+  "17eb5bb901826b495f92": {
+   "source_url": "https://media.robertsspaceindustries.com/vx75fqpeoj5nf/source.ctm",
+   "bytes": 1843305,
+   "sha256": "3d921f3e5cbfe12ee2edf1638a8c0bd73ef55515fa6c599f2733645629580644",
+   "vertices": 188475,
+   "triangles": 341886
+  },
+  "9bee9b7d088011c12a6d": {
+   "source_url": "https://media.robertsspaceindustries.com/czulnarwojmb1/source.ctm",
+   "bytes": 378190,
+   "sha256": "da1a4b9385d0f6742544f991877f08e0539f1a97a86f7b3f172decee77dc730c",
+   "vertices": 48277,
+   "triangles": 88094
+  },
+  "25126c2aaeb39768394f": {
+   "source_url": "https://media.robertsspaceindustries.com/p026od6c5yj5s/source.ctm",
+   "bytes": 1185479,
+   "sha256": "59f5b8a59de000612c58d8fb68977980935c0545e0cb5eced1d78569f779ca85",
+   "vertices": 216906,
+   "triangles": 379498
+  },
+  "7c415ee907c2af71062e": {
+   "source_url": "https://media.robertsspaceindustries.com/u86byyribprr4/source.ctm",
+   "bytes": 487381,
+   "sha256": "0ce7ba243bd766e47f93a00139f2bfe73192c7edcb9ac494fb09a24c5d95c239",
+   "vertices": 48510,
+   "triangles": 96172
+  },
+  "ac6f3eee010929137ebc": {
+   "source_url": "https://robertsspaceindustries.com/media/r8rkg5ooz653ar/source/CRUSADER_MERCURY_STARRUNNER.ctm",
+   "bytes": 3441304,
+   "sha256": "33ae5a3a0d8a587f5ee6f79c27473bc3af99f06ad282e755b1ed9d58f6036bb7",
+   "vertices": 418604,
+   "triangles": 774837
+  },
+  "7615de2262d664bb81a3": {
+   "source_url": "https://media.robertsspaceindustries.com/0u646xp1k2qvl/source.ctm",
+   "bytes": 833515,
+   "sha256": "f45eedffd625540c7630e23c01cde5c461cf5494c727a3c2b1aa452d38f08e48",
+   "vertices": 85933,
+   "triangles": 156561
+  },
+  "94f95015a7eae4f363e5": {
+   "source_url": "https://media.robertsspaceindustries.com/ki7va0ua1lwtu/source.ctm",
+   "bytes": 1016126,
+   "sha256": "8eb68d99925c01d3a5234c09942ae81f4f66424779ed8b5c00bc6109fc3eea8c",
+   "vertices": 133929,
+   "triangles": 256266
+  },
+  "3e0c81934d3fbdb21ec1": {
+   "source_url": "https://media.robertsspaceindustries.com/0xo3ldzsn3t6t/source.ctm",
+   "bytes": 4909866,
+   "sha256": "541ba9b19b6fe6f6e1440117224e28fb1fa0a1f4d7064fba7fd73ba92be29e4a",
+   "vertices": 589474,
+   "triangles": 1114231
+  },
+  "e727cbe8c1c5b9670649": {
+   "source_url": "https://media.robertsspaceindustries.com/hq27gpdxae51s/source.ctm",
+   "bytes": 1171341,
+   "sha256": "575b556ba47003bd96b1247014faf8e6a9cb69bb2364f260ba1fba9d226b04e4",
+   "vertices": 148227,
+   "triangles": 229166
+  },
+  "8a647677b5c18ea1d0c6": {
+   "source_url": "https://media.robertsspaceindustries.com/2rvc42zfjg5yn/source.ctm",
+   "bytes": 874812,
+   "sha256": "027299b64728d9f7dca04b56d8cb25e63173b0b63b2ca1cebf81fb33dff81cfc",
+   "vertices": 97918,
+   "triangles": 183769
+  },
+  "52355f67f8ef44e856dc": {
+   "source_url": "https://media.robertsspaceindustries.com/r39oa88712znw/source.ctm",
+   "bytes": 1222570,
+   "sha256": "ac4c582a7cbce42ca4ede2039bc53dae840282c8e123984810da5a7ea29cf867",
+   "vertices": 243311,
+   "triangles": 401256
+  },
+  "b35ed8e1ce58dd4a9a20": {
+   "source_url": "https://robertsspaceindustries.com/media/tqfeltxgynglwr/source/MUSTANG_ALPHA.ctm",
+   "bytes": 1606094,
+   "sha256": "bd68622a2841481593b62028f7e842fb3ef4420b2236fa4d5e9277d6bca36ba2",
+   "vertices": 178382,
+   "triangles": 315639
+  },
+  "e67cb781b1fbfa8ff511": {
+   "source_url": "https://robertsspaceindustries.com/media/ms92kv2ag2m0jr/source/MUSTANG_BETA.ctm",
+   "bytes": 1543822,
+   "sha256": "50627b07f2e6b1465035efc33f737f9891f1823f996318dbbd1f5e990f796ca1",
+   "vertices": 170772,
+   "triangles": 302469
+  },
+  "e7f2d64da39f17b2715f": {
+   "source_url": "https://robertsspaceindustries.com/media/cncdl20mq6u32r/source/MUSTANG_DELTA.ctm",
+   "bytes": 2054410,
+   "sha256": "f24ee8462bc3f3fb5c8d1b523eb343e8acba00486af8b34da42328b7153b476b",
+   "vertices": 233734,
+   "triangles": 408263
+  },
+  "00f26f1b8ac025e3b6a4": {
+   "source_url": "https://robertsspaceindustries.com/media/ghitj6nm4glctr/source/MUSTANG_GAMMA2.ctm",
+   "bytes": 1458592,
+   "sha256": "902c9ab7a6e1cbf46c21cd89b1636ecc182dd0f8da56ba93fc6fcc736eadbab2",
+   "vertices": 157922,
+   "triangles": 283686
+  },
+  "9d56cc3e5839cf996d30": {
+   "source_url": "https://robertsspaceindustries.com/media/301gcpt6z4zz3r/source/MUSTANG_OMEGA2.ctm",
+   "bytes": 1458592,
+   "sha256": "902c9ab7a6e1cbf46c21cd89b1636ecc182dd0f8da56ba93fc6fcc736eadbab2",
+   "vertices": 157922,
+   "triangles": 283686
+  },
+  "a6e6bb90f719e772e683": {
+   "source_url": "https://media.robertsspaceindustries.com/9gmwaxdtjwsnt/source.ctm",
+   "bytes": 4551522,
+   "sha256": "fce73ff578552c6c55c24d88511e562f980357be1ee66ea3704873e24c490487",
+   "vertices": 682495,
+   "triangles": 1289885
+  },
+  "9983fe6266e7fc5e0955": {
+   "source_url": "https://media.robertsspaceindustries.com/slxqlrvkdld9k/source.ctm",
+   "bytes": 1250188,
+   "sha256": "15b43999c466cf2f992e028a17d912c9fbcbcf943f75e017dcaba17dcba499c0",
+   "vertices": 161725,
+   "triangles": 286703
+  },
+  "9343369dd51f8158791e": {
+   "source_url": "https://robertsspaceindustries.com/media/dic42iqv0y11cr/source/TUMBRIL_NOVA_TANK.ctm",
+   "bytes": 3633668,
+   "sha256": "1d798c20c4e7aa4a67065c645580c1f246c30c14e93827674d6f42ac2faa5bb0",
+   "vertices": 483798,
+   "triangles": 900000
+  },
+  "23ca862c5fa85fed9534": {
+   "source_url": "https://robertsspaceindustries.com/media/nwmuqf5rvz9elr/source/Xian_nox2.ctm",
+   "bytes": 466680,
+   "sha256": "c0b94f94da7d5c40c42a47b204c9cfcb9a9563c8e53b86b05e07109eca396ef1",
+   "vertices": 82715,
+   "triangles": 145962
+  },
+  "1ff0ab93a6949631f914": {
+   "source_url": "https://media.robertsspaceindustries.com/mhwmpvt2e8h0w/source.ctm",
+   "bytes": 3239067,
+   "sha256": "eae61175d595463e1b4821837c810ca7ae25df980d4c1552963043c973cb898b",
+   "vertices": 374467,
+   "triangles": 706429
+  },
+  "24ea1cb37ea276da0638": {
+   "source_url": "https://media.robertsspaceindustries.com/6zgrthwk046r8/source.ctm",
+   "bytes": 3424018,
+   "sha256": "479338821506cca8d6833c75ec9226dd362e55b8895e1845bbb037c8cabcc88b",
+   "vertices": 502278,
+   "triangles": 918562
+  },
+  "577a0a353aaaf485df29": {
+   "source_url": "https://robertsspaceindustries.com/media/1v8ddmkxqouesr/source/RSI-Orion2.ctm",
+   "bytes": 5422485,
+   "sha256": "bfb1a9ca9ed4f24f6e6d1b7ba65a8f1bf63fb30dfcf6afea74e4d17b3d6062aa",
+   "vertices": 587115,
+   "triangles": 1105510
+  },
+  "01b51cb60c096c41b812": {
+   "source_url": "https://robertsspaceindustries.com/media/v35vmkazu407pr/source/KRUGER-Merlin.ctm",
+   "bytes": 844545,
+   "sha256": "91ef6af463fbe9e4090904a5c13be88ebe26d520ec322cefbe5eaf54f65112e1",
+   "vertices": 82010,
+   "triangles": 142993
+  },
+  "986209be42112a29985d": {
+   "source_url": "https://robertsspaceindustries.com/media/xtrbocrcv6aier/source/KRUGER-Archimedes.ctm",
+   "bytes": 1586205,
+   "sha256": "edfb302abf6075172905635de1775dd16ebc1097c3db034552ff48cd9c61af31",
+   "vertices": 184166,
+   "triangles": 335432
+  },
+  "ac27fc23625704c341cc": {
+   "source_url": "https://media.robertsspaceindustries.com/0c0ww0zksw4gc/source.ctm",
+   "bytes": 416216,
+   "sha256": "33982c256fdd036b3a3e43eecab3b03aa1b2eca8eea8633f8c9a0e9470acc93f",
+   "vertices": 60167,
+   "triangles": 109227
+  },
+  "0124e6c6cd18ef99b07d": {
+   "source_url": "https://media.robertsspaceindustries.com/8734v3ynju5cc/source.ctm",
+   "bytes": 4547072,
+   "sha256": "912bab1f4d88a2d13934890fbbf759d870aee09ce30d60b55bff7cc89615f47a",
+   "vertices": 432149,
+   "triangles": 775312
+  },
+  "7e3c12bc80b62b7f776d": {
+   "source_url": "https://robertsspaceindustries.com/media/4qayc3taiskh3r/source/CNOU_PIONEER.ctm",
+   "bytes": 4380394,
+   "sha256": "48710f63b92b3023304c942cb432f682136a7c0c17e650a797c66999942e871a",
+   "vertices": 527134,
+   "triangles": 989999
+  },
+  "abb56b3853c844b540bc": {
+   "source_url": "https://media.robertsspaceindustries.com/a7e2klipveiia/source.ctm",
+   "bytes": 1279808,
+   "sha256": "b4c00e0a26cec63fcfba9f03db9172bf4bde5507c19b39aaadc5a5bcc4e8d3b2",
+   "vertices": 129999,
+   "triangles": 243447
+  },
+  "a99b3bae84d72bb176a0": {
+   "source_url": "https://robertsspaceindustries.com/media/l8fs5ivw36mdvr/source/RSI-Polaris.ctm",
+   "bytes": 3968975,
+   "sha256": "7f03de5a897f4fde4f6385cf89c702cca4107638da55759689e4283333310ce5",
+   "vertices": 409297,
+   "triangles": 839714
+  },
+  "e69655aa209ad166b5a9": {
+   "source_url": "https://robertsspaceindustries.com/media/0lxkekoaagvfrr/source/MISC-Prospector.ctm",
+   "bytes": 2343054,
+   "sha256": "02d83535c43f3c50119c1cc8956a8adf0c17da1b724362e8ff2e0925be998f8c",
+   "vertices": 231645,
+   "triangles": 408868
+  },
+  "e34831e815c473f8af95": {
+   "source_url": "https://media.robertsspaceindustries.com/fdxvamrt7opj4/source.ctm",
+   "bytes": 2037585,
+   "sha256": "b42e232164c3056fbd03c259476fa5e4d83b037806e9a1c6bc8d7f00a6b21169",
+   "vertices": 262862,
+   "triangles": 479016
+  },
+  "02671d4910094414acf2": {
+   "source_url": "https://media.robertsspaceindustries.com/7mcyjsqdebw9j/source.ctm",
+   "bytes": 2814190,
+   "sha256": "681d556a07db0af15191334670aa57d7b3fd4069cd5344785d7c33e453c88f0e",
+   "vertices": 319485,
+   "triangles": 584423
+  },
+  "5f1dcbcddbb78adc5091": {
+   "source_url": "https://media.robertsspaceindustries.com/glwpu3nj4csmg/source.ctm",
+   "bytes": 1507796,
+   "sha256": "ea6a16f4a444c87b20170ff8a510f16462ae4d323f9cfdb3c65ee3d394ca2240",
+   "vertices": 164325,
+   "triangles": 310440
+  },
+  "132f64b24b5845f4fd72": {
+   "source_url": "https://media.robertsspaceindustries.com/63n6mkbmv7vhv/source.ctm",
+   "bytes": 4358484,
+   "sha256": "edf032bc7b1de1f30ccf0200acc3422d74ac4169bf1aff65383171e414370882",
+   "vertices": 577554,
+   "triangles": 883118
+  },
+  "693feb324090ff0384e3": {
+   "source_url": "https://media.robertsspaceindustries.com/dan0rejz1q270/source.ctm",
+   "bytes": 4004039,
+   "sha256": "1bf85858a0809c3e5c52a445668bd5305e3084e891fb322b826c7295f6122a3b",
+   "vertices": 415444,
+   "triangles": 709344
+  },
+  "090aa79844ece15bdd6f": {
+   "source_url": "https://media.robertsspaceindustries.com/ed2k9ve63sy9q/source.ctm",
+   "bytes": 1984348,
+   "sha256": "72f8d40ee3f45ebabee7b981188b8f75b4ea6b6c421c6a7fb3ab5a23287e977a",
+   "vertices": 370666,
+   "triangles": 734341
+  },
+  "ae790ddef24c0ac7395f": {
+   "source_url": "https://media.robertsspaceindustries.com/rxfh5x5wynvo3/source.ctm",
+   "bytes": 2916562,
+   "sha256": "4ab7273f36bc51b20f5deea54d47459c87f7b5edf6f6cf29c688805aa78b8bce",
+   "vertices": 406311,
+   "triangles": 799899
+  },
+  "93919cecaf913b840f4a": {
+   "source_url": "https://media.robertsspaceindustries.com/b7tvpl7woo3s1/source.ctm",
+   "bytes": 2434990,
+   "sha256": "77465a47d9e425258f1d9d2d665128ba7882ab9bd27e406d0c33e30cb0524ca3",
+   "vertices": 436751,
+   "triangles": 853903
+  },
+  "367ab0bef714f83d2662": {
+   "source_url": "https://media.robertsspaceindustries.com/eu1z5597qmefo/source.ctm",
+   "bytes": 586345,
+   "sha256": "581685c1e2e351780e0af8b8f59ab70b9cd9297b14714291ac678909bd05bbbf",
+   "vertices": 109305,
+   "triangles": 198350
+  },
+  "6d5533ee72b6573c1e7d": {
+   "source_url": "https://robertsspaceindustries.com/media/bitttll0saevhr/source/Razor_31_v2.ctm",
+   "bytes": 707037,
+   "sha256": "33d22505c27dce299539afd09dfd8ef8a3e5045a9df3edd3801035727d9cb191",
+   "vertices": 72194,
+   "triangles": 132369
+  },
+  "e112429a0b0f5e0dec17": {
+   "source_url": "https://robertsspaceindustries.com/media/vu9g4x11mfr9sr/source/MISC_RAZOR_EX.ctm",
+   "bytes": 740132,
+   "sha256": "043fe0b645d3f451e62dd48b8a81ac65ba2ac193da5ff6df3b518563b2f62d44",
+   "vertices": 137949,
+   "triangles": 246543
+  },
+  "5f679867fe8616efeca3": {
+   "source_url": "https://robertsspaceindustries.com/media/s0o6a3dw3x2hzr/source/MISC_RAZOR_LX.ctm",
+   "bytes": 783899,
+   "sha256": "48878a1e7069101484ec278331b9a37cb77319b30dc2bebd5c5e76ffd35c87ee",
+   "vertices": 147304,
+   "triangles": 260027
+  },
+  "5a2d024e47f1cbbcc0b9": {
+   "source_url": "https://robertsspaceindustries.com/media/dsofjsnag9vvkr/source/AEGIS-Reclaimer.ctm",
+   "bytes": 6986558,
+   "sha256": "1469ee3859a85bc1c8001ece7e7bb7d08d91ce37453b8158d6d6a1fcabb85105",
+   "vertices": 802166,
+   "triangles": 747803
+  },
+  "bcb9b10196e0c190497f": {
+   "source_url": "https://media.robertsspaceindustries.com/bllb5imymjgi5/source.ctm",
+   "bytes": 4120759,
+   "sha256": "684497de820cd2c93560981a37d115c6f408905b009d8dc30be95a5aaabed7cc",
+   "vertices": 552368,
+   "triangles": 946727
+  },
+  "70a6236038bc3dad0f92": {
+   "source_url": "https://robertsspaceindustries.com/media/ggvscct10a5hwr/source/MISC-Reliant.ctm",
+   "bytes": 1077227,
+   "sha256": "d9f759c41303176b19acae396426e1e95e0c0f4c06c5acdcaf4ba7ad94690ffe",
+   "vertices": 112102,
+   "triangles": 215199
+  },
+  "e02f05690d055a797630": {
+   "source_url": "https://robertsspaceindustries.com/media/wsx2jml4c0tb3r/source/MISC-Reliant-News.ctm",
+   "bytes": 1552505,
+   "sha256": "e3182c4a25da1f358f64c920521a58ae59a5072810cad20b620620ec8f96e450",
+   "vertices": 167340,
+   "triangles": 310573
+  },
+  "3ab5e9bc6a25078fd0e9": {
+   "source_url": "https://robertsspaceindustries.com/media/8ivsmrhvb606sr/source/MISC-Reliant-Researcher.ctm",
+   "bytes": 1320928,
+   "sha256": "6af5d67b6588582308332e6453107ebc496c338cc9f750a59100129c32dda02d",
+   "vertices": 144826,
+   "triangles": 286354
+  },
+  "50b3ac500826d6e12f10": {
+   "source_url": "https://robertsspaceindustries.com/media/a3vl48xznz5x1r/source/MISC-Reliant-Skirmisher-1.ctm",
+   "bytes": 1505501,
+   "sha256": "9f1a1d91aa4a4cea5e021673a9fee51024510b36f294d6baa617e4bdfd4f87c5",
+   "vertices": 166005,
+   "triangles": 310231
+  },
+  "56675a6fa402b021c73d": {
+   "source_url": "https://robertsspaceindustries.com/media/h3h448c01rik3r/source/AEGIS-Retaliator.ctm",
+   "bytes": 1895844,
+   "sha256": "fe3accd72aeb173ca42526907181e629bd1892c2cd6c495cb3e3d0ba1248af6d",
+   "vertices": 246141,
+   "triangles": 608013
+  },
+  "9994988c3f9a07b4a637": {
+   "source_url": "https://media.robertsspaceindustries.com/z4lomjfwpmz1p/source.ctm",
+   "bytes": 1399999,
+   "sha256": "8fd2e2db438465fa34189474904c0d13266240ae229c97bbb634be575c2bfd41",
+   "vertices": 154539,
+   "triangles": 281245
+  },
+  "07c7eebaae5068f053b1": {
+   "source_url": "https://media.robertsspaceindustries.com/lkolu1566gbhk/source.ctm",
+   "bytes": 1645520,
+   "sha256": "5dadfd2c69c2604940e1691318e73b22083fee39f82e274e053625fb8b92a81e",
+   "vertices": 203547,
+   "triangles": 374664
+  },
+  "1465940b0c8ff2e30cec": {
+   "source_url": "https://media.robertsspaceindustries.com/pmt7d034o4ery/source.ctm",
+   "bytes": 2046372,
+   "sha256": "b953f5b5ed894f4c4aa0333186bbe62932e8f69defa53d0e331e52fa0d048b6d",
+   "vertices": 250747,
+   "triangles": 454782
+  },
+  "7168979330f0acd1723b": {
+   "source_url": "https://robertsspaceindustries.com/media/u504isq8qo05fr/source/Citcon_concept.ctm",
+   "bytes": 3087370,
+   "sha256": "10bb9a410f6eb01f47e24c896c8852622afa0b4c7f35b1d179e9fd823b391ac7",
+   "vertices": 342587,
+   "triangles": 621882
+  },
+  "3c9b077233baec9f0ffb": {
+   "source_url": "https://robertsspaceindustries.com/media/00pzvgs3qq7pnr/source/9-AEGIS-Sabre-Comet.ctm",
+   "bytes": 3087370,
+   "sha256": "10bb9a410f6eb01f47e24c896c8852622afa0b4c7f35b1d179e9fd823b391ac7",
+   "vertices": 342587,
+   "triangles": 621882
+  },
+  "cbcee269561161e2ed56": {
+   "source_url": "https://media.robertsspaceindustries.com/3alow35h5klq4/source.ctm",
+   "bytes": 1480365,
+   "sha256": "c1bc910c3901f0c7550c5023dbe35781139fb112aea692db12c6d8ad2afc875b",
+   "vertices": 159684,
+   "triangles": 295099
+  },
+  "7a6336327d2356402277": {
+   "source_url": "https://media.robertsspaceindustries.com/7dvlji7ppe2s4/source.ctm",
+   "bytes": 787474,
+   "sha256": "3d875774e1ca255c70a0cd1246afaeaabffb67ec2eab1a560a421b8f9c24666f",
+   "vertices": 82486,
+   "triangles": 151695
+  },
+  "9a7b3c246ef7b2872a79": {
+   "source_url": "https://robertsspaceindustries.com/media/t6ohbfjwlj9mfr/source/AEGIS_RAVEN-2.ctm",
+   "bytes": 1922797,
+   "sha256": "3374c10dcfe0240b2fd68fd0b500db4d5194e0cc9dc490316233e0446e9f82f5",
+   "vertices": 248810,
+   "triangles": 452508
+  },
+  "27d7f5db43c147f70bfc": {
+   "source_url": "https://media.robertsspaceindustries.com/pfeomepewc3gu/source.ctm",
+   "bytes": 2133688,
+   "sha256": "e8e1b785c67aebaa380dc9b32911297db0ec69b6e6a70694445ae173c1e5a7bf",
+   "vertices": 265602,
+   "triangles": 451882
+  },
+  "df23524fb77dcc6aa2e8": {
+   "source_url": "https://media.robertsspaceindustries.com/0qmls99k6e1kl/source.ctm",
+   "bytes": 1986204,
+   "sha256": "0203c5e638f9afedb0fcd2ece9c8ba15e0eb6d3cac745542bc33ea4bd9880cae",
+   "vertices": 226104,
+   "triangles": 427694
+  },
+  "5ccf141b19196cda9c6d": {
+   "source_url": "https://media.robertsspaceindustries.com/x363ia21xbtwy/source.ctm",
+   "bytes": 2545873,
+   "sha256": "65faeb2d9dc9f4a0f189d78679275b5c77942420dc26bf150be6529e7190c79b",
+   "vertices": 317939,
+   "triangles": 633531
+  },
+  "e89a0d49667ae2d462cf": {
+   "source_url": "https://media.robertsspaceindustries.com/3rh0gzlnyxb3y/source.ctm",
+   "bytes": 3417750,
+   "sha256": "6ac5461c9321bddaea48714d88fd9a6330f570b052aa8bc62b6e815a4d10a861",
+   "vertices": 442227,
+   "triangles": 796878
+  },
+  "ea9371de4f7e433de31f": {
+   "source_url": "https://robertsspaceindustries.com/media/21qi67il3hjrar/source/VANDUUL-Scythe4.ctm",
+   "bytes": 2011076,
+   "sha256": "e4ed345cdfc7d025ba39dbae8db2b548ac5ac0ad3b3e4583cc5f91d538f9673c",
+   "vertices": 245903,
+   "triangles": 333933
+  },
+  "c0f5d874456f9f3c013a": {
+   "source_url": "https://media.robertsspaceindustries.com/ktkmd5mcbr0k1/source.ctm",
+   "bytes": 2878143,
+   "sha256": "35ba6f1bc3767c2dd2136dbd8a59886415ccf5b5d02b3ff3b369964318f38693",
+   "vertices": 348689,
+   "triangles": 521556
+  },
+  "56b1ebf332c02b5f36a9": {
+   "source_url": "https://media.robertsspaceindustries.com/dy924i9vr9wz6/source.ctm",
+   "bytes": 1124465,
+   "sha256": "9f9983626a2a31d473bf848163d32135d28e7eb022038adfcef9aaffefa54d8e",
+   "vertices": 165307,
+   "triangles": 282421
+  },
+  "f16c89316331afa6ed3e": {
+   "source_url": "https://media.robertsspaceindustries.com/s476on9y6k89x/source.ctm",
+   "bytes": 3401518,
+   "sha256": "da7b81a9ff2a8d70a2de301ac6a8066c4d0d00f905a681400d8662b7be2f27b3",
+   "vertices": 549608,
+   "triangles": 1035242
+  },
+  "a3a7ae5b50c12e72bcc0": {
+   "source_url": "https://robertsspaceindustries.com/media/5vy3qbg8wwm7jr/source/MISC-Starfarer-NEW.ctm",
+   "bytes": 2643708,
+   "sha256": "a51600d8451d9997b67efa13fdeaf9ab06338ab455cc5dd0edbd7e5f6e48050a",
+   "vertices": 291661,
+   "triangles": 502582
+  },
+  "a248f811fa15be34314d": {
+   "source_url": "https://robertsspaceindustries.com/media/czc4kuisdi8p4r/source/MISC-StarFarer.ctm",
+   "bytes": 5201613,
+   "sha256": "6e227821fa27568693b8d592dfe68ef27cb5dce6eb98c15ff1a1fa7ee4f7354d",
+   "vertices": 1009300,
+   "triangles": 1199984
+  },
+  "ccdfc265ff0ec209644b": {
+   "source_url": "https://media.robertsspaceindustries.com/530mcyp8ze0k7/source.ctm",
+   "bytes": 3818279,
+   "sha256": "b412b310b368c9a8678f492edf73292665a2a131ff36e3e19064824367e1a092",
+   "vertices": 477706,
+   "triangles": 975371
+  },
+  "282ce9a9b1afbb053acc": {
+   "source_url": "https://media.robertsspaceindustries.com/wdzjq0i1s45md/source.ctm",
+   "bytes": 4094393,
+   "sha256": "850ed08f4b93bf6594a77c3fa1ef4ed98cc17684d2f7751513ab0588a55014af",
+   "vertices": 477572,
+   "triangles": 976694
+  },
+  "e59b515dd6b8bf7ef925": {
+   "source_url": "https://media.robertsspaceindustries.com/lpj7ql9st3rse/source.ctm",
+   "bytes": 1373667,
+   "sha256": "f9c248ebbe8fe4093cdd5aafc3bfbb6479b9fcafedf0f0535b95a06ce8f13d1b",
+   "vertices": 138012,
+   "triangles": 209227
+  },
+  "63d644e889550315fcb1": {
+   "source_url": "https://media.robertsspaceindustries.com/chon0e6cyh4ap/source.ctm",
+   "bytes": 2448210,
+   "sha256": "0dde021c92233deead72fd93e9189ac7567227217b2d7b6c94896ffb0453e163",
+   "vertices": 260266,
+   "triangles": 441396
+  },
+  "a6a01789e3381f727884": {
+   "source_url": "https://media.robertsspaceindustries.com/n1672tvhloxum/source.ctm",
+   "bytes": 1412173,
+   "sha256": "212310741f57b7bbea31e22735b08b3e709e8feb43a35d78ac9f58b263b8fe2f",
+   "vertices": 180967,
+   "triangles": 339213
+  },
+  "f6ea4cc77257a4c8fd62": {
+   "source_url": "https://media.robertsspaceindustries.com/3ktsv52k62t3u/source.ctm",
+   "bytes": 1673968,
+   "sha256": "87f3dc11f1b75bb81b0819f5b14fbff75a1e75831064b6c9de170a91da2ce596",
+   "vertices": 172304,
+   "triangles": 322399
+  },
+  "beb5be2af2ffa35d1fce": {
+   "source_url": "https://media.robertsspaceindustries.com/f9pk8cfy0dclh/source.ctm",
+   "bytes": 1671351,
+   "sha256": "3d6cfcdbe0ebe7b9235aa11e09dc0e23d584700d4ab9e43a25e0540810841453",
+   "vertices": 208247,
+   "triangles": 361008
+  },
+  "74317c9380e0379c07c9": {
+   "source_url": "https://media.robertsspaceindustries.com/qy4irmrigsx1a/source.ctm",
+   "bytes": 991614,
+   "sha256": "15c95c4c026b5dabc2cc7324d064a70386c82ed89a3bd45d3865c1520467f5e9",
+   "vertices": 86865,
+   "triangles": 162402
+  },
+  "474e35689fb366f38d95": {
+   "source_url": "https://media.robertsspaceindustries.com/19lrc087lssxz/source.ctm",
+   "bytes": 2031544,
+   "sha256": "5d2dcbcfa50f449df28c8576889a2582dc7c7ebaf24399c0926579e8747c252a",
+   "vertices": 291100,
+   "triangles": 510141
+  },
+  "5bb00abf22a07b494203": {
+   "source_url": "https://media.robertsspaceindustries.com/v20xo7hoq8txv/source.ctm",
+   "bytes": 1923683,
+   "sha256": "38d01bbde2e6ca376ebb593824fe7781b5b118238416137e83a3d5e5daf20f93",
+   "vertices": 278045,
+   "triangles": 491395
+  },
+  "fcf1059ae7a7c423d94c": {
+   "source_url": "https://robertsspaceindustries.com/media/uoywzrnpv3ccyr/source/Terrapin_31_v2.ctm",
+   "bytes": 582431,
+   "sha256": "f4c94b21e944870a1cec4f4a30b481681862c180e61206fd982ffa431df8a179",
+   "vertices": 58656,
+   "triangles": 100954
+  },
+  "708435f82bc8701f211b": {
+   "source_url": "https://media.robertsspaceindustries.com/ybnxogutqokdt/source.ctm",
+   "bytes": 1834461,
+   "sha256": "410427710369a1160175d23e0f85338111f8b4f811f111d48dfe568df0cf59f9",
+   "vertices": 208024,
+   "triangles": 372867
+  },
+  "a5c40f327bdfd47b61f0": {
+   "source_url": "https://media.robertsspaceindustries.com/h8ltm795547gf/source.ctm",
+   "bytes": 2490230,
+   "sha256": "7fd86a3e9a66ab0c04b51561f42bc09b74f1aae90d03a7a6e1ef94382e6e83f9",
+   "vertices": 247837,
+   "triangles": 430111
+  },
+  "c5258168d0f649e7b8f9": {
+   "source_url": "https://media.robertsspaceindustries.com/w7xq8tyc2esqv/source.ctm",
+   "bytes": 4479792,
+   "sha256": "0e6b185241d7e72e789d4745b991eab38c7fdf69403b242f28ab5c80b24f95bc",
+   "vertices": 464460,
+   "triangles": 800373
+  },
+  "666d56115660d8c46077": {
+   "source_url": "https://media.robertsspaceindustries.com/01ym5jdsmj116/source.ctm",
+   "bytes": 972973,
+   "sha256": "af91756eba80a39c4b6b6ba70d7698a8880ec43aaa738c35fb863c0f7c3e6af4",
+   "vertices": 113096,
+   "triangles": 182232
+  },
+  "ac9355de5259c1c98d19": {
+   "source_url": "https://media.robertsspaceindustries.com/rtahvu6tt659t/source.ctm",
+   "bytes": 2204270,
+   "sha256": "c8cd017f00ee7b671f9083691f46a5018c48c671670a09bcb63c48d9c2187f4b",
+   "vertices": 247594,
+   "triangles": 477684
+  },
+  "7e56a736c0413f1b48df": {
+   "source_url": "https://robertsspaceindustries.com/media/7n06n2u3pz8b4r/source/ANVIL_VALKYRIE2.ctm",
+   "bytes": 3536617,
+   "sha256": "2a8f5d7fee1afc9a697e7dfa9c2d99768369d445b4c7934b5ab780d0ede361f6",
+   "vertices": 398322,
+   "triangles": 723735
+  },
+  "d2a96a720df3def94356": {
+   "source_url": "https://media.robertsspaceindustries.com/gnuun3ggh8pe3/source.ctm",
+   "bytes": 1029980,
+   "sha256": "6733b7e24a15418c831fff8ffdbb712e67181d7a18e88cf5e7744dd7ebc14db5",
+   "vertices": 210245,
+   "triangles": 360551
+  },
+  "d8045b5a47138c749119": {
+   "source_url": "https://robertsspaceindustries.com/media/8l566ksz0lnh5r/source/AEGIS_VANGUARD_HOPLITE.ctm",
+   "bytes": 1392496,
+   "sha256": "ea4878f284b0a08844fac6f473eb5a35b9848a20340994f583e4f186428ac960",
+   "vertices": 232770,
+   "triangles": 416700
+  },
+  "44f62a959d6ba41c305a": {
+   "source_url": "https://media.robertsspaceindustries.com/dqv0nm058q9xx/source.ctm",
+   "bytes": 1258309,
+   "sha256": "891678350b91c428d1ef3c29df56e55615d50d6447671e57595b8ec12e0aeb72",
+   "vertices": 246858,
+   "triangles": 444822
+  },
+  "a1fc6f50fc4214777a38": {
+   "source_url": "https://robertsspaceindustries.com/media/jgq01rt1qdc35r/source/AEGIS-Vanguard.ctm",
+   "bytes": 3961632,
+   "sha256": "23ff255349225fd1d0a48d7405fc8f6b7bd4e4fff995ae7321fb191f518209d7",
+   "vertices": 466849,
+   "triangles": 836985
+  },
+  "7ed8fe24925c1c401407": {
+   "source_url": "https://robertsspaceindustries.com/media/6a5ypzjqsi3str/source/AEGIS_VULCAN.ctm",
+   "bytes": 4846396,
+   "sha256": "4c4074c7c7b68b3c876cae4d45600d17adec276d62c43521664685284a6dfa2a",
+   "vertices": 737508,
+   "triangles": 1288107
+  },
+  "e4b27c3e99e2cafe1019": {
+   "source_url": "https://robertsspaceindustries.com/media/8jveur81q9gsyr/source/DRAKE_VULTURE.ctm",
+   "bytes": 3850533,
+   "sha256": "ea540bcf0c1671761440ea75581838859b7955510ed7123422d4b9e51579fcea",
+   "vertices": 510088,
+   "triangles": 1004670
+  },
+  "9e593b67a2362675b989": {
+   "source_url": "https://robertsspaceindustries.com/media/tyhft6nzbm7car/source/ORIGIN_X1.ctm",
+   "bytes": 3519219,
+   "sha256": "263ce3df61e28c3e1f65bf197d0fba06993d9e788d21ad11bb8ba666a251c38a",
+   "vertices": 408141,
+   "triangles": 818890
+  },
+  "f8ba56d39f64fa17fa04": {
+   "source_url": "https://robertsspaceindustries.com/media/8bzyhqppqtpf0r/source/ORIGIN_X1_VELOCITY.ctm",
+   "bytes": 2055460,
+   "sha256": "3ef27cd42cb27d33dc9da391391360b1bfc0a6d909df6501716cb645abc47ad6",
+   "vertices": 244231,
+   "triangles": 493317
+  },
+  "11e32f42f323b18e941f": {
+   "source_url": "https://media.robertsspaceindustries.com/jiqmrhig5saho/source.ctm",
+   "bytes": 1047854,
+   "sha256": "fb9ef595afaee26b512a639a5c82b3152a3b66e54ae9cbded0af92a8fc21d315",
+   "vertices": 114461,
+   "triangles": 189658
+  },
+  "2c00a4d3dd887ccc6c7b": {
+   "source_url": "https://media.robertsspaceindustries.com/3pkp6c6k9ulya/source.ctm",
+   "bytes": 1009980,
+   "sha256": "b13b752060ac28a34cc867067845a38fdb02229c7d4e78f7bc0bc677d5bc12d9",
+   "vertices": 113782,
+   "triangles": 188242
+  },
+  "1d0fe28f9bc6dfad14f8": {
+   "source_url": "https://media.robertsspaceindustries.com/5hkahlymu8xjj/source.ctm",
+   "bytes": 1207567,
+   "sha256": "a579d871375cb61c0ad1e917259de0ab810b4c4f8179b77e7634f06da64b7ac0",
+   "vertices": 148579,
+   "triangles": 247249
+  }
+ },
+ "unmapped_classes": [
+  "AEGS_Idris_P_Collector_Military",
+  "AEGS_Reclaimer_Showdown",
+  "AEGS_Sabre_Firebird_Collector_Milt",
+  "AEGS_Sabre_Peregrine_Collector_Competition",
+  "ANVL_Asgard_Collector_Military",
+  "ANVL_Ballista_Dunestalker",
+  "ANVL_Ballista_Snowblind",
+  "ANVL_C8X_Pisces_Expedition",
+  "ANVL_Hornet_F7A_Mk2_Exec_Military",
+  "ANVL_Hornet_F7A_Mk2_Exec_Stealth",
+  "ANVL_Hornet_F7CM_Mk2",
+  "ANVL_Hornet_F7CM_Mk2_Heartseeker",
+  "ANVL_Hornet_F7_Mk2_Collector_Mod",
+  "ANVL_Lightning_F8",
+  "ANVL_Lightning_F8C_Collector_Military",
+  "ANVL_Lightning_F8C_Collector_Stealth",
+  "ANVL_Lightning_F8C_Exec_Military",
+  "ANVL_Lightning_F8C_Exec_Stealth",
+  "ANVL_Terrapin_Medic_Collector_Medic",
+  "ARGO_ATLS_GEO_Collector_Grad01",
+  "ARGO_ATLS_GEO_Collector_Grad02",
+  "ARGO_ATLS_GEO_Collector_Grad03",
+  "ARGO_ATLS_GEO_IKTI",
+  "ARGO_ATLS_GEO_IKTI_NTLS",
+  "ARGO_ATLS_IKTI",
+  "ARGO_ATLS_IKTI_ARGOS",
+  "ARGO_MOLE_BTALA",
+  "ARGO_MPUV",
+  "ARGO_MPUV_1T",
+  "ARGO_MPUV_Transport",
+  "ARGO_RAFT_Collector_Indust",
+  "CRUS_Intrepid_Collector_Indust",
+  "CRUS_Spirit_A1",
+  "CRUS_Spirit_C1_Civilian",
+  "CRUS_Starfighter_Inferno",
+  "CRUS_Starfighter_Inferno_Collector_Military",
+  "CRUS_Starfighter_Ion_Collector_Stealth",
+  "CRUS_Starlifter_A2_Collector_Military",
+  "DRAK_Caterpillar_Pirate",
+  "DRAK_Clipper_Collector_Military",
+  "DRAK_Command_Module",
+  "DRAK_Corsair_Exec_Military",
+  "DRAK_Corsair_Exec_StealthIndustrial",
+  "DRAK_Cutlass_Black_Exec_Military",
+  "DRAK_Cutlass_Black_Exec_Stealth",
+  "DRAK_Dragonfly_Pink",
+  "DRAK_Golem_BTALA",
+  "DRAK_Golem_Collector_Indust",
+  "ESPR_Prowler_Utility_Collector_Indust",
+  "GAMA_Syulen_Exec_Military",
+  "GAMA_Syulen_Exec_Stealth",
+  "GLSN_Basher",
+  "GLSN_Shiv",
+  "KRIG_L21_Wolf_Collector_Military",
+  "KRIG_L21_Wolf_Collector_Stealth",
+  "KRIG_L22_AlphaWolf_Collector_Military",
+  "MISC_Fortune_Collector_Industrial",
+  "MISC_Prospector_BTALA",
+  "MISC_Prospector_Collector_Indust",
+  "MISC_Starlancer_Max_Collector_Indust",
+  "MISC_Starlancer_TAC_Collector_Military",
+  "MRAI_Guardian_MX_Collector_Military",
+  "MRAI_Guardian_Military",
+  "MRAI_Guardian_QI_Collector_Indust",
+  "ORIG_600i",
+  "ORIG_600i_BIS2951",
+  "ORIG_600i_Executive_Edition",
+  "RSI_Apollo_Triage_Collector_Stealth",
+  "RSI_Constellation_Taurus_GS_Military",
+  "RSI_Lynx",
+  "RSI_Meteor_Collector_Military",
+  "RSI_Meteor_Collector_Stealth",
+  "RSI_Scorpius_Stealth",
+  "RSI_Ursa_Medivac_Stealth",
+  "RSI_Zeus_ES_Collector_Indust",
+  "VNCL_Mauler",
+  "VNCL_Scythe",
+  "XIAN_Nox_Collector_Mod"
+ ]
+}

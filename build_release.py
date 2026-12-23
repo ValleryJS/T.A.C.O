@@ -16,6 +16,10 @@ if len(sys.argv)>1 and sys.argv[1]!=VERSION:
 
 def main():
     if sys.platform!='win32': raise SystemExit('Build on Windows: PyInstaller does not cross-compile.')
+    # Fail before creating a preview if the verified compact assets were not installed.
+    from scripts.build_holo_pack import manifest, validate_sample
+    for mid in manifest()['meshes']:
+        validate_sample(ROOT/'data'/'holograms'/(mid+'.npz'))
     # Match the existing REDLINE radar-style tray icon at Windows shell sizes.
     from PIL import Image,ImageDraw
     (ROOT/'build').mkdir(exist_ok=True)
