@@ -33,6 +33,9 @@ def main():
             assert parse_intel(request(host,'','intel',query)).system.effective_level=='UNKNOWN'
             assert request(host,key,'incidents',{**query,'kind':'missile'})['accepted']
             assert parse_intel(request(host,'','intel',query)).location.level=='ELEVATED'
+            assert request(host,key,'manual-incidents',{**query,'kind':'gate_camping'})['accepted']
+            manual=parse_intel(request(host,'','intel',query)).location
+            assert manual.manual_total==1 and manual.total==1 and manual.manual_level=='ELEVATED'
             print('Python client ↔ Node API loopback integration passed')
         finally:
             service.terminate()

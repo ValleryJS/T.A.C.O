@@ -20,6 +20,7 @@ KEY = re.compile(r'[A-Za-z0-9_-]{43}\Z')
 LEVELS = ('UNKNOWN', 'ELEVATED', 'HIGH', 'CRITICAL')
 MINIMUM_LEVELS = ('UNKNOWN', 'LOW', 'ELEVATED', 'HIGH', 'CRITICAL')
 HEARTBEAT_INTERVAL = 60
+MANUAL_KINDS = {'radar_lock':'Radar lock','missile':'Incoming missile','hostile_activity':'Hostile activity','gate_camping':'Gate camping','piracy':'Piracy'}
 DEFAULT_ORIGIN = 'https://sentinel-api.redline-arsenal.net'
 REFRESH = 15
 EXPIRE = 30
@@ -46,8 +47,12 @@ def scope(shard, system, location=''):
     return Scope(digest, system, location)
 
 
+def current_scope(snapshot):
+    return scope(snapshot.shard_id,snapshot.current_system_id,snapshot.current_location_id) if snapshot.game_state=='IN_GAME' else None
+
+
 def query_scope(destination):
-    return scope(destination.shard_id,destination.system_id,destination.id) if destination and destination.id else None
+    return scope(destination.shard_id,destination.system_id,destination.id) if destination else None
 
 
 @dataclass(frozen=True)
@@ -60,10 +65,14 @@ class Risk:
     last_age_seconds: int | None
     minimum_level: str = 'UNKNOWN'
     contributors: int | None = None
+    manual_total: int = 0
+    manual_reporters: int = 0
+    manual_level: str = 'UNKNOWN'
+    manual_last_age_seconds: int | None = None
 
     @property
     def effective_level(self):
-        return max((self.level, self.minimum_level), key=MINIMUM_LEVELS.index)
+        return max((self.level,self.manual_level,self.minimum_level), key=MINIMUM_LEVELS.index)
 
 
 @dataclass(frozen=True)
@@ -92,7 +101,13 @@ def risk(value):
     if minimum not in MINIMUM_LEVELS or (contributors is not None and
             (type(contributors) is not int or not 0<=contributors<=1000)):
         raise ValueError('Invalid risk minimum or coverage')
-    return Risk(value['level'],total,reporters,locks,missiles,age,minimum,contributors)
+    mt,mr,ml,ma=(value.get('manual_total',0),value.get('manual_reporters',0),value.get('manual_level','UNKNOWN'),value.get('manual_last_age_seconds'))
+    if (type(mt) is not int or type(mr) is not int or not 0<=mr<=mt<=1000000 or
+            ml not in ('UNKNOWN','ELEVATED','HIGH') or
+            (mt and (not mr or ml== 'UNKNOWN' or type(ma) is not int or not 0<=ma<900)) or
+            (not mt and (mr or ml!='UNKNOWN' or ma is not None))):
+        raise ValueError('Invalid manual report data')
+    return Risk(value['level'],total,reporters,locks,missiles,age,minimum,contributors,mt,mr,ml,ma)
 
 
 def parse_intel(value):
@@ -120,11 +135,11 @@ def endpoint(value):
 
 
 def request(origin, token, route, payload):
-    if route not in ('intel','incidents','heartbeat'):
+    if route not in ('intel','incidents','manual-incidents','heartbeat'):
         raise ValueError('Invalid route')
     headers={'Content-Type':'application/json','User-Agent':'REDLINE-SENTINEL-Intel/1'}
     # Public lookups must not expose even a valid contribution key.
-    if route in ('incidents','heartbeat'):
+    if route in ('incidents','manual-incidents','heartbeat'):
         if not isinstance(token,str) or not KEY.fullmatch(token):raise ValueError('Contribution key required')
         headers['Authorization']='Bearer '+token
     req=Request(f'{origin}/v1/{route}', data=json.dumps(payload,separators=(',',':')).encode(),
@@ -166,6 +181,7 @@ class Network:
         self.enabled=False;self.share=False;self.coverage=False;self.origin='';self.token=''
         self.generation=0;self.thread=None;self.results=queue.Queue()
         self.pending=deque(maxlen=8);self.tracker=IncidentTracker()
+        self.manual_pending=deque(maxlen=4);self.manual_context=None;self.manual_status='Off';self.next_manual=0
         self.next_lookup=0;self.lookup=None;self.cached=None;self.cache_at=0;self.min_lookup=0
         self.status='Disabled (local-only)'
         self.report_status='Off'
@@ -187,6 +203,7 @@ class Network:
         self.share=True;self.token=token;self.coverage=bool(coverage)
         self.heartbeat_status='Waiting for eligible live telemetry' if self.coverage else 'Off'
         self.report_status='Waiting for inferred incident'
+        self.manual_status='Waiting for live location'
 
     def disable_reporting(self):
         # Drop pending events and invalidate in-flight results. Public lookup
@@ -194,6 +211,7 @@ class Network:
         self.generation+=1
         self.share=False;self.coverage=False;self.token=''
         self.pending.clear();self.tracker.reset();self.next_lookup=0
+        self.manual_pending.clear();self.manual_context=None;self.manual_status='Off';self.next_manual=0
         self.report_status='Off'
         self.heartbeat_status='Off';self.presence_context=None;self.next_heartbeat=0
 
@@ -206,6 +224,7 @@ class Network:
         self.generation+=1
         self.lookup=None;self.cached=None;self.cache_at=0;self.next_lookup=0
         self.pending.clear();self.tracker.reset()
+        self.manual_pending.clear();self.manual_context=None;self.manual_status='Ready' if self.share else 'Off'
         if self.enabled:self.status='Public lookup enabled; waiting for live telemetry'
         self.report_status='Waiting for inferred incident' if self.share else 'Off'
         self.heartbeat_status='Waiting for eligible live telemetry' if self.coverage else 'Off'
@@ -214,13 +233,30 @@ class Network:
     def observe(self,frame,snapshot,now):
         if not self.enabled or not self.share:
             return
-        context=scope(snapshot.shard_id,snapshot.current_system_id,snapshot.current_location_id) if snapshot.game_state=='IN_GAME' else None
+        context=current_scope(snapshot)
+        if context!=self.manual_context:
+            self.manual_pending.clear();self.manual_context=context
+            self.manual_status='Ready' if context else 'Waiting for live location'
         # Coarse current-system presence only; never send a location or coordinates.
         eligible=(self.coverage and snapshot.game_state=='IN_GAME' and
                   bool(frame.get('vehicle',{}).get('state',{})))
         self.presence_context=scope(snapshot.shard_id,snapshot.current_system_id) if eligible else None
         incident=self.tracker.observe(frame,context,now)
         if incident:self.pending.append((time.monotonic(),incident))
+
+    def manual_report(self,snapshot,kind,now=None):
+        now=time.monotonic() if now is None else now
+        context=current_scope(snapshot)
+        if not self.enabled or not self.share or not self.token:
+            raise ValueError('Enable reporting with an issued key in Intel first.')
+        if not context or context!=self.manual_context:
+            raise ValueError('Current live system and shard are required.')
+        if kind not in MANUAL_KINDS:raise ValueError('Unknown incident type.')
+        if now<self.next_manual or len(self.manual_pending)>=self.manual_pending.maxlen:
+            raise ValueError('Please wait before submitting another report.')
+        self.next_manual=now+15
+        self.manual_pending.append((now,context,{'kind':kind,**context.body()}))
+        self.manual_status='Queued manual report'
 
     def result_for(self,destination,now=None):
         now=time.monotonic() if now is None else now
@@ -239,15 +275,19 @@ class Network:
                     self.status='Risk lookup unavailable';self.cached=None
                 elif kind=='incidents':self.report_status='Unavailable or key denied'
                 elif kind=='heartbeat':self.heartbeat_status='Unavailable or key denied'
+                elif kind=='manual-incidents':self.manual_status='Report failed / key denied / API update required'
             elif kind=='intel' and self.lookup==context:
                 self.cached=result;self.cache_at=now;self.status='Live Intel received'
             elif kind=='incidents':
                 self.report_status='Submitted (or duplicate/limited)'
+            elif kind=='manual-incidents':
+                self.manual_status='Manual report accepted' if result else 'Duplicate or rate limited'
+                if result:self.next_lookup=0
             elif kind=='heartbeat':
                 self.heartbeat_status='Sharing system coverage' if result else 'Coverage limited'
         if not self.enabled:return
         if not live:
-            if self.lookup or self.pending or self.tracker.current or self.presence_context:
+            if self.lookup or self.pending or self.tracker.current or self.presence_context or self.manual_pending or self.manual_context:
                 self.clear_session()
             self.status='Public lookup enabled; waiting for live telemetry'
             return
@@ -256,7 +296,11 @@ class Network:
             self.lookup=requested;self.cached=None;self.next_lookup=0
         if self.thread and self.thread.is_alive():return
         while self.pending and now-self.pending[0][0]>10:self.pending.popleft()
-        if self.pending and self.share:
+        while self.manual_pending and (now-self.manual_pending[0][0]>10 or self.manual_pending[0][1]!=self.manual_context):
+            self.manual_pending.popleft();self.manual_status='Manual report expired or location changed'
+        if self.manual_pending and self.share:
+            _,context,payload=self.manual_pending.popleft();route='manual-incidents'
+        elif self.pending and self.share:
             _,payload=self.pending.popleft();route='incidents';context=None
         elif requested and now>=max(self.next_lookup,self.min_lookup):
             payload=requested.body();route='intel';context=requested;self.next_lookup=now+REFRESH;self.min_lookup=now+2

@@ -15,7 +15,8 @@ from .sound import FakePlayer, MixerPlayer
 from .state import GameState
 from .intel import Snapshot, snapshot
 from .jump_capture import JumpCapture
-from .intel_network import Network, endpoint
+from .intel_network import Network, endpoint, current_scope
+from .dashboard import Pilot, snapshot as pilot_snapshot
 
 log = logging.getLogger('betty')
 
@@ -52,7 +53,7 @@ def demo_frame(elapsed):
         'health':.87,'shields':{'level':.65},'master_mode':{'mode':'VEHICLE_MASTER_MODE_SCM','spooled':True},
         'power':{'engines':True,'powerplants':True,'shield_generators':True,'weapons':True,'coolers':True,'life_support':True,'sensors':True},
         'annunciators':{'misl':'ANNUNCIATOR_STATE_'+misl,'prox':'ANNUNCIATOR_STATE_MAJOR_ON' if diving else 'ANNUNCIATOR_STATE_NOMINAL','thr':'ANNUNCIATOR_STATE_NOMINAL','qdrv':'ANNUNCIATOR_STATE_OFF','hit':'ANNUNCIATOR_STATE_NOMINAL'},
-        'flight':{'state':{'is_landed':False,'gear':'VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED' if t<4 else 'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED'},'settings':{'ifcs_coupled':{'enabled':True,'active':True}}, 'instruments':{'speed':130 if diving else 120,'radar_altitude':max(35,175-(t-25)*30) if diving else 1200,'altitude':1800,'vertical_speed_indicator':-30 if diving else 0,'hydrogen_fuel':.12 if 17<=t<24 else .85,'quantum_fuel':.72,'atmospheric_density':.5,'boost':{'reserves':.82,'critical':False}}}}}, 'actor':{'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_SEATED','crew_role':'ACTOR_CREW_ROLE_PILOT'},'vitals':{'oxygen':{'current':99,'max':100},'health':{'current':100,'max':100}}},'game':{'state':'GAME_STATE_IN_GAME'}}
+        'flight':{'state':{'is_landed':False,'gear':'VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED' if t<4 else 'VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED'},'settings':{'ifcs_coupled':{'enabled':True,'active':True}}, 'instruments':{'speed':130 if diving else 120,'radar_altitude':max(35,175-(t-25)*30) if diving else 1200,'altitude':1800,'vertical_speed_indicator':-30 if diving else 0,'hydrogen_fuel':.12 if 17<=t<24 else .85,'quantum_fuel':.72,'atmospheric_density':.5,'boost':{'reserves':.82,'critical':False}}}}}, 'actor':{'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_SEATED','crew_role':'ACTOR_CREW_ROLE_PILOT','player_name':'Simulation Pilot'},'vitals':{'oxygen':{'current':99,'max':100},'health':{'current':100,'max':100},'hunger':{'current':82,'max':100},'thirst':{'current':71,'max':100},'heart_rate':76}},'game':{'state':'GAME_STATE_IN_GAME'}}
 
 
 class Controller:
@@ -210,6 +211,7 @@ class Controller:
         self.player.stop()
         self.last_misl = None
         self.intel = Snapshot()
+        self.pilot = Pilot()
         c=self.settings['connection']; e=self.settings['engine']
         self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=self._ship_table.get('wing_guns',{}),weapon_names=self._weapon_names)
         self.state.full_frame = self.version == '5.0'
@@ -236,6 +238,16 @@ class Controller:
     def can_capture_jump(self):
         return (self.mode == 'Live' and self.version == '5.0' and self.conn is not None
                 and self.conn.status == 'CONNECTED' and self.last_frame is not None)
+
+    def manual_report_context(self):
+        if not self.can_capture_jump():return None
+        if time.time()-self.last_frame>self.settings['connection']['stale_after_seconds']:return None
+        return current_scope(self.intel)
+
+    def report_manual(self,kind,expected):
+        current=self.manual_report_context()
+        if not current or current!=expected:raise ValueError('Live location changed or telemetry is stale. Please retry.')
+        self.network.manual_report(self.intel,kind)
 
     def stop(self):
         self.jump_capture.stop('session stopped')
@@ -272,6 +284,7 @@ class Controller:
                 self._reset_engine()
             self.last_frame=t
             self.state.update(frame,t)
+            self.pilot=pilot_snapshot(frame) if self.version=='5.0' else Pilot()
             if self.version == '5.0' and self.mode == 'Live':
                 if self.jump_capture.active:
                     self.jump_capture.observe(frame, gap=gap)
@@ -295,6 +308,7 @@ class Controller:
                                         now-self.last_frame<=self.settings['connection']['stale_after_seconds'])
         if self.mode != 'Live' or (self.conn and self.conn.status != 'CONNECTED'):
             self.intel = Snapshot()
+            if self.mode!='Simulation':self.pilot=Pilot()
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:
             self.last_frame=None;self.processing_lag_ms=None;self._reset_engine()
         elif self.last_frame is not None and not raw:

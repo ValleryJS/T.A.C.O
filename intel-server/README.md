@@ -1,6 +1,6 @@
 # SENTINEL Intel Network: public-read pilot backend
 
-This is a low-volume pilot service with public aggregate lookup and individually keyed contributions, not a production-hardened backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The operator has confirmed the initial key administration portal works on the VPS; the 0.1.14-alpha backend update still needs deployment and acceptance. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
+This is a low-volume pilot service with public aggregate lookup and individually keyed contributions, not a production-hardened backend. It uses Node.js 24 and its built-in HTTP and SQLite modules (no npm install, no external database needed). The operator has confirmed the initial key administration portal works on the VPS; subsequent backend updates still need deployment and acceptance. The initial SQLite choice keeps this pilot isolated; MariaDB migration can be planned once traffic and retention needs are known.
 
 ## Local trial
 
@@ -208,12 +208,21 @@ cannot send heartbeats until the backend is updated.
 
 ## API v1
 
-All POST endpoints accept application/json. Both `/v1/incidents` and `/v1/heartbeat` require `Authorization: Bearer <issued-key>`. Public lookup ignores Authorization; even reporting clients omit this header on reads. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
+All POST endpoints accept application/json. `/v1/incidents`, `/v1/manual-incidents` and `/v1/heartbeat` require `Authorization: Bearer <issued-key>`. Public lookup ignores Authorization; even reporting clients omit this header on reads. Requests are capped at 2 KiB. IDs use a conservative ASCII record-ID format (max 160 chars); unknown/invalid identifiers are not guessed. The shard field is the shared SHA-256 digest of UTF-8 `sentinel-shard-v1:<official shard_id>`, not raw shard ID. The server never accepts player names, position, timestamps, arbitrary event descriptions, or raw data.
 
 - `GET /v1/health`: readiness, no game data.
 - `POST /v1/intel`: exact keys `shard, system, location`. Public aggregate counts for that system and (if provided) exact location ID in that shard; no reporter identities, individual incidents or credentials returned. Independent global budget of 600 public lookups/minute by default (`INTEL_READS_PER_MINUTE`), configurable for deployment; 429 when exceeded. Configure edge per-client throttling; the service does not trust forwarded IP headers.
 - `POST /v1/incidents`: same keys plus `kind` = `radar_lock` or `missile`. Location may be empty when only the system is known. Timestamp is server receipt.
 - Counts reflect reports and separately issued keys, **not confirmed enemy players or actual missiles**. 90-second duplicate suppression per reporter/scope/type; max 6 reports/minute, 40/15 minutes per key, plus 45 total authenticated calls/minute. Expire reports after 15 minutes. A periodic purge and query/insert pruning remove expired rows; the DB caps queried recent rows at 10,000 per system/shard. Host logs/backups are the operator's responsibility.
-- UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no inferred LOW/safe rating because active credentials do not prove safety; LOW is permitted only as an operator minimum. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage, manual reports or public dashboard yet.
+- UNKNOWN = no evidence, ELEVATED = one or more reports, HIGH = at least two sources with missile reports or at least three reports, CRITICAL = missile reports from at least three sources. There is no inferred LOW/safe rating because active credentials do not prove safety; LOW is permitted only as an operator minimum. A credential is not proof of an independent or honest pilot. No public registration, identity proof, per-location coverage or public dashboard yet.
 
 Use the supplied tests, then test with two distinct pilot keys on the same live shard. Risk must be UNKNOWN before any reports, remain isolated by shard and system, and expire. Keep this private until rollout/abuse and compliance checks are complete.
+
+
+## 0.1.17-alpha: manual dashboard reports
+
+Replace the existing `/opt/sentinel-intel/server.mjs` with the matching repository file and restart `sentinel-intel`. Keep your existing SQLite database, keys, environment and Cloudflare routes. If the 0.1.14 update was not yet deployed, also replace `admin.mjs` from the same commit.
+
+- `POST /v1/manual-incidents`: requires existing issued bearer key, exact keys `shard, system, location, kind`; kind is `radar_lock`, `missile`, `hostile_activity`, `gate_camping` or `piracy`. Same quota, deduplication and 15-minute expiry as inferred incidents.
+- Manual observations are stored as distinct manual-prefixed kinds in the existing incidents table. The original v1 inferred counts/level/age remain unchanged for older clients. Additional `manual_total`, `manual_reporters`, `manual_level` and `manual_last_age_seconds` fields are optional for older clients. One credential = ELEVATED, two or more = HIGH; manual-only evidence never yields CRITICAL. The updated desktop shows the higher of inferred risk, manual risk and operator minimum.
+- A manual submission is a claim by a key holder, not telemetry verification. A location can be omitted (system-only). No names, coordinates, free text or arbitrary event types. Old backend versions reject the manual route; automatic lookups and inferred submissions still work.

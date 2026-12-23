@@ -216,9 +216,11 @@ class NativeOverlay:
                 line(115,289,351,313,c.shard,12)
             else:
                 fill(14,90,351,120,'26231c')
-                line(24,92,343,118,'LOCATION RISK: '+minimum_label(c.threat,c.minimum),14,colors[c.threat],True)
-                line(14,124,111,144,'LOCAL INTEL',10,'a8b4bf',True)
-                line(115,124,351,144,c.reports,12)
+                shown=c.system_threat if c.system_only else c.threat
+                floor=c.system_minimum if c.system_only else c.minimum
+                line(24,92,343,118,('SYSTEM RISK: ' if c.system_only else 'LOCATION RISK: ')+minimum_label(shown,floor),14,colors[shown],True)
+                line(14,124,111,144,'SYSTEM INTEL' if c.system_only else 'LOCAL INTEL',10,'a8b4bf',True)
+                line(115,124,351,144,c.system_reports if c.system_only else c.reports,11)
                 line(14,145,111,165,'SYS COVERAGE',10,'a8b4bf',True)
                 line(115,145,351,165,c.coverage,12)
                 line(14,166,111,186,'SECURITY',10,'a8b4bf',True)
@@ -234,7 +236,7 @@ class NativeOverlay:
                 line(202,262,351,278,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
                 line(14,280,174,310,c.distance,23,'edf2f4',True)
                 line(202,280,351,310,c.eta,23,'edf2f4',True)
-                line(14,310,351,326,'LAST LOCAL REPORT: '+c.last_report,10,'a8b4bf')
+                line(14,310,351,326,('LAST SYSTEM REPORT: ' if c.system_only else 'LAST LOCAL REPORT: ')+c.last_report,10,'a8b4bf')
             line(14,327,351,345,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
             # With AlphaFormat=0 the RGB bitmap is treated as opaque and only the
             # constant opacity is applied. GDI text does not need per-pixel alpha.

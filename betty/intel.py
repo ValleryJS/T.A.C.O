@@ -17,7 +17,7 @@ from .gateways import Gateway, lookup as gateway_lookup
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_AGE = 7 * 86400
-KINDS = ('space_stations', 'cities', 'outposts', 'planets', 'moons')
+KINDS = ('space_stations', 'cities', 'outposts', 'planets', 'moons', 'orbits')
 SERVICES = (('has_refuel', 'Fuel'), ('has_repair', 'Repair'), ('has_clinic', 'Clinic'),
             ('has_refinery', 'Refinery'), ('has_trade_terminal', 'Trade'),
             ('has_cargo_center', 'Cargo'))
@@ -31,6 +31,11 @@ def clean(value, limit=120):
     if not isinstance(value, str):
         return ''
     return ' '.join(''.join(c for c in value[:limit * 2] if c.isprintable()).split())[:limit]
+
+
+def location_text(value,limit=120):
+    result=clean(value,limit)
+    return '' if result.casefold() in ('no location reported','location not reported','destination not reported') else result
 
 
 def positive(value):
@@ -74,6 +79,9 @@ class Snapshot:
     current_location_id: str = ''
     suppressed_gate: str = ''
     current_gate_id: str = ''
+    current_system_name: str = ''
+    current_location_name: str = ''
+    current_hierarchy: tuple = ()
 
 
 QUANTUM_STATES = ('UNSPECIFIED', 'OFF', 'IDLE', 'ALIGNING', 'TRAVELING', 'COOLDOWN')
@@ -104,9 +112,13 @@ def snapshot(frame, previous=None):
     vehicle = obj(obj(frame.get('vehicle')).get('state'))
     hierarchy = obj(obj(obj(frame.get('actor')).get('state')).get('location')).get('hierarchy')
     hierarchy = hierarchy if isinstance(hierarchy, list) else []
-    system_id = clean(obj(hierarchy[0]).get('id'), 256) if hierarchy else ''
-    current = clean(obj(hierarchy[0]).get('display_name')) if hierarchy else ''
-    location_id = clean(obj(hierarchy[-1]).get('id'), 256) if len(hierarchy)>1 else ''
+    # The first element is the system, not an arbitrary deepest node. Keep
+    # nonempty ancestors when CIG supplies a blank trailing location record.
+    named = tuple((location_text(obj(item).get('id'),256),location_text(obj(item).get('display_name'))) for item in hierarchy)
+    system_id, current = named[0] if named else ('','')
+    local_id, local_name = next(((ident,name) for ident,name in reversed(named[1:]) if ident or name),('',''))
+    # Name-only local records may be displayed but cannot be sent as exact IDs.
+    location_id = local_id if local_id != system_id else ''
     # A crossing is only an observed system change, not a tunnel completion.
     # Do not advertise a reverse trip immediately at the exit gate.
     # The known gateway may be an ancestor rather than the deepest record.
@@ -127,7 +139,7 @@ def snapshot(frame, previous=None):
     travel = obj(vehicle.get('quantum_travel'))
     state = enum_state(travel.get('state'), 'QUANTUM_TRAVEL_STATE_', QUANTUM_STATES)
     target = obj(travel.get('destination'))
-    ident, name = clean(target.get('id'), 256), clean(target.get('display_name'))
+    ident, name = location_text(target.get('id'), 256), location_text(target.get('display_name'))
     eta = positive(travel.get('eta_seconds'))
     distance = positive(travel.get('remaining_distance_m'))
     phase = state if state in ('ALIGNING', 'TRAVELING') else ''
@@ -144,16 +156,18 @@ def snapshot(frame, previous=None):
                            sid, sname, current, 'reported' if ident or name else 'not reported',
                            model, system_id)
         prior = previous.destination if previous else None
-        if (not ident and not name and state == 'TRAVELING' and prior and
-                previous.quantum_state in ('ALIGNING', 'TRAVELING') and
-                (prior.id or prior.name) and prior.vehicle_model == model and
-                prior.shard_id == sid and prior.shard_name == sname and
-                (not prior.system or not current or prior.system == current) and
-                (not prior.system_id or not system_id or (prior.gateway.origin_id if prior.gateway else prior.system_id) == system_id)):
-            # Recover original gateway record identity if the last target was a mapped gate.
-            dest = replace(dest, id=prior.gateway.gate_id if prior.gateway else prior.id,
-                           name=prior.gateway.gate_name if prior.gateway else prior.name,
-                           target_source='last reported')
+        if (prior and phase=='TRAVELING' and (prior.phase in ('ALIGNING','TRAVELING','TARGET AVAILABLE') or (prior.gateway and previous.quantum_state in ('ALIGNING','TRAVELING')))
+                and (prior.id or prior.name) and prior.vehicle_model==model
+                and prior.shard_id==sid and prior.shard_name==sname
+                and (not prior.system or not current or prior.system==current)
+                and (not prior.system_id or not system_id or (prior.gateway.origin_id if prior.gateway else prior.system_id)==system_id)):
+            old_id=prior.gateway.gate_id if prior.gateway else prior.id
+            old_name=prior.gateway.gate_name if prior.gateway else prior.name
+            # Reuse only within uninterrupted travel, never infer a destination
+            # from a current planet or guess a record ID from display text.
+            if (not ident and not name) or (ident and ident==old_id and not name) or (name and name==old_name and not ident):
+                dest=replace(dest,id=ident or old_id,name=name or old_name,target_source='last reported',
+                             system=current or prior.system,system_id=system_id or (prior.gateway.origin_id if prior.gateway else prior.system_id))
         gate = gateway_lookup(system_id, dest.id)
         if gate:
             if suppression == gate.gate_id:
@@ -165,7 +179,8 @@ def snapshot(frame, previous=None):
                            shard_id=sid, shard_name=sname, system=current,
                            target_source='gateway registry', vehicle_model=model,
                            system_id=nearby.target_id, gateway=nearby)
-    return Snapshot(dest, sid, sname, state, game_state, system_id, location_id, suppression, gate_here.gate_id if gate_here else '')
+    return Snapshot(dest, sid, sname, state, game_state, system_id, location_id, suppression, gate_here.gate_id if gate_here else '',
+                    current,local_name or local_id,tuple((ident,name) for ident,name in named if ident or name))
 
 
 def normalized(value):
@@ -219,8 +234,21 @@ class Catalogue:
     def match(self, dest):
         # CIG record IDs and UEX numeric IDs are unrelated. Use exact display
         # names/aliases and reject collisions, rather than guessing by origin.
-        candidates = self.index.get(normalized(dest.name), ())
-        return next(iter(candidates)) if len(candidates) == 1 else None
+        candidates = set(self.index.get(normalized(dest.name), ()))
+        if not candidates:return None
+        # The quantum destination is in the current system (mapped jump gates
+        # bypass the catalogue). Resolve duplicated names within that system.
+        sysname=normalized(dest.system).removesuffix(' system')
+        if sysname:
+            scoped={loc for loc in candidates if normalized(loc.system).removesuffix(' system')==sysname}
+            if scoped:candidates=scoped
+            elif any(normalized(loc.system).removesuffix(' system')==sysname for loc in self.locations):return None
+        # The documented orbits endpoint overlaps planets/moons. Prefer the
+        # explicit body record over the same named orbit, not other collisions.
+        if len(candidates)>1:
+            bodies={(normalized(loc.name),normalized(loc.system)) for loc in candidates if loc.kind in ('planets','moons')}
+            candidates={loc for loc in candidates if loc.kind!='orbits' or (normalized(loc.name),normalized(loc.system)) not in bodies}
+        return next(iter(candidates)) if len(candidates)==1 else None
 
     @property
     def stale(self):
@@ -322,13 +350,15 @@ class OverlayContent:
     minimum: str = 'UNKNOWN'
     system_minimum: str = 'UNKNOWN'
     coverage: str = 'Coverage unavailable'
+    system_only: bool = False
 
 
 def risk_label(summary):
     if summary is None:
         return 'UNKNOWN', 'No recent reports'
-    return summary.effective_level, (f'{summary.total} reports / {summary.reporters} sources'
-                                     if summary.total else 'No recent reports')
+    reports=(f'{summary.total} inferred / {summary.reporters} src' if summary.total else '')
+    if summary.manual_total:reports+=(' + ' if reports else '')+f'{summary.manual_total} manual / {summary.manual_reporters} src'
+    return summary.effective_level,(reports if summary.total or summary.manual_total else 'No recent reports')
 
 
 def coverage_label(summary):
@@ -350,12 +380,12 @@ def content_for(dest, catalogue, preview=False, live=None):
     system = live.system if live else None
     threat, reports = risk_label(local)
     system_threat, system_reports = risk_label(system)
-    age = local.last_age_seconds if local and local.total else None
+    age = min((a for a in (local.last_age_seconds,local.manual_last_age_seconds) if a is not None),default=None) if local else None
     minimum=local.minimum_level if local else 'UNKNOWN'
     system_minimum=system.minimum_level if system else 'UNKNOWN'
     coverage=coverage_label(system)
     if dest.gateway:
-        age = system.last_age_seconds if system and system.total else None
+        age = min((a for a in (system.last_age_seconds,system.manual_last_age_seconds) if a is not None),default=None) if system else None
         gate=dest.gateway
         return OverlayContent(dest.phase, dest.display_name, f'{gate.origin} → {gate.target} / mapped route',
             'Unknown', 'Unknown', gate.exit_name,
@@ -365,18 +395,21 @@ def content_for(dest, catalogue, preview=False, live=None):
             reports if live else 'No live intel', system_reports if live else 'No live intel',
             f'{age//60}m {age%60}s ago' if age is not None else '—', True, minimum, system_minimum, coverage)
 
+    system_only=not bool(dest.id) and bool(dest.system_id)
+    if system_only:
+        age=min((a for a in (system.last_age_seconds,system.manual_last_age_seconds) if a is not None),default=None) if system else None
     loc = catalogue.match(dest)
     source = 'UEX catalogue • cached' if loc else 'CIG telemetry • destination metadata unknown'
     if dest.target_source == 'last reported':
         source = 'Last reported target • ' + ('UEX cached' if loc else 'metadata unknown')
     elif dest.target_source == 'not reported':
-        source = 'CIG telemetry • target not supplied'
+        source = 'CIG telemetry • no named target supplied'
     if loc and catalogue.stale:
         source += ' / older than 7 days'
     security = 'Unknown'
     jurisdiction = 'Unknown'
     services = 'Unknown'
-    location = 'Destination hierarchy unknown'
+    location = f'{dest.system} • destination hierarchy unknown' if dest.system else 'Destination hierarchy unknown'
     if loc:
         location = ' / '.join(dict.fromkeys(x for x in (loc.system, loc.parent) if x)) or 'Destination hierarchy unknown'
         security = ('Monitored' if loc.monitored is True else 'Unmonitored' if loc.monitored is False else 'Monitoring unknown')
@@ -389,7 +422,7 @@ def content_for(dest, catalogue, preview=False, live=None):
         dest.shard_name or dest.shard_id or 'Unknown (enable telemetry debug info)',
         distance_text(dest.distance), eta_text(dest.eta), source, preview,
         threat, system_threat, reports if live else 'No live intel',
-        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—', False, minimum, system_minimum, coverage)
+        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—', False, minimum, system_minimum, coverage, system_only)
 
 
 def preview_content():

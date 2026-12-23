@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17-alpha (dashboard and manual Intel)
+
+- Vehicle-class 3D schematic, reported vehicle/player identity and health/food/water/oxygen/heart rate on the dashboard. Unknown readings remain unknown; stamina is not exposed. No new player fields recorded or uploaded.
+- Manual reports from the dashboard: radar lock, missile, hostile activity, gate camping and piracy, with issued key, explicit confirmation, a current live scope and rate/expiry controls. Manual evidence is separate from auto-inferred incidents and cannot establish CRITICAL on its own. Update the VPS backend.
+- Handle missing/placeholder and intermittent destination labels, keep verified current hierarchy, include public orbits in the catalogue, and fall back to system risk when exact destination ID is absent. Live Nyx capture still required if CIG omits targets throughout the jump.
+
 ## 0.1.16-alpha (custom installation paths)
 
 - Choose a new dedicated folder on a local fixed drive in first-run setup, with Browse, default location, estimated required space and free space.

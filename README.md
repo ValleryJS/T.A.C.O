@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.16-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.17-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -42,6 +42,14 @@ Older builds lack the updater and must install 0.1.6-alpha once. GitHub Actions 
 ### Legacy 4.10
 
 Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENABLED=true`, fully restart the game and launcher, then connect without a passphrase. Includes the 4.10.201.48085 descriptor from the original application. This is a compatibility profile, not a guarantee of continued support on later builds. Do not mix 4.10 and 5.0 descriptors: wire field numbers changed.
+
+## Dashboard and manual intelligence (0.1.17-alpha)
+
+The dashboard shows the actual telemetry player handle and vehicle identity, a lightweight original 3D schematic of the reported vehicle type (not the exact CIG ship mesh), health, food, hydration, oxygen and heart rate. Unknown gauges show a dash, rather than a fabricated zero. Stamina is not present in the pinned 5.0 telemetry schema; legacy 4.10 lacks these additional dashboard readings. The player name and added vitals stay in memory and are cleared on stale/disconnected/loading sessions. They are not sent to the Intel API or added to recordings.
+
+**Report incident** opens a confirmed report of the current telemetry location only: radar lock, incoming missile, hostile activity, gate camping or piracy. Enable the separate session reporting consent with an issued key in Intel first. Only fresh live 5.0 telemetry with a known system and shard is eligible; if the exact location ID is absent, the report is explicitly system-only. Manual observations are unverified and separately counted; two distinct credentials may raise manual risk to HIGH, never CRITICAL on their own. They expire after 15 minutes. Install the matching backend before attempting manual reports. Existing credentials and database are retained.
+
+For Nyx and other systems, a missing/placeholder destination display name can fall back to a real record ID or the last reported target during uninterrupted same-context travel; the UEX bulk catalogue also includes its documented orbits endpoint and resolves same-name collisions within the current system. When only the system is known, the overlay shows system risk, not fake exact-location intelligence. If the game never supplies a name/ID, SENTINEL cannot reconstruct a target. Refresh the catalogue in Intel and, if the issue persists, capture a limited jump-point diagnostic during an affected quantum jump.
 
 ## Desktop readiness and settings
 

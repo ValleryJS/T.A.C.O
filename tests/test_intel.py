@@ -253,3 +253,39 @@ class TestOverlay(unittest.TestCase):
     @unittest.skipUnless(overlay.AVAILABLE,'Windows native overlay')
     def test_native_layered_topmost_clickthrough_no_focus(self):
         overlay.native_smoke()
+
+class NyxLocationTests(unittest.TestCase):
+    def test_continuous_travel_partial_target_preserved_and_system_only(self):
+        named=frame('ALIGNING')
+        named['actor']['state']['location']['hierarchy']=[{'id':'NyxSolarSystem','display_name':'Nyx System'},{'id':'NyxStar','display_name':'Nyx'},{'id':'ExamplePlanet','display_name':'Example planet'},{}]
+        prior=intel.snapshot(named)
+        self.assertEqual(prior.current_location_id,'ExamplePlanet')
+        self.assertEqual(prior.current_location_name,'Example planet')
+        raw=frame('TRAVELING',named=False);raw['actor']=named['actor']
+        raw['vehicle']['state']['quantum_travel']['state']='QUANTUM_TRAVEL_STATE_UNSPECIFIED'
+        kept=intel.snapshot(raw,prior)
+        self.assertEqual(kept.destination.display_name,'Destination')
+        self.assertEqual(kept.destination.target_source,'last reported')
+        unknown=intel.snapshot(raw)
+        self.assertEqual(unknown.destination.display_name,'Destination not reported')
+        from betty.intel_network import query_scope
+        self.assertEqual(query_scope(unknown.destination).location,'')
+        self.assertEqual(query_scope(unknown.destination).system,'NyxSolarSystem')
+        self.assertTrue(intel.content_for(unknown.destination,intel.Catalogue()).system_only)
+        self.assertIn('Nyx',intel.content_for(unknown.destination,intel.Catalogue()).location)
+
+    def test_placeholder_name_falls_back_to_real_record_not_fake_location(self):
+        f=frame()
+        f['vehicle']['state']['quantum_travel']['destination']={'id':'NyxPlanetRecord','display_name':'No Location Reported'}
+        result=intel.snapshot(f)
+        self.assertEqual(result.destination.display_name,'NyxPlanetRecord')
+        f['vehicle']['state']['quantum_travel']['destination']={'display_name':'No Location Reported'}
+        self.assertEqual(intel.snapshot(f).destination.display_name,'Destination not reported')
+
+    def test_catalogue_orbits_and_duplicate_names_scoped(self):
+        dest=intel.Destination('Planet','Example planet','TRAVELING',system='Nyx System')
+        moon=intel.Location('Example planet','Nyx',kind='planets')
+        orbit=intel.Location('Example planet','Nyx',kind='orbits')
+        other=intel.Location('Example planet','Stanton',kind='planets')
+        self.assertEqual(intel.Catalogue([moon,orbit,other]).match(dest),moon)
+        self.assertEqual(intel.Catalogue([orbit]).match(dest),orbit)

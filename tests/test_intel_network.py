@@ -305,4 +305,34 @@ class TestNetwork(unittest.TestCase):
             finally:win.close()
 
 
+
+
+class ManualReportTests(unittest.TestCase):
+    def test_manual_report_separate_and_requires_live_context(self):
+        n=wire.Network(Mock(return_value={'accepted':True}));n.enable('https://example.com')
+        f=gate_frame();snap=intel.snapshot(f)
+        with self.assertRaises(ValueError):n.manual_report(snap,'piracy')
+        n.enable_reporting('x'*43)
+        with self.assertRaises(ValueError):n.manual_report(snap,'piracy')
+        n.observe(f,snap,100)
+        n.manual_report(snap,'piracy',100)
+        with self.assertRaises(ValueError):n.manual_report(snap,'gate_camping',101)
+        n.tick(None,True,100);n.thread.join(1);n.tick(None,True,101)
+        _,token,route,payload=n.send.call_args.args
+        self.assertEqual((token,route,payload['kind']),('x'*43,'manual-incidents','piracy'))
+        self.assertEqual(set(payload),{'kind','shard','system','location'})
+        self.assertEqual(n.manual_status,'Manual report accepted')
+        self.assertNotIn('example-shard',json.dumps(payload))
+        n.manual_report(snap,'hostile_activity',116)
+        n.observe(gate_frame(ROUTES[1]),intel.snapshot(gate_frame(ROUTES[1])),117)
+        n.tick(None,True,117);self.assertEqual(n.send.call_count,1)
+        n.disable_reporting();self.assertFalse(n.manual_pending)
+
+    def test_manual_summary_legacy_fallback(self):
+        result=wire.risk({**summary(),'manual_total':2,'manual_reporters':2,'manual_level':'HIGH','manual_last_age_seconds':8})
+        self.assertEqual(result.level,'UNKNOWN');self.assertEqual(result.effective_level,'HIGH')
+        self.assertIn('manual',intel.risk_label(result)[1])
+        self.assertEqual(wire.risk(summary()).manual_total,0)
+        with self.assertRaises(ValueError):wire.risk({**summary(),'manual_total':2,'manual_reporters':1,'manual_level':'CRITICAL','manual_last_age_seconds':8})
+
 if __name__=='__main__':unittest.main()

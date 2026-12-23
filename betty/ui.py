@@ -17,6 +17,8 @@ from .credentials import CredentialStore
 from . import updater, intel, intel_fetch
 from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
+from .vehicle_schematic import Schematic
+from .intel_network import MANUAL_KINDS
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
 NICE={'missile':'Incoming missile warning','lock':'Radar lock (MISL)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','pilot_online':'Pilot seat online • tone','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone','power_fault':'Power system caution','cooling_fault':'Cooling system caution','radar_fault':'Radar / sensors caution','shield_fault':'Shield system caution','weapon_fault':'Weapon system caution','quantum_fault':'Quantum drive caution'}
@@ -91,7 +93,7 @@ class SentinelWindow:
         self.credential_store=credential_store or CredentialStore()
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
         self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
-        root.title('REDLINE SENTINEL');root.configure(bg=BG);root.geometry('1180x760');root.minsize(1000,660)
+        root.title('REDLINE SENTINEL');root.configure(bg=BG);root.geometry('1180x800');root.minsize(1000,720)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TCheckbutton',background=PANEL,foreground=TEXT,font=('Segoe UI',10));style.map('TCheckbutton',background=[('active',PANEL2)],foreground=[('active',TEXT)])
         style.configure('TCombobox',fieldbackground=PANEL2,background=PANEL2,foreground=TEXT,selectbackground=PANEL2,selectforeground=TEXT,arrowcolor=TEXT)
@@ -108,10 +110,10 @@ class SentinelWindow:
         top=tk.Frame(main,bg=BG);top.pack(fill='x',padx=26,pady=(20,15))
         self.heading=label(top,'Dashboard',22,TEXT,BG,True);self.heading.pack(side='left')
         self.status=label(top,'●  OFFLINE',11,MUTED,BG,True);self.status.pack(side='right')
-        self.content=tk.Frame(main,bg=BG);self.content.pack(fill='both',expand=True,padx=26,pady=(0,12))
-        footer=tk.Frame(main,bg=BG);footer.pack(fill='x',padx=26,pady=(0,16))
-        self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
+        footer=tk.Frame(main,bg=BG);footer.pack(side='bottom',fill='x',padx=26,pady=(0,12))
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
+        self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
+        self.content=tk.Frame(main,bg=BG);self.content.pack(fill='both',expand=True,padx=26,pady=(0,8))
         self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
         root.protocol('WM_DELETE_WINDOW',self.request_close);self.refresh()
         if self.update_enabled: root.after(1000,self.check_updates)
@@ -129,21 +131,85 @@ class SentinelWindow:
         self.render_current()
 
     def build_dashboard(self):
-        p=self.page_frame('Dashboard');top=card(p);top.pack(fill='x',pady=(0,12))
-        self.ship=label(top,'No spacecraft connected',20,TEXT,PANEL,True);self.ship.pack(anchor='w',padx=18,pady=(16,2))
-        self.context=label(top,'Connect to Star Citizen or run a simulated flight.',10,MUTED);self.context.pack(anchor='w',padx=18,pady=(0,2))
-        self.misl_status=label(top,'MISL: no telemetry',10,MUTED);self.misl_status.pack(anchor='w',padx=18,pady=(0,12))
-        actions=tk.Frame(top,bg=PANEL);actions.pack(fill='x',padx=18,pady=(0,16))
-        button(actions,'Configure connection',lambda:self.show('Connection'),True).pack(side='left');button(actions,'Run simulation',self.demo).pack(side='left',padx=8);button(actions,'Pre-flight check',lambda:self.show('Pre-flight')).pack(side='left')
+        p=self.page_frame('Dashboard')
+        top=tk.Frame(p,bg=BG);top.pack(fill='x',pady=(0,10));top.columnconfigure(0,weight=5);top.columnconfigure(1,weight=4)
+        vehicle=card(top);vehicle.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+        label(vehicle,'VEHICLE',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,3))
+        body=tk.Frame(vehicle,bg=PANEL);body.pack(fill='both',expand=True,padx=12,pady=(0,8))
+        self.schematic=Schematic(body);self.schematic.pack(side='left',fill='both',expand=True,padx=(0,10))
+        identity=tk.Frame(body,bg=PANEL);identity.pack(side='left',fill='both',expand=True)
+        self.ship=label(identity,'No vehicle connected',15,TEXT,PANEL,True)
+        self.ship.configure(wraplength=190,justify='left');self.ship.pack(fill='x',pady=(4,4))
+        self.context=label(identity,'Connect to Star Citizen',9,MUTED);self.context.configure(wraplength=180,justify='left');self.context.pack(fill='x')
+        self.misl_status=label(identity,'MISL: no telemetry',9,MUTED);self.misl_status.configure(wraplength=180,justify='left');self.misl_status.pack(fill='x',pady=(6,0))
+        pilot=card(top);pilot.grid(row=0,column=1,sticky='nsew')
+        label(pilot,'PLAYER VITALS',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,2))
+        self.pilot_name=label(pilot,'Player not reported',15,TEXT,PANEL,True)
+        self.pilot_name.configure(wraplength=250,justify='left');self.pilot_name.pack(anchor='w',padx=13)
+        gauges=tk.Frame(pilot,bg=PANEL);gauges.pack(fill='x',padx=13,pady=(5,2))
+        self.vital_values={};self.vital_bars={};self.vital_last={}
+        for i,(name,caption) in enumerate((('health','Health'),('food','Food'),('water','Water'),('oxygen','Oxygen'))):
+            col=i%2;row=i//2;gauges.columnconfigure(col,weight=1,uniform='vitals')
+            slot=tk.Frame(gauges,bg=PANEL);slot.grid(row=row,column=col,sticky='ew',padx=(0,10 if col==0 else 0),pady=(0,5))
+            header=tk.Frame(slot,bg=PANEL);header.pack(fill='x')
+            label(header,caption,9,MUTED).pack(side='left')
+            val=label(header,'—',10,TEXT,PANEL,True);val.pack(side='right');self.vital_values[name]=val
+            bar=tk.Canvas(slot,width=120,height=5,bg=PANEL2,highlightthickness=0);bar.pack(fill='x')
+            item=bar.create_rectangle(0,0,0,5,fill=GREEN,outline='');self.vital_bars[name]=(bar,item)
+            bar.bind('<Configure>',lambda _,n=name:self.draw_vital(n,self.vital_last.get(n)))
+        self.bio_status=label(pilot,'Heart rate: —  •  Stamina unavailable',9,MUTED)
+        self.bio_status.configure(wraplength=270,justify='left');self.bio_status.pack(fill='x',padx=13,pady=(0,8))
+        actions=tk.Frame(p,bg=BG);actions.pack(fill='x',pady=(0,8))
+        button(actions,'Connection',lambda:self.show('Connection'),True).pack(side='left')
+        button(actions,'Simulation',self.demo).pack(side='left',padx=6)
+        button(actions,'Pre-flight',lambda:self.show('Pre-flight')).pack(side='left')
+        self.report_button=button(actions,'Report incident',self.manual_incident,True);self.report_button.pack(side='right')
+        self.report_line=label(p,'',9,MUTED,BG);self.report_line.configure(wraplength=700,justify='left');self.report_line.pack(fill='x',pady=(0,6))
         metrics=tk.Frame(p,bg=BG);metrics.pack(fill='x',pady=(0,12))
         for i,(name,caption) in enumerate([('speed','SPEED'),('radar_altitude','RADAR ALTITUDE'),('vertical_speed','VERTICAL SPEED'),('hydrogen_fuel','HYDROGEN'),('quantum_fuel','QUANTUM'),('shield_level','SHIELDS'),('hull_health','HULL'),('fps','TELEMETRY')]):
             col=i%4;row=i//4;metrics.columnconfigure(col,weight=1,uniform='metric')
-            box=card(metrics);box.grid(row=row,column=col,sticky='nsew',padx=(0,8 if col<3 else 0),pady=(0,8));label(box,caption,9,MUTED).pack(anchor='w',padx=13,pady=(10,1));v=label(box,'—',19,TEXT,PANEL,True);v.pack(anchor='w',padx=13,pady=(0,10));self.widgets[name]=v
+            box=card(metrics);box.grid(row=row,column=col,sticky='nsew',padx=(0,8 if col<3 else 0),pady=(0,8));label(box,caption,9,MUTED).pack(anchor='w',padx=13,pady=(7,1));v=label(box,'—',18,TEXT,PANEL,True);v.pack(anchor='w',padx=13,pady=(0,7));self.widgets[name]=v
         lower=tk.Frame(p,bg=BG);lower.pack(fill='both',expand=True);lower.columnconfigure(0,weight=4);lower.columnconfigure(1,weight=5);lower.rowconfigure(0,weight=1)
         active=card(lower);active.grid(row=0,column=0,sticky='nsew',padx=(0,10));label(active,'ACTIVE WARNINGS',10,MUTED,PANEL,True).pack(anchor='w',padx=15,pady=12)
-        self.active=tk.Listbox(active,bg=PANEL,fg=GOLD,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',11),height=6);self.active.pack(fill='both',expand=True,padx=13,pady=(0,9))
+        self.active=tk.Listbox(active,bg=PANEL,fg=GOLD,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',11),height=3);self.active.pack(fill='both',expand=True,padx=13,pady=(0,9))
         hist=card(lower);hist.grid(row=0,column=1,sticky='nsew');label(hist,'SESSION EVENT LOG',10,MUTED,PANEL,True).pack(anchor='w',padx=15,pady=12)
-        self.history=tk.Listbox(hist,bg=PANEL,fg=TEXT,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',10),height=6);self.history.pack(fill='both',expand=True,padx=13,pady=(0,9))
+        self.history=tk.Listbox(hist,bg=PANEL,fg=TEXT,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',10),height=3);self.history.pack(fill='both',expand=True,padx=13,pady=(0,9))
+
+    def draw_vital(self,name,value):
+        self.vital_last[name]=value
+        bar,item=self.vital_bars[name]
+        bar.coords(item,0,0,bar.winfo_width()*(value or 0),5)
+        bar.itemconfigure(item,fill=RED if value is not None and value<.2 else GOLD if value is not None and value<.45 else GREEN)
+
+    def manual_incident(self):
+        c=self.c;network=c.network
+        if not network.share:
+            self.show('Intel')
+            messagebox.showinfo('Intel reporting','Enable incident reporting with an issued reporting key, then return to the dashboard.',parent=self.root)
+            return
+        expected=c.manual_report_context()
+        if not expected:
+            messagebox.showinfo('Report incident','Live 5.0 telemetry with a known system and shard is required.',parent=self.root);return
+        snap=c.intel
+        window=tk.Toplevel(self.root);window.title('Report incident');window.configure(bg=PANEL);window.transient(self.root);window.resizable(False,False)
+        label(window,'Report an observed incident',17,TEXT,PANEL,True).pack(anchor='w',padx=20,pady=(18,5))
+        scope_name=(snap.current_system_name or snap.current_system_id)
+        if expected.location:scope_name+=' / '+(snap.current_location_name or expected.location)
+        else:scope_name+=' / system-only (no exact location ID)'
+        where=label(window,scope_name,11,TEXT,PANEL,True);where.configure(wraplength=415,justify='left');where.pack(fill='x',padx=20,pady=(2,8))
+        note=label(window,'Submit only an incident you observed at this current location. Manual observations are unverified and expire after 15 minutes. Your handle is not sent.',10,MUTED)
+        note.configure(wraplength=415,justify='left');note.pack(fill='x',padx=20,pady=(0,10))
+        values=tuple(MANUAL_KINDS.values());kind=tk.StringVar(value=values[0])
+        ttk.Combobox(window,state='readonly',textvariable=kind,values=values).pack(fill='x',padx=20,pady=(0,10))
+        actions=tk.Frame(window,bg=PANEL);actions.pack(fill='x',padx=20,pady=(0,18))
+        def submit():
+            selected=next(k for k,v in MANUAL_KINDS.items() if v==kind.get())
+            try:c.report_manual(selected,expected)
+            except ValueError as exc:messagebox.showwarning('Report incident',str(exc),parent=window);return
+            window.destroy();self.render_dashboard(c.last_frame is not None,c.conn)
+        button(actions,'Submit report',submit,True).pack(side='right')
+        button(actions,'Cancel',window.destroy).pack(side='right',padx=8)
+        window.update_idletasks();window.grab_set()
 
     def build_library(self):
         p=self.page_frame('Warning library');top=card(p);top.pack(fill='x',pady=(0,12));row=tk.Frame(top,bg=PANEL);row.pack(fill='x',padx=15,pady=12)
@@ -413,7 +479,7 @@ class SentinelWindow:
             if not network.enabled:return
             if self.network_origin.get().rstrip('/')!=network.origin:
                 messagebox.showwarning('Intel Network','Apply your API origin before enabling reporting.',parent=self.root);return
-            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. If system coverage is checked, share your current system and shard digest every 60 seconds while live in a vehicle; no location or coordinate is included. Coverage expires after 150 seconds and is not stored on disk. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
+            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents and optionally submit explicit manual observations to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. If system coverage is checked, share your current system and shard digest every 60 seconds while live in a vehicle; no location or coordinate is included. Coverage expires after 150 seconds and is not stored on disk. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
             try:network.enable_reporting(self.network_key.get(),self.network_coverage.get())
             except ValueError as exc:
                 messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
@@ -428,6 +494,7 @@ class SentinelWindow:
         self._set(self.network_coverage_check,state='normal' if network.enabled and not network.share else 'disabled')
         status=network.status
         if network.enabled:status+= ' • Reporting: '+network.report_status if network.share else ' • Public lookup only'
+        if network.share:status+=' • Manual: '+network.manual_status
         if network.share and network.coverage:status+=' • Coverage: '+network.heartbeat_status
         self._set(self.network_status,text=status,fg=RED if 'unavailable' in status.casefold() else GREEN if status.startswith('Live Intel') else MUTED)
 
@@ -556,10 +623,14 @@ class SentinelWindow:
         if live:
             details+=f'\nSystem risk: {intel.minimum_label(live.system.effective_level,live.system.minimum_level)} | Destination risk: {intel.minimum_label(live.location.effective_level,live.location.minimum_level)}'
             details+=f'\nSystem coverage: {intel.coverage_label(live.system)} (active reporting credentials, not safe status)'
+            details+=f'\nManual observations: system {live.system.manual_total} | destination {live.location.manual_total} (unverified)'
         if s.current_system_id:
+            details+=f'\nCurrent system: {s.current_system_name or s.current_system_id} | Current location: {s.current_location_name or "Not supplied"}'
             details+=f'\nCurrent system record: {s.current_system_id} | Current location record: {s.current_location_id or "Not supplied"}'
         if s.destination and s.destination.id:
             details+=f'\nDestination record: {s.destination.system_id or "Unknown system"} / {s.destination.id}'
+        elif s.destination:
+            details+='\nNo exact destination ID supplied by CIG. System risk only; use jump-point diagnostics to capture missing targets.'
         self._set(self.intel_details,text=details)
         self._set(self.intel_copy_ids,state='normal' if s.current_system_id or (s.destination and s.destination.id) else 'disabled')
         self._set(self.intel_diagnostic,text=f"Last Intel: {self.overlay.last_live}\nLast preview: {self.overlay.last_preview}")
@@ -798,8 +869,28 @@ class SentinelWindow:
 
     def render_dashboard(self,receiving,conn):
         c=self.c
-        self._set(self.ship,text=(c.state.get('ship_name') or c.state.get('ship_model') or 'On foot / no spacecraft') if receiving else 'No spacecraft connected')
-        self._set(self.context,text=f"{c.version}  •  {c.state.get('crew_role') or c.state.get('locomotion') or 'No crew role'}  •  {c.state.get('master_mode') or 'Unknown mode'}" if receiving else 'Connect to Star Citizen or run a simulated flight.')
+        from .dashboard import Pilot
+        pilot=c.pilot if receiving else Pilot()
+        vehicle=(pilot.vehicle or pilot.model or c.state.get('ship_name') or c.state.get('ship_model')) if receiving else ''
+        vehicle_type=(pilot.kind or c.state.get('vehicle_type')) if receiving and vehicle else ''
+        if vehicle and c.mode=='Simulation':vehicle=vehicle.removesuffix(' (simulation)')
+        self._set(self.ship,text=vehicle or ('On foot / no vehicle' if receiving else 'No vehicle connected'))
+        context=' • '.join(x for x in (pilot.manufacturer,vehicle_type if vehicle_type!='UNSPECIFIED' else '',c.state.get('crew_role') or c.state.get('locomotion') if receiving else '',c.state.get('master_mode') if receiving else '') if x)
+        self._set(self.context,text=context or 'Connect to Star Citizen')
+        self.schematic.set_vehicle(vehicle_type or '',c.engine.ship_class in ('large','capital'))
+        self._set(self.pilot_name,text=pilot.name or ('Player not reported' if receiving else 'No player connected'))
+        for name,val in self.vital_values.items():
+            value=getattr(pilot,name)
+            self._set(val,text='—' if value is None else f'{value*100:.0f}%')
+            if name not in self.vital_last or value!=self.vital_last[name]:self.draw_vital(name,value)
+        self._set(self.bio_status,text=f"Heart rate: {f'{pilot.heart:.0f} BPM' if pilot.heart else '—'}  •  Stamina unavailable")
+        current=c.manual_report_context()
+        self._set(self.report_button,state='normal' if not c.network.share or (current and c.network.manual_context==current) else 'disabled')
+        if c.network.share:
+            where=(c.intel.current_location_name or c.intel.current_location_id or c.intel.current_system_name or c.intel.current_system_id) if current else ''
+            report_line=f"{where or 'Live location required'}  •  {c.network.manual_status}"
+        else:report_line='Intel reports: enable reporting with an issued key.'
+        self._set(self.report_line,text=report_line)
         misl=c.state.get('missile_light') if receiving else None
         states=c.settings['states']
         if states['missile_mode']=='combined': warning_mode='Combined warning'

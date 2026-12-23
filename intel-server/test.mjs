@@ -138,3 +138,29 @@ test('fixed minima are independent of live reports, global across shards, inheri
     assert.equal(store.intel(scope,1900).location.minimum_level,'UNKNOWN');
   }finally{store.close();}
 });
+
+test('manual incident reporting is authenticated, separately counted, expires and cannot create inferred missile evidence',async t=>{
+  const store=new Store(':memory:');let now=1000;
+  const server=createServer(store,()=>now);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));store.close();});
+  const base='http://127.0.0.1:'+server.address().port;
+  const a=store.issue(),b=store.issue(),q={shard:'a'.repeat(64),system:'NyxSolarSystem',location:'ExamplePlanet'};
+  async function post(route,body,key=''){
+    const r=await fetch(base+'/v1/'+route,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(body)});
+    return {status:r.status,...await r.json()};
+  }
+  assert.equal((await post('manual-incidents',{...q,kind:'piracy'})).status,401);
+  assert.equal((await post('manual-incidents',{...q,kind:'piracy',player:'notallowed'},a)).status,400);
+  assert.equal((await post('incidents',{...q,kind:'piracy'},a)).status,400);
+  assert.equal((await post('manual-incidents',{...q,kind:'piracy'},a)).accepted,true);
+  assert.equal((await post('manual-incidents',{...q,kind:'piracy'},a)).accepted,false);
+  assert.equal((await post('manual-incidents',{...q,kind:'gate_camping'},b)).accepted,true);
+  let result=await post('intel',q);
+  assert.equal(result.location.level,'UNKNOWN');assert.equal(result.location.total,0);
+  assert.equal(result.location.manual_level,'HIGH');assert.equal(result.location.manual_total,2);
+  assert.equal(result.location.manual_reporters,2);
+  assert.equal((await post('intel',{...q,location:'Other'})).location.manual_total,0);
+  now+=900;
+  assert.equal((await post('intel',q)).system.manual_total,0);
+});

@@ -17,6 +17,7 @@ const ID = /^[A-Za-z0-9_.:-]{1,160}$/;
 const SHARD = /^[a-f0-9]{64}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
 const KINDS = ['radar_lock', 'missile'];
+const MANUAL_KINDS = ['radar_lock','missile','hostile_activity','gate_camping','piracy'];
 const hash = value => createHash('sha256').update(value).digest('hex');
 const nowSeconds = () => Math.floor(Date.now()/1000);
 const unknown = () => ({level:'UNKNOWN',total:0,reporters:0,radar_locks:0,missiles:0,last_age_seconds:null});
@@ -32,6 +33,17 @@ export function summarize(rows, now) {
               : sources.size >= 2 && (missiles>0 || rows.length>=3) ? 'HIGH' : 'ELEVATED';
   return {level,total:rows.length,reporters:sources.size,radar_locks:rows.length-missiles,missiles,
     last_age_seconds:Math.max(0,now-Math.max(...rows.map(r=>r.received)))};
+}
+
+function mixedSummary(rows,now) {
+  const automated=rows.filter(r=>KINDS.includes(r.kind));
+  const manual=rows.filter(r=>r.kind.startsWith('manual_')&&MANUAL_KINDS.includes(r.kind.slice(7)));
+  const sources=new Set(manual.map(r=>r.reporter));
+  // Self-reported observations are not confirmed attacks. Even multiple
+  // manual reports never establish CRITICAL on their own.
+  return {...summarize(automated,now),manual_total:manual.length,manual_reporters:sources.size,
+    manual_level:sources.size>=2?'HIGH':sources.size?'ELEVATED':'UNKNOWN',
+    manual_last_age_seconds:manual.length?Math.max(0,now-Math.max(...manual.map(r=>r.received))):null};
 }
 
 export class Store {
@@ -151,8 +163,8 @@ export class Store {
     // Keep the existing live level/count semantics so older clients can read
     // v1. New clients display the maximum of live evidence and fixed minimum.
     return {version:1,
-      system:{...summarize(all,now),minimum_level:minimum,contributors:this.contributors(body)},
-      location:{...(body.location?summarize(all.filter(x=>x.location===body.location),now):unknown()),minimum_level:localMinimum}};
+      system:{...mixedSummary(all,now),minimum_level:minimum,contributors:this.contributors(body)},
+      location:{...(mixedSummary(body.location?all.filter(x=>x.location===body.location):[],now)),minimum_level:localMinimum}};
 
   }
   close() {this.db.close();}
@@ -160,13 +172,13 @@ export class Store {
 
 function valid(body, route) {
   if (!body || typeof body!=='object' || Array.isArray(body)) return false;
-  const report=route==='/v1/incidents',heartbeat=route==='/v1/heartbeat';
+  const manual=route==='/v1/manual-incidents',report=route==='/v1/incidents'||manual,heartbeat=route==='/v1/heartbeat';
   const exact=report?['shard','system','location','kind']:heartbeat?['shard','system']:['shard','system','location'];
   if (Object.keys(body).length!==exact.length || !exact.every(k=>Object.hasOwn(body,k))) return false;
   return typeof body.shard==='string' && SHARD.test(body.shard) &&
     typeof body.system==='string' && ID.test(body.system) &&
     (heartbeat || (typeof body.location==='string' && (body.location==='' || ID.test(body.location)))) &&
-    (!report || KINDS.includes(body.kind));
+    (!report || (manual?MANUAL_KINDS:KINDS).includes(body.kind));
 }
 
 function reply(res, status, body) {
@@ -197,8 +209,8 @@ export function createServer(store, clock=nowSeconds, publicReadsPerMinute=600) 
   const server=http.createServer(async (req,res)=>{
     const now=clock();
     if (req.method==='GET' && req.url==='/v1/health') return reply(res,200,{version:1,status:'ok'});
-    if (req.method!=='POST' || !['/v1/intel','/v1/incidents','/v1/heartbeat'].includes(req.url)) return reply(res,404,{error:'not_found'});
-    const report=req.url==='/v1/incidents', heartbeat=req.url==='/v1/heartbeat', authenticated=report||heartbeat;
+    if (req.method!=='POST' || !['/v1/intel','/v1/incidents','/v1/manual-incidents','/v1/heartbeat'].includes(req.url)) return reply(res,404,{error:'not_found'});
+    const manual=req.url==='/v1/manual-incidents',report=req.url==='/v1/incidents'||manual, heartbeat=req.url==='/v1/heartbeat', authenticated=report||heartbeat;
     let token='', reporter=null;
     if (authenticated) {
       token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization||'')?.[1]||'';
@@ -219,7 +231,7 @@ export function createServer(store, clock=nowSeconds, publicReadsPerMinute=600) 
     if (!valid(body,req.url)) return reply(res,400,{error:'invalid_fields'});
     try {
       if (authenticated && !store.authenticate(token)) return reply(res,401,{error:'unauthorized'});
-      return reply(res,200,report?{accepted:store.report(reporter,body,now)}:heartbeat?{accepted:store.heartbeat(reporter,body,now)}:store.intel(body,now));
+      return reply(res,200,report?{accepted:store.report(reporter,manual?{...body,kind:'manual_'+body.kind}:body,now)}:heartbeat?{accepted:store.heartbeat(reporter,body,now)}:store.intel(body,now));
     } catch {
       return reply(res,503,{error:'temporarily_unavailable'});
     }
