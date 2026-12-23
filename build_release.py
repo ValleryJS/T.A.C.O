@@ -62,7 +62,7 @@ def main():
             # test registry key and shell links rather than the runner's user install.
             installation_marker=unpacked/'installation.ok'
             subprocess.run([str(smoke_app/'REDLINE SENTINEL.exe'),'--installation-smoke-test',str(installation_marker)],
-                           cwd=smoke_app,check=True,timeout=120)
+                           cwd=smoke_app,check=True,timeout=180)
             if not installation_marker.is_file() or installation_marker.read_text(encoding='utf-8').strip()!='SENTINEL_INSTALL_OK':
                 raise RuntimeError('Packaged installation and uninstall failed')
             # Test the actual frozen updater with a sacrificial previous-version layout.
@@ -97,7 +97,7 @@ def main():
     except Exception:
         out.unlink(missing_ok=True)
         raise
-    print('Packaged executable startup, simulation, Windows installation/uninstall and in-place updater smoke tests passed.')
+    print('Packaged executable startup, simulation, Windows installation/relocation/uninstall and in-place updater smoke tests passed.')
     print(out)
 
 if __name__=='__main__':main()

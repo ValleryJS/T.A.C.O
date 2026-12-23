@@ -605,12 +605,31 @@ class SentinelWindow:
         disclaimer.configure(wraplength=680,justify='left');disclaimer.pack(fill='x',padx=18,pady=(0,12))
         self.install_pc_button=None
         if self.update_enabled:
-            from .installation import windows_paths, _same
-            try:portable=not _same(config.APP_DIR,windows_paths().root)
-            except OSError:portable=False
-            if portable:
-                self.install_pc_button=button(r,'Install SENTINEL on this PC',self.install_on_pc)
+            from .installation import windows_paths, WindowsRegistration, registered, _same
+            try:
+                paths=windows_paths()
+                managed=_same(config.APP_DIR,paths.root) and registered(paths,WindowsRegistration(paths))
+                label(r,'Installation location',11,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(4,0))
+                location=label(r,str(config.APP_DIR),10,MUTED)
+                location.configure(wraplength=680,justify='left');location.pack(fill='x',padx=18,pady=(0,8))
+                self.install_pc_button=button(r,'Move installation' if managed else 'Install SENTINEL on this PC',
+                                              self.move_installation if managed else self.install_on_pc)
                 self.install_pc_button.pack(anchor='w',padx=18,pady=(0,14))
+            except (OSError,ValueError):pass
+
+    def move_installation(self):
+        if self.c.mode!='Offline' or self.update_busy or self.update_installing:return
+        from .installation import windows_paths, launch_relocator
+        from .install_ui import choose_move
+        try:
+            dest=choose_move(self.root,windows_paths())
+            if not dest:return
+            if self.c.mode!='Offline' or self.update_busy or self.update_installing:return
+            launch_relocator(config.APP_DIR,dest)
+        except (OSError,ValueError) as exc:
+            messagebox.showwarning('Move SENTINEL',str(exc),parent=self.root);return
+        self.close()
+
 
     def install_on_pc(self):
         if self.c.mode!='Offline' or self.update_busy or self.update_installing:return
@@ -808,7 +827,7 @@ class SentinelWindow:
             if history:self.history.insert('end',*(f"{time.strftime('%H:%M:%S',time.localtime(t))}  {'ON' if a else 'OFF'}  {nice(n)}{' (sim)' if m=='Simulation' else ''}" for t,n,a,approx,m in history))
 
 
-def run(startup_smoke=False):
+def run(startup_smoke=False,ready_path=None):
     root = tk.Tk()
     if not startup_smoke:
         splash=BootSplash(root);splash.stage('Loading telemetry and audio…',.35);root.update()
@@ -816,6 +835,10 @@ def run(startup_smoke=False):
         splash.stage('Loading warning library…',.7);root.update()
         window=SentinelWindow(root, c)
         splash.finish()
+        if ready_path is not None:
+            pending=ready_path.with_name(ready_path.name+".tmp")
+            with pending.open("x",encoding="utf-8") as ready:ready.write("SENTINEL_READY")
+            pending.replace(ready_path)
         root.after(100,window.auto_connect_startup)
         root.mainloop()
         return 0

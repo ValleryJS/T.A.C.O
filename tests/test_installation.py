@@ -13,23 +13,41 @@ from test_updates import layout, archive
 
 
 class Registration:
-    def __init__(self,paths):
-        self.paths=paths;self.marker=None;self.version=None;self.fail=False
+    def __init__(self,paths,state=None):
+        self.paths=paths
+        self.state=state if state is not None else {'marker':None,'version':None,'root':None,'fail':False}
+    @property
+    def marker(self):return self.state['marker']
+    @marker.setter
+    def marker(self,value):self.state['marker']=value
+    @property
+    def version(self):return self.state['version']
+    @version.setter
+    def version(self,value):self.state['version']=value
+    @property
+    def fail(self):return self.state['fail']
+    @fail.setter
+    def fail(self,value):self.state['fail']=value
+    def at(self,paths):return Registration(paths,self.state)
+    def _values(self):
+        return {'InstallLocation':str(self.state['root']),'SentinelInstallId':self.marker['id']} if self.marker else None
     def exists(self):return self.marker is not None
-    def matches(self,marker):return self.marker==marker
+    def matches(self,marker):return self.marker==marker and self.state['root']==self.paths.root
+    def shortcut_matches(self,path):
+        return path.is_file() and path.read_text()==str(self.paths.root)
     def check_available(self,desktop):
         if self.exists():raise FileExistsError('registration exists')
     def register(self,marker,version,repair=False):
-        self.marker=marker;self.version=version
-        if self.fail:raise OSError('registration failure')
+        self.marker=marker;self.version=version;self.state['root']=self.paths.root
+        if self.fail or self.state.get('fail_root')==self.paths.root:raise OSError('registration failure')
         self.paths.start.parent.mkdir(parents=True,exist_ok=True)
-        self.paths.start.write_text('link')
+        self.paths.start.write_text(str(self.paths.root))
         if marker['desktop']:
             self.paths.desktop.parent.mkdir(parents=True,exist_ok=True)
-            self.paths.desktop.write_text('link')
+            self.paths.desktop.write_text(str(self.paths.root))
     def remove(self,marker):
-        if self.marker!=marker:return False
-        self.marker=None
+        if not self.matches(marker):return False
+        self.marker=None;self.state['root']=None
         self.paths.start.unlink(missing_ok=True);self.paths.desktop.unlink(missing_ok=True)
         return True
     def refresh(self,marker,version):
@@ -131,6 +149,73 @@ class TestInstall(unittest.TestCase):
         self.assertTrue((root/setup.PORTABLE_MARKER).is_file())
         self.assertEqual(json.loads((root/'ui_state.json').read_text())['master'],42)
         self.assertTrue(setup.registered(self.paths,self.reg))
+
+    def test_custom_path_discovery_and_legacy_move(self):
+        root=setup.install_copy(self.source,self.paths,self.reg,True)
+        marker=setup.read_marker(root)
+        (root/'custom.txt').write_text('custom user file')
+        target=self.base/'Other drive folder'/'My Sentinel'
+        new,old=setup.relocate_copy(self.paths,self.reg,target)
+        self.assertEqual(new.root,target)
+        self.assertFalse(root.exists())
+        self.assertTrue(old.is_dir())
+        self.assertEqual(setup.discover_paths(self.paths,self.reg),new)
+        moved=self.reg.at(new)
+        self.assertTrue(setup.registered(new,moved))
+        self.assertEqual(setup.read_marker(target),marker)
+        self.assertTrue(moved.shortcut_matches(new.start))
+        self.assertTrue(moved.shortcut_matches(new.desktop))
+        self.assertEqual((target/'custom.txt').read_text(),'custom user file')
+        self.assertEqual((target/'Recorder'/'retained.jsonl').read_text(),'test recording')
+        self.assertIsNone(setup.finish_relocation(old))
+        self.assertFalse(old.exists())
+        backup,leftover=setup.uninstall_copy(new,moved)
+        self.assertIsNone(leftover)
+        self.assertEqual((backup/'custom.txt').read_text(),'custom user file')
+        self.assertFalse(target.exists())
+
+    def test_failed_registration_during_move_restores_old_install(self):
+        root=setup.install_copy(self.source,self.paths,self.reg)
+        target=self.base/'other'/'SENTINEL'
+        self.reg.state['fail_root']=target
+        with self.assertRaises(OSError):setup.relocate_copy(self.paths,self.reg,target)
+        self.assertTrue(setup.registered(self.paths,self.reg))
+        self.assertTrue(self.reg.shortcut_matches(self.paths.start))
+        self.assertFalse(target.exists())
+        self.assertTrue((root/'Recorder'/'retained.jsonl').is_file())
+
+    def test_failed_launch_rollback_restores_registration_and_tree(self):
+        root=setup.install_copy(self.source,self.paths,self.reg)
+        new,old=setup.relocate_copy(self.paths,self.reg,self.base/'other'/'SENTINEL')
+        setup.rollback_relocation(self.paths,self.reg,new,old)
+        self.assertTrue(root.exists())
+        self.assertFalse(new.root.exists())
+        self.assertFalse(old.exists())
+        self.assertTrue(setup.registered(self.paths,self.reg))
+
+    def test_destination_rejects_existing_nested_and_userdata_paths(self):
+        root=setup.install_copy(self.source,self.paths,self.reg)
+        for target in (root,root/'nested',root.parent,self.paths.data/'nested',self.base,'relative'):
+            with self.subTest(target=target),self.assertRaises((ValueError,FileExistsError)):
+                setup.destination_paths(root,self.paths,target)
+        existing=self.base/'existing';existing.mkdir()
+        (existing/'keep').write_text('do not touch')
+        with self.assertRaises(FileExistsError):setup.relocate_copy(self.paths,self.reg,existing)
+        self.assertEqual((existing/'keep').read_text(),'do not touch')
+
+    def test_custom_path_installs_and_updates(self):
+        custom=setup.destination_paths(self.source,self.paths,self.base/'custom'/'SENTINEL')
+        reg=self.reg.at(custom)
+        root=setup.install_copy(self.source,custom,reg,False)
+        self.assertEqual(setup.discover_paths(self.paths,self.reg),custom)
+        marker=setup.read_marker(root)
+        new=layout(self.base/'new','9.0.0-alpha','[sound]\nvolume=2\n')
+        zip_path=self.base/'next.zip'
+        backup=updater.install_update(root,zip_path,'9.0.0-alpha',archive(new,zip_path))
+        reg.refresh(setup.read_marker(root),'9.0.0-alpha')
+        self.assertEqual(setup.read_marker(root),marker)
+        self.assertTrue(setup.registered(custom,reg))
+        self.assertTrue(backup.exists())
 
 
 if __name__=='__main__':unittest.main()

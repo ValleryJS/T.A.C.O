@@ -67,4 +67,4 @@ jobs:
             echo "Tag $tag already exists without a release; refusing an ambiguous publish." >&2
             exit 1
           fi
-          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/uninstall and updater replacement tests passed. Live game/audio validation remains required."
+          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required."

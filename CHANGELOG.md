@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16-alpha (custom installation paths)
+
+- Choose a new dedicated folder on a local fixed drive in first-run setup, with Browse, default location, estimated required space and free space.
+- Existing installed users can move the app from Updates while disconnected. Preserve the full local installation including custom files, use the existing registry identity, retarget shortcuts and uninstall registration, and restart from the new location. Remove the old tree after dashboard startup acknowledgement; restore or retain recovery copies on failure.
+- Discover the actual registered location for future updates and uninstall, including legacy 0.1.15 installations. Add regression tests and a native packaged relocation gate.
+
 ## 0.1.15-alpha (Windows installation)
 
 - First-launch setup installs the existing extracted build per Windows user with Start menu and optional desktop shortcuts, native executable icon, and Installed apps registration. Portable operation remains available; existing portable users can install after updating.

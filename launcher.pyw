@@ -32,7 +32,11 @@ def main():
                 if not first_run(source,force='--install' in args):return 0
             with installed_launch_lock(source):
                 setup_logging()
-                return run()
+                ready=None
+                if args and args[0]=='--relocation-ready':
+                    if len(args)!=2:raise ValueError('Invalid relocation startup request.')
+                    ready=Path(args[1])
+                return run(ready_path=ready)
         except (OSError,ValueError) as exc:
             import ctypes
             ctypes.windll.user32.MessageBoxW(None,str(exc),'REDLINE SENTINEL',0x10)

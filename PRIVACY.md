@@ -20,3 +20,6 @@ Intel Network public lookup (on by default, with persistent opt-out): keyless lo
 
 
 0.1.15-alpha: the optional per-user Windows installation copies settings, local recordings, diagnostics and the Intel catalogue from the extracted copy into the local installation directory. The original copy is not deleted. Windows receives a local application registration (name, version, publisher, paths and internal random installation identifier) and shortcuts; no installation identifier is transmitted. Uninstall retains user files in a local backup under `%LOCALAPPDATA%\REDLINE\SENTINEL\uninstalled-data-…`, leaves the encrypted telemetry passphrase and prior update backups in place, and does not upload data. Delete these manually if you want to remove retained data completely.
+
+
+0.1.16-alpha: users can choose the local installation directory or move an existing installation. Relocation copies the entire installed tree locally, including user diagnostics and custom files, and changes only local Windows registration and shortcuts. The user DPAPI data remains in its existing user-data folder. Prior update rollback folders and any retained move recovery copies may contain the same local files; delete them manually after verifying the new copy. No new information is sent to any service.
