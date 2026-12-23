@@ -30,3 +30,5 @@ Intel Network public lookup (on by default, with persistent opt-out): keyless lo
 0.1.18-alpha: dashboard vehicle holograms load compact geometry bundled with the Windows build, matched locally to the reported vehicle class/name. No requests to RSI or GitHub based on the vehicle being flown, no new persisted player data, and no new game access. The original model archive is optional and separate from the app update.
 
 0.1.19-alpha: the hologram renderer uses simplified connected triangle geometry bundled locally; no runtime network requests for assets. Reporting key persistence does not enable reporting on startup.
+
+0.1.20-alpha: optional Copy vehicle diagnostics copies the current locally held seat, role, locomotion, class/type and vehicle-field presence to the clipboard. Review before sharing. It excludes player name, display-name contents, locations, coordinates, shard, credentials and vitals; it does not transmit or persist the data. Native hologram rendering and visible-only animation are local.

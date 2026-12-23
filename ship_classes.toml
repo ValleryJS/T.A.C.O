@@ -47,6 +47,9 @@ names = [
   "Storm",            # Storm + Storm AA
   "Ballista",         # incl. Snowblind / Dunestalker
   "Centurion",
+  "Auxilia",          # Anvil HM6 ground vehicle
+  "MFC",              # Greycat fabrication vehicle
+  "Raptor",           # MISC cleaning vehicle
   "Mule",             # ship matrix says "Medium" ship
   "PTV",              # ship matrix says "Medium" ship
   "STV",              # ship matrix says "Medium" ship

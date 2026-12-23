@@ -3,7 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 import numpy as np
-from betty.hologram import HoloCatalogue, Hologram, load_mesh, render_mesh
+from betty.hologram import HoloCatalogue, Hologram, load_mesh, render_mesh, clockwise_yaw
+from betty import hologram as holo
 from betty import config
 
 
@@ -70,4 +71,77 @@ class HologramTests(unittest.TestCase):
                 while card.photo is None and time.monotonic()<deadline:root.update();time.sleep(.02)
                 self.assertIsNotNone(card.photo);before=card.last;card.set_vehicle('ANVL_Lightning_F8C','F8C Lightning');self.assertEqual(card.last,before)
             card.set_vehicle('','');self.assertEqual(card.status,'empty');self.assertIsNone(card.vertices)
+        finally:root.destroy()
+
+    def test_exact_new_vehicle_aliases_reuse_the_existing_meshes(self):
+        c=HoloCatalogue()
+        for model,name,expected in (
+            ('ANVL_Auxilia','Anvil Auxilia','HM6 Auxilia'),
+            ('ANVL_HM6_Auxilia','','HM6 Auxilia'),
+            ('','Anvil HM6 Auxilia','HM6 Auxilia'),
+            ('','Anvil MH6 Auxilia','HM6 Auxilia'),
+            ('GRIN_MFC','','MFC'),
+            ('','Greycat MFC','MFC'),
+            ('MISC_Raptor','','RAPTOR'),
+            ('','MISC R.A.P.T.O.R.','RAPTOR')):
+            with self.subTest(model=model,name=name):
+                row=c.resolve(model,name)
+                self.assertEqual(row['name'],expected)
+                self.assertTrue(row['mesh'])
+        self.assertIsNone(c.resolve('ANVL_Auxilia_UnknownVariant',''))
+
+    def test_clockwise_rotation_and_wraparound(self):
+        self.assertAlmostEqual(clockwise_yaw(34.,1.),28.)
+        self.assertAlmostEqual(clockwise_yaw(34.,60.),34.)
+        self.assertAlmostEqual(clockwise_yaw(2.,1.),356.)
+        self.assertEqual(clockwise_yaw(34.,-1.),34.)
+
+    @unittest.skipIf(holo._holo_raster is None,'Native renderer not built')
+    def test_native_raster_agrees_with_reference(self):
+        x=np.array([[5,30,15],[8,25,15]],np.float32)
+        y=np.array([[5,8,30],[8,8,25]],np.float32)
+        z=np.array([[.2,.3,.2],[.6,.6,.6]],np.float32)
+        shade=np.array([80,220],np.int32)
+        expected=holo._rasterize_numpy(x,y,z,shade,40,40)
+        actual=np.frombuffer(holo._holo_raster.rasterize(x,y,z,shade,40,40),np.int32)
+        np.testing.assert_array_equal(actual>0,expected>0)
+        np.testing.assert_array_equal(actual&255,expected&255)
+        self.assertLessEqual(int(np.max(np.abs((actual>>8)-(expected>>8)))),1)
+        with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade,1000,40)
+        with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade[:1],40,40)
+
+    def test_visible_rotation_pause_drag_and_unreported_seat(self):
+        import tkinter as tk
+        import time
+        from types import SimpleNamespace
+        try:root=tk.Tk()
+        except tk.TclError as exc:self.skipTest(f'No graphical display: {exc}')
+        def pump(seconds):
+            until=time.monotonic()+seconds
+            while time.monotonic()<until:root.update();time.sleep(.01)
+        try:
+            root.geometry('260x180');c=HoloCatalogue()
+            with tempfile.TemporaryDirectory() as d:
+                row=c.resolve('ANVL_Lightning_F8C')
+                p=Path(d)/(row['mesh']+'.npz')
+                v=np.array([[-20000,-15000,0],[20000,-15000,0],[20000,15000,0],[0,0,18000]],dtype=np.int16)
+                f=np.array([[0,1,3],[1,2,3],[0,2,3],[0,1,2]],dtype=np.uint16)
+                np.savez_compressed(p,vertices=v,faces=f)
+                card=Hologram(root,catalogue=c,pack_dir=d);card.pack(fill='both',expand=True);root.update()
+                card.set_vehicle('ANVL_Lightning_F8C');pump(.4)
+                self.assertIsNotNone(card.photo);self.assertLess(card.yaw,34.)
+                first=card.yaw;item=card.image_item;photo=card.photo
+                pump(.3);self.assertLess(card.yaw,first);self.assertEqual(card.image_item,item);self.assertIs(card.photo,photo)
+                card.start_drag(SimpleNamespace(x=20,y=20));first=card.yaw;pump(.25)
+                self.assertEqual(card.yaw,first);self.assertIsNone(card.animation)
+                card.move_drag(SimpleNamespace(x=40,y=20));pump(.15);self.assertGreater(card.yaw,first)
+                card.end_drag();first=card.yaw;pump(.25);self.assertEqual(card.yaw,first)
+                pump(1.6);self.assertLess(card.yaw,first)
+                card.pack_forget();root.update();first=card.yaw;pump(.3)
+                self.assertEqual(card.yaw,first);self.assertIsNone(card.animation);self.assertIsNone(card.request)
+                card.pack(fill='both',expand=True);pump(.3);self.assertLess(card.yaw,first)
+                card.set_vehicle(seated_without_identity=True);root.update()
+                self.assertEqual(card.status,'unreported');self.assertIsNone(card.animation);self.assertIsNone(card.photo)
+                self.assertIn('VEHICLE\nNOT REPORTED',[card.itemcget(i,'text') for i in card.find_all() if card.type(i)=='text'])
+                card.set_vehicle();root.update();self.assertEqual(card.status,'empty')
         finally:root.destroy()

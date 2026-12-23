@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.20-alpha (hologram performance and ground vehicles)
+
+- Slowly rotate visible holograms clockwise at six degrees per second (one revolution per minute). Stable framing avoids zoom changes, manual dragging pauses rotation, and animation resumes after a short delay. Hidden/minimized dashboards and unavailable models do no animation work.
+- Compile a bounded native CPU triangle-depth rasterizer for Windows, releasing the GIL during pixel traversal. Cache model normals, backgrounds and color ramps, reuse the Tk photo, keep a single render job and adapt frame cadence up to 20 FPS. Preserve antialiasing and the existing verified v2 mesh pack; no GPU or additional user runtime required.
+- Add exact display-name aliases for Anvil HM6 Auxilia, Greycat MFC and MISC R.A.P.T.O.R. and ground-vehicle classification, using their existing verified hologram meshes. When CIG reports a seat but omits vehicle identity, explicitly show Vehicle not reported rather than On foot. Add a local Copy vehicle diagnostics action to investigate these missing-identity frames. No automatic guesses from generic seat names.
+
 ## 0.1.19-alpha (hologram quality and reporting key)
 
 - Replace point clouds with antialiased, depth-tested, shaded connected 3D meshes derived from the verified original RSI models. Keep drag rotation, exact variant matching and red unavailable banners. Render on demand in a bounded worker instead of blocking the warning heartbeat.

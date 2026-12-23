@@ -694,7 +694,7 @@ class SentinelWindow:
         for name,value in values.items():self._set(self.metric_values[name],text=value)
 
     def build_recordings(self):
-        p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8)
+        p=self.page_frame('Recordings');r=card(p);r.pack(fill='x');label(r,'Local diagnostic recording',17,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(16,5));txt=label(r,'Opt-in only. Records warning-relevant fields, not player handle, location, balance or contracts. Files remain on your PC. Review them before sharing.',11,MUTED);txt.configure(wraplength=720,justify='left');txt.pack(fill='x',padx=18,pady=(0,14));self.rec_status=label(r,'Not recording',11,GREEN);self.rec_status.pack(anchor='w',padx=18);a=tk.Frame(r,bg=PANEL);a.pack(fill='x',padx=18,pady=16);self.rec_btn=button(a,'Start recording',self.record,True);self.rec_btn.pack(side='left');button(a,'Open folder',self.open_folder).pack(side='left',padx=8);button(a,'Copy vehicle diagnostics',self.copy_vehicle_diagnostics).pack(side='left',padx=8)
 
     def build_updates(self):
         p=self.page_frame('Updates');r=card(p);r.pack(fill='x')
@@ -837,6 +837,18 @@ class SentinelWindow:
         if self.c.recorder.active:self.c.recorder.stop()
         elif self.c.mode=='Offline':messagebox.showinfo('Recorder','Connect to a game or run a simulation first.',parent=self.root)
         else:self.c.recorder.start()
+    def copy_vehicle_diagnostics(self):
+        # Explicit clipboard action; no log, network upload or player identifiers.
+        import json
+        from .dashboard import vehicle_diagnostics
+        c=self.c
+        if c.last_frame is None:
+            messagebox.showinfo('Vehicle diagnostics','Connect to live telemetry and sit in the vehicle first.',parent=self.root);return
+        frame={key:value[0] for key,value in c.state.sections.items() if key in ('actor','vehicle') and c.state.now-value[1]<=c.state.stale_after_s}
+        data=vehicle_diagnostics(frame)
+        self.root.clipboard_clear();self.root.clipboard_append(json.dumps(data,indent=2))
+        messagebox.showinfo('Vehicle diagnostics','Copied vehicle and seat fields. Review the clipboard before sharing; nothing was uploaded.',parent=self.root)
+
     def open_folder(self):
         path=self.c.recorder.folder;os.makedirs(path,exist_ok=True)
         if hasattr(os,'startfile'):os.startfile(path)
@@ -907,13 +919,23 @@ class SentinelWindow:
         c=self.c
         from .dashboard import Pilot
         pilot=c.pilot if receiving else Pilot()
-        vehicle=(pilot.vehicle or pilot.model or c.state.get('ship_name') or c.state.get('ship_model')) if receiving else ''
+        from .vehicle_identity import reported_identity
+        # The 5.0 contract is a complete frame. Do not recover a past vehicle
+        # from a missing current vehicle section or guess from a generic seat.
+        if receiving and c.version=='5.0':
+            vehicle=pilot.vehicle or pilot.model
+            model=pilot.model
+        elif receiving:
+            model=reported_identity(c.state.get('ship_model') or '')
+            vehicle=reported_identity(c.state.get('ship_name') or '') or model
+        else:vehicle=model=''
+        seated_missing=bool(receiving and not vehicle and (pilot.seated or c.state.get('locomotion')=='SEATED'))
         vehicle_type=(pilot.kind or c.state.get('vehicle_type')) if receiving and vehicle else ''
         if vehicle and c.mode=='Simulation':vehicle=vehicle.removesuffix(' (simulation)')
-        self._set(self.ship,text=vehicle or ('On foot / no vehicle' if receiving else 'No vehicle connected'))
+        self._set(self.ship,text=vehicle or ('Seated / vehicle not reported' if seated_missing else 'On foot / no vehicle' if receiving else 'No vehicle connected'))
         context=' • '.join(x for x in (pilot.manufacturer,vehicle_type if vehicle_type!='UNSPECIFIED' else '',c.state.get('crew_role') or c.state.get('locomotion') if receiving else '',c.state.get('master_mode') if receiving else '') if x)
-        self._set(self.context,text=context or 'Connect to Star Citizen')
-        self.schematic.set_vehicle((pilot.model or c.state.get('ship_model') or '') if receiving else '',vehicle or '')
+        self._set(self.context,text=(' • '.join(x for x in (context,'Vehicle identity not supplied by CIG') if x) if seated_missing else context or 'Connect to Star Citizen'))
+        self.schematic.set_vehicle(model,vehicle,seated_without_identity=seated_missing)
         self._set(self.pilot_name,text=pilot.name or ('Player not reported' if receiving else 'No player connected'))
         for name,val in self.vital_values.items():
             value=getattr(pilot,name)
@@ -995,6 +1017,8 @@ def run(startup_smoke=False,ready_path=None):
         if c.last_frame is None or 'SIMULATION' not in window.status.cget('text'):
             raise RuntimeError('Startup smoke test did not receive simulated telemetry')
         if getattr(sys,'frozen',False):
+            from .hologram import _holo_raster
+            if _holo_raster is None:raise RuntimeError('Packaged native hologram renderer unavailable')
             if window.schematic.status!='ready' or window.schematic.photo is None:
                 raise RuntimeError('Packaged F8C hologram failed to render')
             window.schematic.set_vehicle('RSI_Ursa_Rover','Ursa');root.update_idletasks()

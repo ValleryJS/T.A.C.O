@@ -50,3 +50,34 @@ class DashboardTests(unittest.TestCase):
                 self.assertEqual(c.pilot,Pilot())
                 c.stop();self.assertEqual(c.pilot,Pilot())
             finally:c.close()
+
+
+    def test_new_ground_vehicle_identity_and_seated_without_vehicle(self):
+        from betty.dashboard import vehicle_diagnostics
+        schema=load_schema(config.app_path('schema','sc_telemetry_5.0.desc'))
+        p=schema.Response();p.game.state='GAME_STATE_IN_GAME'
+        p.actor.state.crew_role='ACTOR_CREW_ROLE_PILOT'
+        p.actor.state.seat_name='Seat_Driver'
+        p.actor.state.player_name='Private Pilot'
+        f=frame_to_dict(p);d=snapshot(f)
+        self.assertTrue(d.seated);self.assertFalse(d.vehicle);self.assertFalse(d.model)
+        diag=vehicle_diagnostics(f);self.assertFalse(diag['vehicle_section_present'])
+        self.assertEqual(diag['seat_name'],'Seat_Driver');self.assertNotIn('Private Pilot',str(diag))
+        for name,expected in [('Anvil Auxilia','Anvil HM6 Auxilia'),('Greycat MFC','Greycat MFC'),('MISC RAPTOR','MISC R.A.P.T.O.R.')]:
+            with self.subTest(name=name):
+                p.vehicle.state.name=name
+                d=snapshot(frame_to_dict(p))
+                self.assertEqual(d.vehicle,expected);self.assertEqual(d.kind,'GROUND');self.assertTrue(d.seated)
+        p.ClearField('vehicle')
+        p.actor.state.locomotion='ACTOR_LOCOMOTION_STATE_ON_FOOT'
+        self.assertFalse(snapshot(frame_to_dict(p)).seated)
+
+    def test_ground_classification_aliases_do_not_require_updated_custom_settings(self):
+        from betty.ships import ShipClasses
+        from betty.vehicle_identity import NEW_GROUND_VEHICLES
+        ships=ShipClasses({}, {'default':'medium'}, [])
+        for canonical,aliases in NEW_GROUND_VEHICLES.items():
+            for model in (canonical,*aliases):
+                with self.subTest(model=model):
+                    info=ships.info(model);self.assertTrue(info['ground_vehicle']);self.assertTrue(info['no_ground_alerts'])
+        self.assertFalse(ships.info('ANVL_Auxilia_UnknownVariant')['ground_vehicle'])

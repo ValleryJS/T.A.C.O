@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import re
+from .vehicle_identity import new_ground_vehicle
 
 log = logging.getLogger("betty")
 
@@ -152,6 +153,12 @@ class ShipClasses:
                 if key.startswith(prefix):
                     result = {"cls": cls, "source": "override", "ground_vehicle": False, "matched": None}
                     break
+        known_ground=new_ground_vehicle(model)
+        if known_ground:
+            if result is None:result={"cls":self.default,"source":"known ground vehicle"}
+            result.update(ground_vehicle=True,matched=known_ground,no_ground_alerts=True)
+            self.cache[model]=result
+            return result
         entry = self.matcher.match(model)
         if result is None and entry is not None and entry["name"] in self.override_by_entry:
             result = {"cls": self.override_by_entry[entry["name"]][0], "source": "override",

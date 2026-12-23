@@ -59,6 +59,8 @@ jobs:
           $version = python -c "from betty.version import VERSION; print(VERSION)"
           "version=$version" >> $env:GITHUB_OUTPUT
       - run: python -m pip install -r requirements-dev.txt
+      - name: Compile native hologram rasterizer
+        run: python scripts/build_holo_raster.py
       - name: Install verified compact holograms into the Windows build
         env:
           GH_TOKEN: ${{ github.token }}

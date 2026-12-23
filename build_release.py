@@ -16,6 +16,9 @@ if len(sys.argv)>1 and sys.argv[1]!=VERSION:
 
 def main():
     if sys.platform!='win32': raise SystemExit('Build on Windows: PyInstaller does not cross-compile.')
+    # A release must include the compiled renderer. Developers running the
+    # source directly can still use the slower NumPy fallback.
+    subprocess.check_call([sys.executable,str(ROOT/'scripts'/'build_holo_raster.py')],cwd=ROOT)
     # Fail before creating a preview if the verified compact assets were not installed.
     from scripts.build_holo_mesh_pack import manifest, validate_mesh
     for mid in manifest()['meshes']:
@@ -30,7 +33,7 @@ def main():
     d.line((128,128,196,48),fill=(255,255,255),width=12)
     d.ellipse((116,116,140,140),fill=(255,255,255))
     im.save(icon,sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
-    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--icon',str(icon),'--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','logging.handlers','--hidden-import','pystray._win32','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
+    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--icon',str(icon),'--name','REDLINE SENTINEL','--exclude-module','grpc_tools','--hidden-import','betty._holo_raster','--hidden-import','logging.handlers','--hidden-import','pystray._win32','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'launcher.pyw')],cwd=ROOT)
     # Independent helper: the main executable and its DLLs can be replaced only after it exits.
     subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed','--icon',str(icon),'--name','SentinelUpdater','--distpath',str(ROOT/'dist'),'--workpath',str(ROOT/'build'),'--specpath',str(ROOT/'build'),str(ROOT/'updater_launcher.py')],cwd=ROOT)
     app=ROOT/'dist'/'REDLINE SENTINEL'
