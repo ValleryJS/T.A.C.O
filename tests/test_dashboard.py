@@ -81,3 +81,37 @@ class DashboardTests(unittest.TestCase):
                 with self.subTest(model=model):
                     info=ships.info(model);self.assertTrue(info['ground_vehicle']);self.assertTrue(info['no_ground_alerts'])
         self.assertFalse(ships.info('ANVL_Auxilia_UnknownVariant')['ground_vehicle'])
+
+
+    def test_systems_real_descriptor_preserves_zero_and_missing(self):
+        from betty.dashboard import VehicleSystems, POWER_GROUPS
+        schema=load_schema(config.app_path('schema','sc_telemetry_5.0.desc'))
+        p=schema.Response();p.game.state='GAME_STATE_IN_GAME';v=p.vehicle.state
+        v.class_name='ANVL_Lightning_F8C';v.type='VEHICLE_TYPE_SPACESHIP'
+        v.health=0.;v.shields.level=.5;v.shields.faces.extend([.9,.8,.2,0])
+        v.flight.instruments.heading=360;v.flight.instruments.hydrogen_fuel=.5;v.flight.instruments.boost.reserves=.25
+        v.power.engines=True;v.power.life_support=False
+        v.doors.open_state='DOOR_OPEN_STATE_CLOSED';v.doors.lock_state='DOOR_LOCK_STATE_LOCKED'
+        p.weapons.preset_name='Synthetic preset'
+        w=p.weapons.weapons.add();w.name='Simulated repeater';w.ready_to_fire=True;w.is_powered=True;w.contained_in_preset=False
+        for amount in (7,0,3):
+            cm=p.weapons.countermeasures.add();cm.type='COUNTERMEASURE_TYPE_DECOY';cm.amount=amount
+        cm=p.weapons.countermeasures.add();cm.type='COUNTERMEASURE_TYPE_NOISE';cm.amount=0
+        data=snapshot(frame_to_dict(p)).systems
+        self.assertEqual(data.heading,0);self.assertEqual(data.hull,0);self.assertEqual(data.shield,.5)
+        self.assertEqual(len(data.faces),4);self.assertEqual(data.faces[-1],0)
+        self.assertIsNone(data.quantum);self.assertEqual(data.hydrogen,.5);self.assertEqual(data.boost,.25)
+        self.assertTrue(data.power[1]);self.assertFalse(data.power[4]);self.assertEqual(len(data.power),len(POWER_GROUPS))
+        self.assertEqual((data.doors,data.locks,data.decoys,data.noise),('CLOSED','LOCKED',10,0))
+        self.assertEqual(data.preset,'Synthetic preset');self.assertTrue(data.weapons[0].ready);self.assertFalse(data.weapons[0].active)
+        p.ClearField('vehicle');self.assertEqual(snapshot(frame_to_dict(p)).systems,VehicleSystems())
+
+    def test_invalid_or_unreported_system_values_not_fabricated(self):
+        from betty.dashboard import VehicleSystems
+        p={'vehicle':{'state':{'name':'Rover','health':1.2,'shields':{'faces':[.8,-1]},'flight':{'instruments':{'heading':float('nan'),'hydrogen_fuel':-1}}}},'weapons':{'countermeasures':[{'type':'COUNTERMEASURE_TYPE_DECOY','amount':-1}]}}
+        d=snapshot(p).systems
+        self.assertIsNone(d.heading);self.assertIsNone(d.hull);self.assertIsNone(d.hydrogen)
+        self.assertEqual(d.faces,(.8,None));self.assertIsNone(d.decoys);self.assertIsNone(d.noise)
+        self.assertTrue(all(x is None for x in d.power))
+        p['actor']={'state':{'locomotion':'ACTOR_LOCOMOTION_STATE_ON_FOOT'}}
+        self.assertEqual(snapshot(p).systems,VehicleSystems())

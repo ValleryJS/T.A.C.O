@@ -18,7 +18,8 @@ from .credentials import CredentialStore, ReportingKeyStore
 from . import updater, intel, intel_fetch
 from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
-from .hologram import Hologram
+from .hologram import Hologram, shield_color
+from .dashboard import Pilot, VehicleSystems, POWER_GROUPS, SHIELD_FACES
 from .intel_network import MANUAL_KINDS
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
@@ -106,7 +107,7 @@ class SentinelWindow:
         brand=tk.Frame(sidebar,bg='#14171c');brand.pack(fill='x',padx=20,pady=(26,30))
         label(brand,'REDLINE',11,RED,'#14171c',True).pack(anchor='w');label(brand,'SENTINEL',22,TEXT,'#14171c',True).pack(anchor='w')
         self.nav={}
-        for page in ('Dashboard','Warning library','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
+        for page in ('Dashboard','Systems','Warning library','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
         label(sidebar,'GAME / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
@@ -117,7 +118,7 @@ class SentinelWindow:
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
         self.content=tk.Frame(main,bg=BG);self.content.pack(fill='both',expand=True,padx=26,pady=(0,8))
-        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
+        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_systems();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
         root.protocol('WM_DELETE_WINDOW',self.request_close);self.refresh()
         if self.update_enabled: root.after(1000,self.check_updates)
 
@@ -139,12 +140,13 @@ class SentinelWindow:
         vehicle=card(top);vehicle.grid(row=0,column=0,sticky='nsew',padx=(0,8))
         label(vehicle,'VEHICLE',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,3))
         body=tk.Frame(vehicle,bg=PANEL);body.pack(fill='both',expand=True,padx=12,pady=(0,8))
-        self.schematic=Hologram(body);self.schematic.pack(side='left',fill='both',expand=True,padx=(0,10))
+        self.schematic=Hologram(body);self.schematic.configure(height=164);self.schematic.pack(side='left',fill='both',expand=True,padx=(0,10))
         identity=tk.Frame(body,bg=PANEL);identity.pack(side='left',fill='both',expand=True)
         self.ship=label(identity,'No vehicle connected',15,TEXT,PANEL,True)
         self.ship.configure(wraplength=190,justify='left');self.ship.pack(fill='x',pady=(4,4))
         self.context=label(identity,'Connect to Star Citizen',9,MUTED);self.context.configure(wraplength=180,justify='left');self.context.pack(fill='x')
         self.misl_status=label(identity,'MISL: no telemetry',9,MUTED);self.misl_status.configure(wraplength=180,justify='left');self.misl_status.pack(fill='x',pady=(6,0))
+        button(identity,'Vehicle systems',lambda:self.show('Systems')).pack(anchor='w',pady=(6,0))
         pilot=card(top);pilot.grid(row=0,column=1,sticky='nsew')
         label(pilot,'PLAYER VITALS',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,2))
         self.pilot_name=label(pilot,'Player not reported',15,TEXT,PANEL,True)
@@ -177,6 +179,87 @@ class SentinelWindow:
         self.active=tk.Listbox(active,bg=PANEL,fg=GOLD,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',11),height=3);self.active.pack(fill='both',expand=True,padx=13,pady=(0,9))
         hist=card(lower);hist.grid(row=0,column=1,sticky='nsew');label(hist,'SESSION EVENT LOG',10,MUTED,PANEL,True).pack(anchor='w',padx=15,pady=12)
         self.history=tk.Listbox(hist,bg=PANEL,fg=TEXT,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',10),height=3);self.history.pack(fill='both',expand=True,padx=13,pady=(0,9))
+
+    def build_systems(self):
+        p=self.page_frame('Systems')
+        self.systems_identity=label(p,'No vehicle connected',16,TEXT,BG,True)
+        self.systems_identity.pack(anchor='w',pady=(0,8))
+        summary=tk.Frame(p,bg=BG);summary.pack(fill='x',pady=(0,10))
+        self.systems_gauges={}
+        for i,(key,title) in enumerate((('hull','HULL'),('shield','SHIELDS'),('hydrogen','HYDROGEN'),('quantum','QUANTUM'),('boost','BOOST'))):
+            summary.columnconfigure(i,weight=1,uniform='systems')
+            panel=card(summary);panel.grid(row=0,column=i,sticky='nsew',padx=(0,6 if i<4 else 0))
+            label(panel,title,9,MUTED).pack(anchor='w',padx=10,pady=(8,0))
+            v=label(panel,'—',17,TEXT,PANEL,True);v.pack(anchor='w',padx=10,pady=(2,8));self.systems_gauges[key]=v
+        details=tk.Frame(p,bg=BG);details.pack(fill='x',pady=(0,10));details.columnconfigure(0,weight=1);details.columnconfigure(1,weight=1)
+        power=card(details);power.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+        label(power,'SYSTEM POWER',10,MUTED,PANEL,True).pack(anchor='w',padx=12,pady=(8,4))
+        self.systems_power={}
+        for key,title in POWER_GROUPS:
+            row=tk.Frame(power,bg=PANEL);row.pack(fill='x',padx=12,pady=1)
+            label(row,title,10,TEXT).pack(side='left')
+            item=label(row,'—',10,MUTED,PANEL,True);item.pack(side='right');self.systems_power[key]=item
+        right=card(details);right.grid(row=0,column=1,sticky='nsew')
+        label(right,'SHIELD FACES',10,MUTED,PANEL,True).pack(anchor='w',padx=12,pady=(8,2))
+        self.systems_shields=[]
+        for _ in range(4):
+            row=tk.Frame(right,bg=PANEL);row.pack(fill='x',padx=12,pady=1)
+            title=label(row,'—',10,MUTED);title.pack(side='left')
+            value=label(row,'—',10,MUTED,PANEL,True);value.pack(side='right')
+            self.systems_shields.append((title,value))
+        line=tk.Frame(right,bg=BORDER,height=1);line.pack(fill='x',padx=12,pady=5)
+        self.systems_misc={}
+        for key,title in (('decoys','Decoys / flares'),('noise','Noise / chaff'),('doors','Doors'),('locks','Door locks')):
+            row=tk.Frame(right,bg=PANEL);row.pack(fill='x',padx=12,pady=1)
+            label(row,title,10,TEXT).pack(side='left')
+            val=label(row,'—',10,MUTED,PANEL,True);val.pack(side='right');self.systems_misc[key]=val
+        weapons=card(p);weapons.pack(fill='both',expand=True)
+        head=tk.Frame(weapons,bg=PANEL);head.pack(fill='x',padx=12,pady=(8,4))
+        label(head,'WEAPON READINESS',10,MUTED,PANEL,True).pack(side='left')
+        self.systems_preset=label(head,'Preset —',10,MUTED);self.systems_preset.pack(side='right')
+        table=tk.Frame(weapons,bg=PANEL);table.pack(fill='both',expand=True,padx=12,pady=(0,8))
+        style=ttk.Style(self.root)
+        style.configure('Systems.Treeview',background=PANEL2,fieldbackground=PANEL2,foreground=TEXT,rowheight=24,borderwidth=0)
+        style.configure('Systems.Treeview.Heading',background=PANEL,foreground=MUTED,font=('Segoe UI',9,'bold'))
+        self.systems_weapons=ttk.Treeview(table,columns=('name','power','ready','preset'),show='headings',height=3,style='Systems.Treeview')
+        for col,title,w in (('name','Weapon',270),('power','Power',75),('ready','Ready',75),('preset','In preset',85)):
+            self.systems_weapons.heading(col,text=title);self.systems_weapons.column(col,width=w,minwidth=60,stretch=col=='name',anchor='w' if col=='name' else 'center')
+        scroll=ttk.Scrollbar(table,orient='vertical',command=self.systems_weapons.yview);self.systems_weapons.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y');self.systems_weapons.pack(fill='both',expand=True)
+        self._systems_rows=None
+
+    def render_systems(self,receiving):
+        pilot=self.c.pilot if receiving and self.c.version=='5.0' else Pilot()
+        systems=pilot.systems
+        identity=pilot.vehicle or pilot.model
+        title=identity or ('Vehicle identity not reported' if pilot.seated else 'No vehicle connected')
+        if receiving and self.c.version!='5.0':title='Detailed systems require 5.0 telemetry'
+        if identity and pilot.kind not in ('','UNSPECIFIED'):title+='  •  '+pilot.kind
+        self._set(self.systems_identity,text=title)
+        for key,v in self.systems_gauges.items():
+            value=getattr(systems,key)
+            self._set(v,text='—' if value is None else f'{value*100:.0f}%',fg=MUTED if value is None else shield_color(value))
+        for i,(key,_) in enumerate(POWER_GROUPS):
+            value=systems.power[i] if i<len(systems.power) else None
+            self._set(self.systems_power[key],text='ON' if value is True else 'OFF' if value is False else '—',fg=GREEN if value is True else GOLD if value is False else MUTED)
+        names=SHIELD_FACES.get(len(systems.faces),())
+        for i,(title,value) in enumerate(self.systems_shields):
+            if i>=len(names):
+                self._set(title,text='Not reported' if i==0 and not names else '');self._set(value,text='')
+            else:
+                reading=systems.faces[i];self._set(title,text=names[i])
+                self._set(value,text='—' if reading is None else f'{reading*100:.0f}%',fg=MUTED if reading is None else shield_color(reading))
+        for key,v in self.systems_misc.items():
+            value=getattr(systems,key)
+            self._set(v,text='—' if value is None or value in ('','UNSPECIFIED') else str(value).replace('OPENED','OPEN'),fg=MUTED if value is None or value in ('','UNSPECIFIED') else TEXT)
+        self._set(self.systems_preset,text='Preset: '+(systems.preset or '—'))
+        if systems.weapons!=self._systems_rows:
+            self._systems_rows=systems.weapons
+            self.systems_weapons.delete(*self.systems_weapons.get_children())
+            def flag(x,yes,no):return yes if x is True else no if x is False else '—'
+            for item in systems.weapons:
+                self.systems_weapons.insert('','end',values=(item.name,flag(item.powered,'ON','OFF'),flag(item.ready,'YES','NO'),flag(item.active,'YES','NO')))
+            if not systems.weapons:self.systems_weapons.insert('','end',values=('Weapons not reported','—','—','—'))
 
     def draw_vital(self,name,value):
         self.vital_last[name]=value
@@ -901,6 +984,7 @@ class SentinelWindow:
         self._set(self.detail,text=msg)
         if self.page=='Connection':self._set(self.connection_msg,text=conn.detail if conn else 'Not connected to the game')
         if self.page=='Dashboard':self.render_dashboard(receiving,conn)
+        if self.page=='Systems':self.render_systems(receiving)
         if self.page=='Warning library':
             for b in self.preview_buttons:self._set(b,state='normal' if mode=='Offline' else 'disabled')
         if self.page=='Recordings':
@@ -917,7 +1001,6 @@ class SentinelWindow:
 
     def render_dashboard(self,receiving,conn):
         c=self.c
-        from .dashboard import Pilot
         pilot=c.pilot if receiving else Pilot()
         from .vehicle_identity import reported_identity
         # The 5.0 contract is a complete frame. Do not recover a past vehicle
@@ -935,7 +1018,7 @@ class SentinelWindow:
         self._set(self.ship,text=vehicle or ('Seated / vehicle not reported' if seated_missing else 'On foot / no vehicle' if receiving else 'No vehicle connected'))
         context=' • '.join(x for x in (pilot.manufacturer,vehicle_type if vehicle_type!='UNSPECIFIED' else '',c.state.get('crew_role') or c.state.get('locomotion') if receiving else '',c.state.get('master_mode') if receiving else '') if x)
         self._set(self.context,text=(' • '.join(x for x in (context,'Vehicle identity not supplied by CIG') if x) if seated_missing else context or 'Connect to Star Citizen'))
-        self.schematic.set_vehicle(model,vehicle,seated_without_identity=seated_missing)
+        self.schematic.set_vehicle(model,vehicle,seated_without_identity=seated_missing,heading=pilot.systems.heading,shields=pilot.systems.faces)
         self._set(self.pilot_name,text=pilot.name or ('Player not reported' if receiving else 'No player connected'))
         for name,val in self.vital_values.items():
             value=getattr(pilot,name)
@@ -1023,6 +1106,9 @@ def run(startup_smoke=False,ready_path=None):
                 raise RuntimeError('Packaged F8C hologram failed to render')
             window.schematic.set_vehicle('RSI_Ursa_Rover','Ursa');root.update_idletasks()
             if window.schematic.status!='unavailable':raise RuntimeError('Missing vehicle hologram banner failed')
+        window.show('Systems');root.update_idletasks();root.update()
+        if window.systems_gauges['hull'].cget('text')!='87%' or not window.systems_weapons.get_children():
+            raise RuntimeError('Simulated vehicle systems did not populate')
         window.show('Pre-flight');window.run_preflight()
         if window.preflight_values['engine_test'].cget('text')!='PASS (SIMULATED)':raise RuntimeError('Pre-flight self-test failed')
         window.show('Performance');root.update_idletasks();root.update()

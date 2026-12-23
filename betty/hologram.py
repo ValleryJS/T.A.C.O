@@ -1,5 +1,5 @@
 """Local dashboard display of connected, official RSI HoloViewer geometry.
-No network calls or game access. Animation is limited to the visible dashboard. A pack is built
+No network calls or game access. Heading-driven top-down rendering is limited to the visible dashboard. A pack is built
 from verified OpenCTM files using scripts/build_holo_mesh_pack.py at release time.
 """
 from pathlib import Path
@@ -10,7 +10,6 @@ import numpy as np
 from PIL import Image, ImageFilter
 import tkinter as tk
 import zipfile
-import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
@@ -22,9 +21,6 @@ BG_RGB=(21,26,32)
 MODEL_ID=re.compile(r'[0-9a-f]{20}\Z')
 MAX_FACES=24000
 MAX_VERTICES=65535
-ROTATION_SPEED=6.0  # degrees per second, one revolution per minute
-FRAME_MS=50        # max 20 frames/s on the native renderer
-FALLBACK_FRAME_MS=125
 
 try:
     from . import _holo_raster
@@ -32,10 +28,24 @@ except ImportError:
     _holo_raster=None
 
 
-def clockwise_yaw(yaw,elapsed):
-    """Y-up models rotate clockwise as viewed from above."""
-    return (yaw-ROTATION_SPEED*max(0.,elapsed))%360.
+def heading_yaw(heading):
+    """RSI meshes use Y-up, nose -Z. Positive compass heading turns clockwise."""
+    from .dashboard import heading as valid_heading
+    value=valid_heading(heading)
+    return (-round(value))%360 if value is not None else 0
 
+
+def shield_arcs(faces,yaw):
+    """Face values in CIG order; Tk arc angles rotate with the rendered nose."""
+    if len(faces)==1:return ((90,360,faces[0]),)
+    if len(faces)==2:centres=(90,270);width=164
+    elif len(faces)==4:centres=(90,270,180,0);width=76
+    else:return ()
+    return tuple(((c+yaw-width/2)%360,width,value) for c,value in zip(centres,faces))
+
+
+def shield_color(value):
+    return '#45535b' if value is None else '#e35c63' if value<.25 else '#efb15c' if value<.55 else '#67d6a5'
 
 
 def name_key(value):
@@ -173,7 +183,8 @@ def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None):
     x,y,z=_rotate(vertices,ca,sa,ce,se)
     # Fit the rotation envelope rather than zooming and recentering per frame.
     span_x=2*radius;span_y=2*max(.001,float((vertical*abs(ce)+radial*abs(se)).max()))
-    scale=min(max(1,rw-18*factor)/span_x,max(1,rh-25*factor)/span_y,max(rw,rh)*.8)
+    pad_x,pad_y=(48,48) if pitch==90 else (18,25)
+    scale=min(max(1,rw-pad_x*factor)/span_x,max(1,rh-pad_y*factor)/span_y,max(rw,rh)*.8)
     px=rw*.5+x*scale
     py=(rh-10*factor)*.5-y*scale
     nx,ny,nz=_rotate(normals,ca,sa,ce,se)
@@ -227,99 +238,69 @@ class Hologram(tk.Canvas):
         self.pack_dir=Path(pack_dir or config.app_path('data','holograms-mesh'))
         self.identity=None;self.row=None;self.vertices=None;self.faces=None;self.prepared=None
         self.status='empty';self.photo=None;self.image_item=None;self.photo_size=None
-        self.yaw=34.;self.pitch=25.;self.last=None;self.drag=None;self.pending=None
+        self.yaw=0.;self.pitch=90.;self.last=None;self.heading=None;self.faces_status=();self.displayed=None;self.overlay_key=None
         self.worker=ThreadPoolExecutor(max_workers=1,thread_name_prefix='sentinel-holo')
         self.future=None;self.render_poll=None;self.request=None
-        self.animation=None;self.animation_time=None;self.resume_at=0.;self.closed=False
-        self.frame_ms=FRAME_MS if _holo_raster is not None else FALLBACK_FRAME_MS
+        self.closed=False
         self.bind('<Destroy>',self._shutdown,add='+')
         self.bind('<Configure>',lambda _:self.render())
         self.bind('<Map>',self._mapped)
         self.bind('<Unmap>',self._unmapped)
-        self.bind('<ButtonPress-1>',self.start_drag)
-        self.bind('<B1-Motion>',self.move_drag)
-        self.bind('<ButtonRelease-1>',self.end_drag)
-        self.bind('<Double-Button-1>',self.reset_angle)
 
     def _visible(self):
         return not self.closed and bool(self.winfo_viewable()) and self.winfo_toplevel().state() not in ('withdrawn','iconic')
 
     def _clear(self):
-        self.delete('all');self.photo=None;self.image_item=None;self.photo_size=None
+        self.delete('all');self.photo=None;self.image_item=None;self.photo_size=None;self.displayed=None;self.overlay_key=None
 
     def _cancel_timer(self,name):
         timer=getattr(self,name)
         if timer is not None:
             self.after_cancel(timer);setattr(self,name,None)
 
-    def _pause_animation(self):
-        self._cancel_timer('animation');self.animation_time=None
-
-    def _schedule_animation(self):
-        if self.animation is None and self.status=='ready' and self.drag is None and self._visible():
-            if self.animation_time is None:self.animation_time=time.monotonic()
-            self.animation=self.after(self.frame_ms,self._animate)
-
-    def _animate(self):
-        self.animation=None
-        if not self._visible() or self.status!='ready' or self.drag is not None:
-            self.animation_time=None;return
-        now=time.monotonic()
-        if now<self.resume_at:
-            self.animation_time=now
-        elif self.future is None and self.request is None:
-            elapsed=now-(self.animation_time if self.animation_time is not None else now)
-            # Do not jump ahead after a long application stall or sleep.
-            self.yaw=clockwise_yaw(self.yaw,min(elapsed,.5))
-            self.animation_time=now
-            self.render()
-        self._schedule_animation()
-
     def _mapped(self,_event=None):
         self.last=None
-        self.render();self._schedule_animation()
+        self.render()
 
     def _unmapped(self,_event=None):
-        self._pause_animation()
-        self._cancel_timer('pending')
-        self.request=None;self.drag=None
+        self.request=None
+        self.last=None
 
-    def set_vehicle(self,model='',name='',seated_without_identity=False):
+    def set_vehicle(self,model='',name='',seated_without_identity=False,heading=None,shields=()):
         model=reported_identity(model);name=reported_identity(name)
         key=(class_key(model),name_key(name),bool(seated_without_identity))
-        if key==self.identity:return
-        self._pause_animation();self._cancel_timer('pending');self.request=None
-        self.identity=key;self.row=self.catalogue.resolve(model,name);self.vertices=self.faces=self.prepared=None
-        self.yaw=34.;self.pitch=25.;self.drag=None;self.resume_at=0.
+        from .dashboard import heading as valid_heading
+        self.heading=valid_heading(heading);self.yaw=heading_yaw(self.heading)
+        self.faces_status=tuple(shields) if len(shields) in (1,2,4) else ()
+        if key==self.identity:
+            self.render();self._draw_overlay()
+            return
+        self.request=None;self.identity=key;self.row=self.catalogue.resolve(model,name);self.vertices=self.faces=self.prepared=None
         self.status='unreported' if seated_without_identity and not (model or name) else 'empty' if not (model or name) else 'unavailable'
-        self.configure(cursor='');self._clear()
+        self._clear()
         if self.row and self.row.get('mesh'):
             try:
                 self.vertices,self.faces=load_mesh(self.pack_dir/(self.row['mesh']+'.npz'))
                 self.prepared=prepare_mesh(self.vertices,self.faces)
-                self.status='ready';self.configure(cursor='fleur')
+                self.status='ready'
             except (OSError,ValueError,KeyError,EOFError,zipfile.BadZipFile):pass
-        self.last=None;self.render();self._schedule_animation()
+        self.last=None;self.render()
 
-    def start_drag(self,event):
-        if self.status=='ready':
-            self._pause_animation();self.drag=(event.x,event.y,self.yaw,self.pitch)
-
-    def move_drag(self,event):
-        if self.drag is None:return
-        x,y,yaw,pitch=self.drag;self.yaw=(yaw+(event.x-x)*1.1)%360;self.pitch=max(-75,min(75,pitch+(event.y-y)*.65))
-        if self.pending is None:self.pending=self.after(32,self._render_drag)
-
-    def _render_drag(self):
-        self.pending=None;self.render()
-
-    def end_drag(self,_event=None):
-        self.drag=None;self.resume_at=time.monotonic()+1.5
-        self._cancel_timer('pending');self.render();self._schedule_animation()
-
-    def reset_angle(self,_event=None):
-        self.yaw=34.;self.pitch=25.;self.drag=None;self.resume_at=time.monotonic()+1.5
-        self._cancel_timer('pending');self.render();self._schedule_animation()
+    def _draw_overlay(self):
+        if not self._visible() or self.displayed is None or self.status!='ready':return
+        _,_,w,h,yaw,_=self.displayed
+        known=self.heading is not None
+        key=(w,h,yaw,known,self.faces_status)
+        if key==self.overlay_key:return
+        self.overlay_key=key;self.delete('hud')
+        cx,cy=w/2,(h-10)/2
+        radius=max(4,min(w,h)/2-12)
+        bounds=(cx-radius,cy-radius,cx+radius,cy+radius)
+        for start,width,value in shield_arcs(self.faces_status,yaw):
+            if width==360:self.create_oval(*bounds,outline=shield_color(value),width=3,tags='hud')
+            else:self.create_arc(*bounds,start=start,extent=width,style='arc',outline=shield_color(value),width=3,tags='hud')
+        self.create_text(7,7,anchor='nw',text=f'N ↑  HDG {(-yaw)%360:03.0f}°' if known else 'TOP VIEW  HDG —',
+                         fill='#9ab3bf',font=('Segoe UI',8,'bold'),tags='hud')
 
     def render(self):
         if not self._visible():return
@@ -344,7 +325,6 @@ class Hologram(tk.Canvas):
     def _start_render(self):
         if self.future is not None or self.request is None or not self._visible():return
         key,*args=self.request;self.request=None
-        self.future_started=time.monotonic()
         self.future=self.worker.submit(render_mesh,*args);self.future_key=key
         self.render_poll=self.after(10,self._poll_render)
 
@@ -353,16 +333,12 @@ class Hologram(tk.Canvas):
         if not self.future.done():
             self.render_poll=self.after(10,self._poll_render);return
         future=self.future;key=self.future_key;self.future=None
-        base=FRAME_MS if _holo_raster is not None else FALLBACK_FRAME_MS
-        # Back off for large/heavy models or slower machines, not frame quality.
-        interval=min(250,max(base,round((time.monotonic()-self.future_started)*2000)))
-        self.frame_ms=round(.7*self.frame_ms+.3*interval)
         try:rgb=future.result()
         except (ValueError,TypeError,MemoryError,ArithmeticError):
             if key==self.last and self.status=='ready':
-                self.status='unavailable';self.last=None;self._pause_animation();self.render()
+                self.status='unavailable';self.last=None;self.render()
         else:
-            # Show completed compatible frames even during fast manual drags.
+            # Show completed compatible frames even during fast live turns.
             # A different vehicle or size must never receive an old frame.
             if self._visible() and self.last is not None and key[:4]==self.last[:4] and self.status=='ready':
                 h,w=rgb.shape[:2]
@@ -377,11 +353,11 @@ class Hologram(tk.Canvas):
                 else:
                     self.photo=tk.PhotoImage(data=payload,format='PPM',master=self)
                     self.itemconfigure(self.image_item,image=self.photo);self.coords('caption',7,h-8)
-                self.photo_size=(w,h)
-        self._start_render();self._schedule_animation()
+                self.photo_size=(w,h);self.displayed=key;self._draw_overlay()
+        self._start_render()
 
     def _shutdown(self,event):
         if event.widget is not self:return
         self.closed=True;self.request=None
-        for timer in ('pending','render_poll','animation'):self._cancel_timer(timer)
+        self._cancel_timer('render_poll')
         self.worker.shutdown(wait=False,cancel_futures=True)

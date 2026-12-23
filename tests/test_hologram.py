@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import numpy as np
-from betty.hologram import HoloCatalogue, Hologram, load_mesh, render_mesh, clockwise_yaw
+from betty.hologram import HoloCatalogue, Hologram, load_mesh, render_mesh, heading_yaw, shield_arcs
 from betty import hologram as holo
 from betty import config
 
@@ -90,11 +90,26 @@ class HologramTests(unittest.TestCase):
                 self.assertTrue(row['mesh'])
         self.assertIsNone(c.resolve('ANVL_Auxilia_UnknownVariant',''))
 
-    def test_clockwise_rotation_and_wraparound(self):
-        self.assertAlmostEqual(clockwise_yaw(34.,1.),28.)
-        self.assertAlmostEqual(clockwise_yaw(34.,60.),34.)
-        self.assertAlmostEqual(clockwise_yaw(2.,1.),356.)
-        self.assertEqual(clockwise_yaw(34.,-1.),34.)
+    def test_heading_rotation_and_shield_geometry(self):
+        for heading,yaw in ((0,0),(90,270),(180,180),(270,90),(360,0),(None,0),(float('nan'),0)):
+            self.assertEqual(heading_yaw(heading),yaw)
+        faces=(.9,.8,.2,.4)
+        north=shield_arcs(faces,heading_yaw(0));east=shield_arcs(faces,heading_yaw(90))
+        self.assertEqual(tuple(a[2] for a in north),faces)
+        self.assertEqual(tuple(a[2] for a in east),faces)
+        self.assertEqual((north[0][0]+north[0][1]/2)%360,90)
+        self.assertEqual((east[0][0]+east[0][1]/2)%360,0)
+        self.assertEqual(shield_arcs((.5,),270),((90,360,.5),))
+        self.assertEqual(len(shield_arcs((.5,.4),180)),2)
+        self.assertEqual(shield_arcs((.5,.4,.3),0),())
+        # -Z forward projects upward when north, right when east; +Y is the top.
+        points=np.array([[0,0,-1],[0,1,0]],dtype=np.float32)
+        from math import radians,cos,sin
+        for bearing,expected in ((0,(0,1)),(90,(1,0)),(180,(0,-1)),(270,(-1,0))):
+            a=radians(heading_yaw(bearing))
+            x,y,z=holo._rotate(points,cos(a),sin(a),0,1)
+            np.testing.assert_allclose([x[0],y[0]],expected,atol=1e-6)
+            self.assertAlmostEqual(z[1],1.)
 
     @unittest.skipIf(holo._holo_raster is None,'Native renderer not built')
     def test_native_raster_agrees_with_reference(self):
@@ -110,10 +125,9 @@ class HologramTests(unittest.TestCase):
         with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade,1000,40)
         with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade[:1],40,40)
 
-    def test_visible_rotation_pause_drag_and_unreported_seat(self):
+    def test_top_view_follows_heading_and_never_spins_when_idle(self):
         import tkinter as tk
         import time
-        from types import SimpleNamespace
         try:root=tk.Tk()
         except tk.TclError as exc:self.skipTest(f'No graphical display: {exc}')
         def pump(seconds):
@@ -124,24 +138,26 @@ class HologramTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 row=c.resolve('ANVL_Lightning_F8C')
                 p=Path(d)/(row['mesh']+'.npz')
-                v=np.array([[-20000,-15000,0],[20000,-15000,0],[20000,15000,0],[0,0,18000]],dtype=np.int16)
+                v=np.array([[-20000,0,-15000],[20000,0,-15000],[10000,0,18000],[0,15000,0]],dtype=np.int16)
                 f=np.array([[0,1,3],[1,2,3],[0,2,3],[0,1,2]],dtype=np.uint16)
                 np.savez_compressed(p,vertices=v,faces=f)
                 card=Hologram(root,catalogue=c,pack_dir=d);card.pack(fill='both',expand=True);root.update()
-                card.set_vehicle('ANVL_Lightning_F8C');pump(.4)
-                self.assertIsNotNone(card.photo);self.assertLess(card.yaw,34.)
-                first=card.yaw;item=card.image_item;photo=card.photo
-                pump(.3);self.assertLess(card.yaw,first);self.assertEqual(card.image_item,item);self.assertIs(card.photo,photo)
-                card.start_drag(SimpleNamespace(x=20,y=20));first=card.yaw;pump(.25)
-                self.assertEqual(card.yaw,first);self.assertIsNone(card.animation)
-                card.move_drag(SimpleNamespace(x=40,y=20));pump(.15);self.assertGreater(card.yaw,first)
-                card.end_drag();first=card.yaw;pump(.25);self.assertEqual(card.yaw,first)
-                pump(1.6);self.assertLess(card.yaw,first)
-                card.pack_forget();root.update();first=card.yaw;pump(.3)
-                self.assertEqual(card.yaw,first);self.assertIsNone(card.animation);self.assertIsNone(card.request)
-                card.pack(fill='both',expand=True);pump(.3);self.assertLess(card.yaw,first)
+                card.set_vehicle('ANVL_Lightning_F8C',heading=0,shields=(.94,1.,.12,.45));pump(.4)
+                self.assertIsNotNone(card.photo);self.assertEqual(card.yaw,0);self.assertEqual(card.pitch,90)
+                before=card.last;photo=card.photo;self.assertEqual(len(card.find_withtag('hud')),5)
+                pump(.3);self.assertEqual(card.last,before);self.assertIsNone(card.future)
+                card.set_vehicle('ANVL_Lightning_F8C',heading=90,shields=(.94,1.,.12,.45));pump(.4)
+                self.assertEqual(card.yaw,270);self.assertEqual(card.displayed[-2],270);self.assertEqual(card.pitch,90);self.assertIs(card.photo,photo)
+                same=card.last
+                card.set_vehicle('ANVL_Lightning_F8C',heading=90,shields=(.2,1.));pump(.15)
+                self.assertEqual(card.last,same);self.assertIsNone(card.future);self.assertEqual(len(card.find_withtag('hud')),3)
+                card.pack_forget();root.update();card.set_vehicle('ANVL_Lightning_F8C',heading=180);pump(.2)
+                self.assertIsNone(card.future);self.assertIsNone(card.request)
+                card.pack(fill='both',expand=True);pump(.4);self.assertEqual(card.displayed[-2],180)
+                card.set_vehicle('ANVL_Lightning_F8C',heading=None);pump(.3)
+                self.assertEqual(card.yaw,0);self.assertTrue(any('HDG —' in card.itemcget(i,'text') for i in card.find_withtag('hud') if card.type(i)=='text'))
                 card.set_vehicle(seated_without_identity=True);root.update()
-                self.assertEqual(card.status,'unreported');self.assertIsNone(card.animation);self.assertIsNone(card.photo)
+                self.assertEqual(card.status,'unreported');self.assertIsNone(card.photo)
                 self.assertIn('VEHICLE\nNOT REPORTED',[card.itemcget(i,'text') for i in card.find_all() if card.type(i)=='text'])
                 card.set_vehicle();root.update();self.assertEqual(card.status,'empty')
         finally:root.destroy()

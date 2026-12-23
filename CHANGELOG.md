@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.22-alpha (vehicle systems and heading holograms)
+
+- Lock the hologram to a true top-down view. Follow reported 5.0 compass heading clockwise with one-degree resolution; no autonomous rotation or manual tilt. Fixed nose-up view with an explicit unknown heading when absent. CIG does not expose pitch, roll or full attitude. Retain the single latest-request mesh worker and static rendering when heading is unchanged.
+- Visualize bubble, front/rear and four-face shields in their documented CIG order. Face arcs rotate with the hologram and update color independently of mesh rendering; missing readings remain unknown.
+- Add the Systems page (also accessible on the vehicle card): hull, shields, hydrogen/quantum fuel, boost, nine reported power toggles, door/lock states, decoy/noise counts and individual weapon readiness/preset membership. Ground vehicles and ships show only available readings. No new warning rules, game actions, telemetry uploads, mesh pack or backend changes.
+- Expand the isolated simulation and real-schema, geometry and native packaged dashboard acceptance tests. Live heading/field availability and actual model alignment still require player validation.
+
 ## 0.1.21-alpha (updater recovery)
 
 - Publish a standalone Windows repair updater for installations whose older helper fails. Discover the registered custom installation path, request confirmation, download and verify the official newer preview, then preserve settings and retain the previous installation as a recovery backup. Explicit portable-path repair is supported.
