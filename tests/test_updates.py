@@ -2,6 +2,8 @@
 import hashlib
 import io
 import json
+import os
+import uuid
 from pathlib import Path
 import tempfile
 import unittest
@@ -135,3 +137,87 @@ class TestInstall(unittest.TestCase):
             with self.assertRaises(OSError): updater.install_update(self.install,self.zip,'0.1.7-alpha',digest)
         self.assertEqual((self.install/'sentinel-version.txt').read_text(),'0.1.6-alpha')
         self.assertEqual((self.install/'ui_state.json').read_text(),'{"master":42}')
+
+
+    def test_retry_rename_transient_windows_lock(self):
+        target=self.root/'retry-target'
+        real=Path.rename
+        locked=PermissionError('temporary Windows lock')
+        locked.winerror=32
+        calls=[]
+        def rename(source,destination):
+            calls.append(destination)
+            if len(calls)<3:raise locked
+            return real(source,destination)
+        with patch.object(Path,'rename',rename),patch.object(updater.time,'sleep') as delay:
+            updater.retry_rename(self.install,target)
+        self.assertEqual(len(calls),3);self.assertEqual(delay.call_count,2);self.assertTrue(target.is_dir())
+
+    def test_retry_rename_does_not_replace_existing_destination(self):
+        target=self.root/'occupied';target.mkdir();(target/'keep').write_text('safe')
+        with self.assertRaises(FileExistsError):updater.retry_rename(self.install,target)
+        self.assertTrue(self.install.is_dir())
+        self.assertEqual((target/'keep').read_text(),'safe')
+
+    def test_update_trace_indicates_failure_before_replacement(self):
+        import updater_launcher as launch
+        archive(self.new,self.zip)
+        with patch.dict(os.environ,{'LOCALAPPDATA':str(self.root/'local')}),patch.object(launch,'managed_context',return_value=(None,None)):
+            rc=launch.update_main([str(self.install),str(self.zip),'0.1.7-alpha','0'*64,'0','--no-restart'])
+        self.assertEqual(rc,1);self.assertTrue(self.install.exists())
+        log=(self.root/'local'/'REDLINE'/'SENTINEL'/'update-last.log').read_text()
+        self.assertIn('Failure at Verify downloaded archive',log)
+        self.assertIn('SHA-256',log)
+        self.assertNotIn(str(self.install),log)
+
+    def test_update_trace_succeeds_and_preserves_backup(self):
+        import updater_launcher as launch
+        digest=archive(self.new,self.zip)
+        with patch.dict(os.environ,{'LOCALAPPDATA':str(self.root/'local')}),patch.object(launch,'managed_context',return_value=(None,None)):
+            rc=launch.update_main([str(self.install),str(self.zip),'0.1.7-alpha',digest,'0','--no-restart'])
+        self.assertEqual(rc,0)
+        self.assertEqual((self.install/'sentinel-version.txt').read_text(),'0.1.7-alpha')
+        self.assertTrue(list(self.root.glob(self.install.name+'.backup-*')))
+        self.assertIn('Update completed successfully',(self.root/'update.log').read_text())
+
+    def test_utf8_bom_custom_settings_are_preserved(self):
+        prior=self.install/'settings.toml'
+        prior.write_text(prior.read_text(encoding='utf-8'),encoding='utf-8-sig')
+        digest=archive(self.new,self.zip)
+        updater.install_update(self.install,self.zip,'0.1.7-alpha',digest)
+        self.assertEqual(updater.tomlkit.parse((self.install/'settings.toml').read_text())['sound']['volume'],.42)
+
+    @unittest.skipUnless(os.name=='nt','Windows registration acceptance test')
+    def test_registered_update_uses_real_registry_lock_and_custom_location(self):
+        import updater_launcher as launch
+        from betty import installation as setup
+        paths=setup.InstallPaths(self.install,self.root/'managed-data',self.root/'Start'/'sentinel.lnk',
+             self.root/'Desktop'/'sentinel.lnk',setup.REGISTRY+'.UpdateTest.'+uuid.uuid4().hex)
+        reg=setup.WindowsRegistration(paths)
+        marker={'format':1,'id':uuid.uuid4().hex,'desktop':False}
+        (self.install/setup.INSTALL_MARKER).write_text(json.dumps(marker))
+        try:
+            reg.register(marker,'0.1.6-alpha')
+            digest=archive(self.new,self.zip)
+            with patch.dict(os.environ,{'LOCALAPPDATA':str(self.root/'local')}),patch.object(launch,'windows_paths',return_value=paths):
+                rc=launch.update_main([str(self.install),str(self.zip),'0.1.7-alpha',digest,'0','--no-restart'])
+            self.assertEqual(rc,0)
+            self.assertTrue(setup.registered(paths,reg))
+            self.assertEqual(reg.display_version(),'0.1.7-alpha')
+            self.assertEqual(setup.read_marker(self.install),marker)
+            self.assertEqual((self.install/'ui_state.json').read_text(),'{"master":42}')
+            self.assertTrue(reg.shortcut_matches(paths.start))
+        finally:
+            if reg.matches(marker):reg.remove(marker)
+
+    @unittest.skipUnless(os.name=='nt','Windows repair entry point')
+    def test_repair_uses_verified_release_and_requests_confirmation(self):
+        import updater_launcher as launch
+        import sys
+        update=updater.Update('0.1.7-alpha','https://github.com/ValleryJS/T.A.C.O/example.zip','a'*64,1024)
+        with patch.object(sys,'frozen',True,create=True),patch.object(launch,'managed_context',return_value=(None,None)),patch.object(launch,'check_for_update',return_value=update),patch.object(launch,'message',return_value=7),patch.object(launch,'download_update') as dl:
+            self.assertEqual(launch.repair_start(self.install),0);dl.assert_not_called()
+        with patch.object(sys,'frozen',True,create=True),patch.object(launch,'managed_context',return_value=(None,None)),patch.object(launch,'check_for_update',return_value=update),patch.object(launch,'message',return_value=6),patch.object(launch.tempfile,'mkdtemp',return_value=str(self.root)),patch.object(launch,'download_update') as dl,patch.object(launch,'update_main',return_value=0) as apply:
+            self.assertEqual(launch.repair_start(self.install),0)
+            dl.assert_called_once_with(update,self.root/'update.zip')
+            apply.assert_called_once_with([str(self.install),str(self.root/'update.zip'),update.version,update.digest,'0'])

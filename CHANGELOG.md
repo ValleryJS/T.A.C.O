@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.21-alpha (updater recovery)
+
+- Publish a standalone Windows repair updater for installations whose older helper fails. Discover the registered custom installation path, request confirmation, download and verify the official newer preview, then preserve settings and retain the previous installation as a recovery backup. Explicit portable-path repair is supported.
+- Report the failed stage, bounded Windows file-lock retries, disk-space checks and local diagnostic logs. Preserve UTF-8 BOM custom TOML settings and keep rollback folders if recovery cannot complete.
+- Exercise the managed installation update path with an isolated Windows registry entry and shell links. The original reported update failure has not yet been reproduced; this release adds recovery and diagnostic coverage. No backend or hologram pack changes.
+
 ## 0.1.20-alpha (hologram performance and ground vehicles)
 
 - Slowly rotate visible holograms clockwise at six degrees per second (one revolution per minute). Stable framing avoids zoom changes, manual dragging pauses rotation, and animation resumes after a short delay. Hidden/minimized dashboards and unavailable models do no animation work.

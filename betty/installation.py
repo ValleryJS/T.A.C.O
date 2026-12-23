@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 from .updater import APP, HELPER, MARKER, _check_install
@@ -276,7 +277,7 @@ class WindowsRegistration:
 
 
 @contextmanager
-def install_lock(paths):
+def install_lock(paths,timeout=0):
     """Prevent concurrent managed app/update/uninstall within this Windows user."""
     if os.name!='nt':
         yield
@@ -288,8 +289,15 @@ def install_lock(paths):
         f.seek(0,os.SEEK_END)
         if f.tell()==0:f.write(b'0');f.flush()
         f.seek(0)
-        try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
-        except OSError as exc:raise OSError('Close SENTINEL, including its tray icon, and retry.') from exc
+        deadline=time.monotonic()+max(0,timeout)
+        while True:
+            try:
+                f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+                break
+            except OSError as exc:
+                if time.monotonic()>=deadline:
+                    raise OSError('Close SENTINEL, including its tray icon, and retry.') from exc
+                time.sleep(.25)
         try:yield
         finally:
             f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)

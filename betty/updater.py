@@ -15,6 +15,7 @@ import subprocess
 import os
 import sys
 import tempfile
+import time
 import uuid
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
@@ -31,6 +32,8 @@ HELPER = 'SentinelUpdater.exe'
 MARKER = 'sentinel-version.txt'
 MAX_DOWNLOAD = 250 * 1024**2
 MAX_EXTRACTED = 1024 * 1024**2
+RENAME_RETRY_SECONDS = 12
+TRANSIENT_WINDOWS_ERRORS = {5, 32, 33, 1224}
 CONFIGS = ('settings.toml', 'field_map.toml', 'ship_classes.toml', 'weapon_names.toml')
 HOSTS = {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}
 
@@ -166,6 +169,9 @@ def _extract(archive, directory):
             if key in seen: raise ValueError('Duplicate path in update archive.')
             seen.add(key); total+=info.file_size
             if total>MAX_EXTRACTED: raise ValueError('Update archive expands beyond size limit.')
+        # Staging and retained installation live on the same drive.
+        if shutil.disk_usage(directory).free < total + 16 * 1024**2:
+            raise OSError('Not enough free space to extract the verified update.')
         # Extract exclusively into the newly created staging directory, never over the live app.
         z.extractall(directory)
     return directory/'REDLINE SENTINEL'
@@ -193,11 +199,15 @@ def _preserve(install, new):
         prior, baseline, incoming = install/name, install/'defaults'/name, new/name
         if prior.is_file() and baseline.is_file() and incoming.is_file():
             if prior.read_bytes() != baseline.read_bytes():
-                old=tomlkit.parse(prior.read_text(encoding='utf-8'))
-                defaults=tomlkit.parse(baseline.read_text(encoding='utf-8'))
-                target=tomlkit.parse(incoming.read_text(encoding='utf-8'))
-                _merge_changes(defaults,old,target)
-                incoming.write_text(tomlkit.dumps(target),encoding='utf-8')
+                try:
+                    old=tomlkit.parse(prior.read_text(encoding='utf-8-sig'))
+                    defaults=tomlkit.parse(baseline.read_text(encoding='utf-8-sig'))
+                    target=tomlkit.parse(incoming.read_text(encoding='utf-8-sig'))
+                    _merge_changes(defaults,old,target)
+                    incoming.write_text(tomlkit.dumps(target),encoding='utf-8')
+                except (ValueError,TypeError,KeyError,UnicodeError) as exc:
+                    # No configuration text in diagnostics; preserve the installed original.
+                    raise ValueError(f'Could not safely merge custom {name}.') from exc
         elif prior.is_file() and incoming.is_file():
             # Unsupported/missing base prevents safe three-way migration. Leave live install unchanged.
             raise ValueError(f'Missing original default for {name}; cannot safely preserve settings.')
@@ -207,25 +217,54 @@ def _preserve(install, new):
         if (install/name).is_dir(): shutil.copytree(install/name,new/name,dirs_exist_ok=True)
 
 
-def install_update(install, archive, version, digest):
-    """Stage and validate everything before replacing the old installation. Return its backup."""
+def retry_rename(source,destination,timeout=RENAME_RETRY_SECONDS):
+    """Retry only transient Windows sharing/access errors, never overwrite a target."""
+    source=Path(source);destination=Path(destination)
+    deadline=time.monotonic()+timeout
+    while True:
+        try:
+            if os.path.lexists(destination):
+                raise FileExistsError('The update destination already exists.')
+            return source.rename(destination)
+        except OSError as exc:
+            if getattr(exc,'winerror',None) not in TRANSIENT_WINDOWS_ERRORS or time.monotonic()>=deadline:
+                raise
+            time.sleep(.25)
+
+
+def install_update(install, archive, version, digest, on_stage=None):
+    """Stage/validate before replacing; preserve old tree even on a failed rollback."""
+    stage=on_stage or (lambda _:None)
     install=Path(install).resolve(); archive=Path(archive).resolve()
+    stage('Validate installed layout')
     old_version=_check_install(install)
     if version_key(version)<=version_key(old_version): raise ValueError('Update is not newer than installed version.')
+    stage('Verify downloaded archive')
     if archive.stat().st_size>MAX_DOWNLOAD or not re.fullmatch('[0-9a-f]{64}',digest) or _hash(archive)!=digest:
         raise ValueError('Update SHA-256 verification failed.')
     backup=install.with_name(install.name+'.backup-'+uuid.uuid4().hex[:8])
-    with tempfile.TemporaryDirectory(prefix='.sentinel-stage-',dir=install.parent) as tmp:
+    # Antivirus scanning an empty staging directory must not make a committed
+    # transaction look like a failed swap. Retain any locked temporary leftovers.
+    with tempfile.TemporaryDirectory(prefix='.sentinel-stage-',dir=install.parent,ignore_cleanup_errors=True) as tmp:
+        stage('Extract verified archive')
         staged=_extract(archive,Path(tmp))
+        stage('Verify staged application')
         if _check_install(staged)!=version or not (staged/'schema'/'sc_telemetry_5.0.desc').is_file():
             raise ValueError('The archive does not contain the expected SENTINEL version.')
+        stage('Preserve settings and records')
         _preserve(install,staged)
-        install.rename(backup)
+        stage('Move previous installation to backup')
+        retry_rename(install,backup)
+        stage('Activate staged installation')
         try:
-            staged.rename(install)
+            retry_rename(staged,install)
         except BaseException:
-            backup.rename(install)
+            try:retry_rename(backup,install)
+            except OSError as exc:
+                # The old bytes still exist in the uniquely named backup.
+                raise OSError(f'Could not restore the previous folder; retained backup: {backup.name}.') from exc
             raise
+    stage('Application files replaced')
     return backup
 
 

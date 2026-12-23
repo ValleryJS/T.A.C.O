@@ -74,7 +74,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: REDLINE-SENTINEL-v${{ steps.version.outputs.version }}-windows-preview
-          path: release/*.zip
+          path: |
+            release/*.zip
+            release/*-updater-repair.exe
   test-intel-backend:
     runs-on: ubuntu-latest
     steps:
@@ -119,4 +121,4 @@ jobs:
             echo "Tag $tag already exists without a release; refusing an ambiguous publish." >&2
             exit 1
           fi
-          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required."
+          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" "release/REDLINE-SENTINEL-${tag}-updater-repair.exe" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required. Standalone repair updater is available for older updater failures; run outside the installation and confirm the verified update."

@@ -7,6 +7,7 @@ import tempfile
 import zipfile
 import hashlib
 import json
+import os
 from betty.version import VERSION
 
 ROOT=Path(__file__).resolve().parent
@@ -88,7 +89,7 @@ def main():
             running_marker=unpacked/'running.ok'
             running=subprocess.Popen([str(smoke_app/'REDLINE SENTINEL.exe'),'--startup-smoke-test',str(running_marker)],cwd=smoke_app)
             try:
-                subprocess.run([str(helper),str(smoke_app),str(archive),VERSION,digest,str(running.pid),'--no-restart'],cwd=job,check=True,timeout=120)
+                subprocess.run([str(helper),str(smoke_app),str(archive),VERSION,digest,str(running.pid),'--no-restart'],cwd=job,env={**os.environ,'LOCALAPPDATA':str(unpacked/'test-local-data')},check=True,timeout=120)
                 if running.wait(timeout=60)!=0 or not running_marker.is_file():
                     raise RuntimeError('Previous executable did not close cleanly before update')
             finally:
@@ -104,6 +105,8 @@ def main():
     except Exception:
         out.unlink(missing_ok=True)
         raise
+    repair=release/f'REDLINE-SENTINEL-v{VERSION}-updater-repair.exe'
+    shutil.copy2(ROOT/'dist'/'SentinelUpdater.exe',repair)
     print('Packaged executable startup, simulation, Windows installation/relocation/uninstall and in-place updater smoke tests passed.')
     print(out)
 

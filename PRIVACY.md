@@ -32,3 +32,6 @@ Intel Network public lookup (on by default, with persistent opt-out): keyless lo
 0.1.19-alpha: the hologram renderer uses simplified connected triangle geometry bundled locally; no runtime network requests for assets. Reporting key persistence does not enable reporting on startup.
 
 0.1.20-alpha: optional Copy vehicle diagnostics copies the current locally held seat, role, locomotion, class/type and vehicle-field presence to the clipboard. Review before sharing. It excludes player name, display-name contents, locations, coordinates, shard, credentials and vitals; it does not transmit or persist the data. Native hologram rendering and visible-only animation are local.
+
+
+0.1.21-alpha: the updater saves local stage and error diagnostics next to its downloaded archive and under `%LOCALAPPDATA%\REDLINE\SENTINEL\update-last.log`. It does not record telemetry, configuration contents, credentials or full installation paths. A basename or Windows error may be included for troubleshooting. Review the log before sharing it voluntarily; it is not uploaded automatically. Standalone repair uses the same public GitHub release metadata and verified download as the in-app updater.
