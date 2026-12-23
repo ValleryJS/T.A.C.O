@@ -277,7 +277,8 @@ class TestNetwork(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             c=Controller(player=FakePlayer(),preferences_path=Path(folder)/'prefs.json')
             try:
-                win=SentinelWindow(root,c,enable_updates=False);win.show('Intel')
+                from betty.credentials import ReportingKeyStore
+                win=SentinelWindow(root,c,enable_updates=False,reporting_store=ReportingKeyStore(Path(folder)/'reporting.dpapi'));win.show('Intel')
                 self.assertTrue(win.network_lookup.get())
                 self.assertTrue(c.network.enabled);self.assertFalse(c.network.share)
                 self.assertEqual(win.network_button.cget('text'),'Enable incident reporting')
@@ -297,7 +298,7 @@ class TestNetwork(unittest.TestCase):
                 self.assertIn(ROUTES[0].gate_id,copied)
                 self.assertIn(ROUTES[0].target_id,copied)
                 self.assertNotIn('example-shard',copied)
-                self.assertEqual(win.network_key.get(),'')
+                self.assertEqual(win.network_key.get(),'x'*43)
                 win.toggle_reporting()
                 self.assertFalse(c.network.share);self.assertTrue(c.network.enabled)
                 self.assertFalse(c.network.coverage);self.assertFalse(win.network_coverage.get())

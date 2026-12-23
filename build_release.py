@@ -17,9 +17,9 @@ if len(sys.argv)>1 and sys.argv[1]!=VERSION:
 def main():
     if sys.platform!='win32': raise SystemExit('Build on Windows: PyInstaller does not cross-compile.')
     # Fail before creating a preview if the verified compact assets were not installed.
-    from scripts.build_holo_pack import manifest, validate_sample
+    from scripts.build_holo_mesh_pack import manifest, validate_mesh
     for mid in manifest()['meshes']:
-        validate_sample(ROOT/'data'/'holograms'/(mid+'.npz'))
+        validate_mesh(ROOT/'data'/'holograms-mesh'/(mid+'.npz'))
     # Match the existing REDLINE radar-style tray icon at Windows shell sizes.
     from PIL import Image,ImageDraw
     (ROOT/'build').mkdir(exist_ok=True)
@@ -42,7 +42,7 @@ def main():
     for name in ('settings.toml','field_map.toml','ship_classes.toml','weapon_names.toml','README.md','LICENSE','CREDITS.md','PRIVACY.md'):
         shutil.copy2(ROOT/name,app/name)
     for name in ('sounds','schema','data','third_party'):
-        shutil.copytree(ROOT/name,app/name,dirs_exist_ok=True)
+        shutil.copytree(ROOT/name,app/name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('holograms') if name=='data' else None)
     release=ROOT/'release';release.mkdir(exist_ok=True)
     out=release/f'REDLINE-SENTINEL-v{VERSION}-windows.zip'
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:

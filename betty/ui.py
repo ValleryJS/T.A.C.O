@@ -14,7 +14,7 @@ from .sound import output_devices
 from .tray import Tray
 from .performance import Metrics
 from .controller import Controller
-from .credentials import CredentialStore
+from .credentials import CredentialStore, ReportingKeyStore
 from . import updater, intel, intel_fetch
 from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
@@ -79,7 +79,7 @@ class BootSplash:
 
 
 class SentinelWindow:
-    def __init__(self,root,controller,credential_store=None,enable_updates=True):
+    def __init__(self,root,controller,credential_store=None,enable_updates=True,reporting_store=None):
         self.root,self.c=root,controller
         self.tray=Tray(); self.closing=False; self.preflight_heard=False; self.preflight_played=False
         self.preflight_next=0;self._preflight_sounds=None
@@ -92,6 +92,8 @@ class SentinelWindow:
         self.jump_saved=False
 
         self.credential_store=credential_store or CredentialStore()
+        self.reporting_store=reporting_store or ReportingKeyStore()
+        self._key_save_after=None
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
         self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
         root.title('REDLINE SENTINEL');root.configure(bg=BG);root.geometry('1180x800');root.minsize(1000,720)
@@ -413,14 +415,19 @@ class SentinelWindow:
         self.network_lookup_check.pack(anchor='w',padx=18,pady=4)
         fields=tk.Frame(r,bg=PANEL);fields.pack(fill='x',padx=18,pady=4);fields.columnconfigure(1,weight=1)
         self.network_origin=tk.StringVar(value=self.c.prefs['intel_origin'])
-        self.network_key=tk.StringVar()
+        self.network_key=tk.StringVar(value=self.reporting_store.load(self.c.prefs['intel_origin']))
         label(fields,'API origin',10,MUTED).grid(row=0,column=0,sticky='w',padx=(0,10),pady=4)
         self.network_origin_entry=tk.Entry(fields,textvariable=self.network_origin,bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
         self.network_origin_entry.grid(row=0,column=1,sticky='ew',ipady=6)
         button(fields,'Apply',self.apply_network_origin).grid(row=0,column=2,padx=(8,0))
         label(fields,'Reporting key',10,MUTED).grid(row=1,column=0,sticky='w',padx=(0,10),pady=4)
         self.network_key_entry=tk.Entry(fields,textvariable=self.network_key,show='•',bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat')
-        self.network_key_entry.grid(row=1,column=1,columnspan=2,sticky='ew',ipady=6)
+        self.network_key_entry.grid(row=1,column=1,sticky='ew',ipady=6)
+        self.forget_key_button=button(fields,'Forget key',self.forget_reporting_key);self.forget_key_button.grid(row=1,column=2,padx=(8,0))
+        self.key_hint=label(r,'Reporting key is saved securely for this Windows account. Reporting itself is session-only.' if self.reporting_store.available else 'Secure key storage is unavailable on this device.',9,MUTED)
+        self.key_hint.configure(wraplength=650,justify='left');wrap_labels.append(self.key_hint);self.key_hint.pack(fill='x',padx=18,pady=(0,4))
+        self.network_key.trace_add('write',self.schedule_reporting_key_save)
+        self.network_key_entry.bind('<FocusOut>',lambda _:self.persist_reporting_key())
         self.network_coverage=tk.BooleanVar(value=False)
         self.network_coverage_check=ttk.Checkbutton(r,text='Also share system-level coverage (optional)',variable=self.network_coverage)
         self.network_coverage_check.pack(anchor='w',padx=18,pady=4)
@@ -454,7 +461,7 @@ class SentinelWindow:
         except (OSError,ValueError):
             self.network_lookup.set(self.c.prefs['intel_lookup'])
             messagebox.showwarning('Intel Network','Could not save lookup preference.',parent=self.root)
-        if not self.c.network.enabled:self.network_key.set('');self.network_coverage.set(False)
+        if not self.c.network.enabled:self.network_coverage.set(False)
         self.render_intel()
 
     def apply_network_origin(self):
@@ -469,29 +476,56 @@ class SentinelWindow:
         try:self.c.set_intel_lookup(self.network_lookup.get(),origin)
         except (OSError,ValueError):
             messagebox.showwarning('Intel Network','Could not save API origin.',parent=self.root);return
-        self.network_origin.set(origin);self.network_key.set('');self.network_coverage.set(False)
+        self.network_origin.set(origin);self.network_key.set('');self.persist_reporting_key();self.network_coverage.set(False)
         self.render_intel()
 
     def toggle_reporting(self):
         network=self.c.network
         if network.share:
-            network.disable_reporting();self.network_key.set('');self.network_coverage.set(False)
+            network.disable_reporting();self.network_coverage.set(False)
         else:
             if not network.enabled:return
             if self.network_origin.get().rstrip('/')!=network.origin:
                 messagebox.showwarning('Intel Network','Apply your API origin before enabling reporting.',parent=self.root);return
-            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents and optionally submit explicit manual observations to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. If system coverage is checked, share your current system and shard digest every 60 seconds while live in a vehicle; no location or coordinate is included. Coverage expires after 150 seconds and is not stored on disk. The reporting key stays in memory. Enable for this app session?',parent=self.root):return
+            if not messagebox.askyesno('Intel reporting consent','Contribute inferred major radar-lock and missile incidents and optionally submit explicit manual observations to the configured API? Reports include current system/location, shard digest and receipt time; they expire after 15 minutes. No player handle, raw telemetry or telemetry passphrase is sent. If system coverage is checked, share your current system and shard digest every 60 seconds while live in a vehicle; no location or coordinate is included. Coverage expires after 150 seconds and is not stored on disk. The reporting key is saved securely for this Windows account, but consent is not saved. Enable for this app session?',parent=self.root):return
             try:network.enable_reporting(self.network_key.get(),self.network_coverage.get())
             except ValueError as exc:
                 messagebox.showwarning('Intel Network',str(exc),parent=self.root);return
-            self.network_key.set('')
+            self.persist_reporting_key()
+        self.render_intel()
+
+    def schedule_reporting_key_save(self,*_):
+        if self._key_save_after is not None:self.root.after_cancel(self._key_save_after)
+        self._key_save_after=self.root.after(500,self.persist_reporting_key)
+
+    def persist_reporting_key(self):
+        if self._key_save_after is not None:
+            self.root.after_cancel(self._key_save_after);self._key_save_after=None
+        if not self.reporting_store.available:return
+        from .intel_network import KEY
+        value=self.network_key.get().strip()
+        origin=self.c.prefs['intel_origin']
+        try:
+            if KEY.fullmatch(value):
+                if self.reporting_store.load(origin)!=value:self.reporting_store.save(origin,value)
+                msg='Reporting key saved securely. Reporting consent is session-only.'
+            else:
+                self.reporting_store.forget()
+                msg='Enter an issued key to save it securely.' if value else 'No reporting key saved.'
+            self._set(self.key_hint,text=msg,fg=MUTED)
+        except (OSError,ValueError):
+            self._set(self.key_hint,text='Windows could not save or remove the reporting key. Try again.',fg=RED)
+
+    def forget_reporting_key(self):
+        self.c.network.disable_reporting()
+        self.network_coverage.set(False);self.network_key.set('');self.persist_reporting_key()
         self.render_intel()
 
     def render_network(self):
         network=self.c.network
         self._set(self.network_button,text='Disable incident reporting' if network.share else 'Enable incident reporting',
                   state='normal' if network.enabled else 'disabled')
-        self._set(self.network_key_entry,state='normal' if network.enabled and not network.share else 'disabled')
+        self._set(self.network_key_entry,state='normal' if not network.share else 'disabled')
         self._set(self.network_coverage_check,state='normal' if network.enabled and not network.share else 'disabled')
         status=network.status
         if network.enabled:status+= ' • Reporting: '+network.report_status if network.share else ' • Public lookup only'
@@ -810,6 +844,7 @@ class SentinelWindow:
     def close(self):
         if self.closing:return
         self.closing=True
+        self.persist_reporting_key()
         if self._after_id is not None:
             try:self.root.after_cancel(self._after_id)
             except tk.TclError:pass

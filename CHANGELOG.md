@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.19-alpha (hologram quality and reporting key)
+
+- Replace point clouds with antialiased, depth-tested, shaded connected 3D meshes derived from the verified original RSI models. Keep drag rotation, exact variant matching and red unavailable banners. Render on demand in a bounded worker instead of blocking the warning heartbeat.
+- Save valid Reporting Keys automatically with Windows current-user DPAPI, scoped to the configured API origin. Restore the masked field after restart; retain it when reporting or lookup is disabled. Clear the field or use Forget key to remove it. Consent remains session-only; no automatic reporting.
+- Bundle the verified v2 mesh pack instead of v1 samples. No full-size original CTM downloads at runtime. No backend migration.
+
 ## 0.1.18-alpha (vehicle holograms)
 
 - Official RSI HoloViewer geometry for 251 of 258 catalogue vehicles (226 unique source meshes). Convert verified CTM geometry to compact offline surface samples; drag to rotate, double-click to reset. Render only on vehicle, size or user-input changes.

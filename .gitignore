@@ -26,3 +26,6 @@ sentinel-portable.txt
 
 # Generated HoloViewer surface pack (published separately)
 data/holograms/
+
+data/holograms-mesh/
+credential-*.tmp

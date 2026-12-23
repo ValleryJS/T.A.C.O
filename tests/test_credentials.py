@@ -51,3 +51,52 @@ class TestCredentials(unittest.TestCase):
                 self.assertEqual(store.load(),'test-ui-second')
                 win.forget_passphrase();self.assertEqual(store.load(),'');self.assertEqual(win.passphrase.get(),'')
         finally: c.close();root.destroy()
+
+
+    @unittest.skipUnless(os.name=='nt','Windows DPAPI required')
+    def test_reporting_key_encrypted_and_origin_bound(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'reporting.dpapi';s=credentials.ReportingKeyStore(path)
+            a='https://sentinel-api.redline-arsenal.net';b='https://example.test'
+            key='R'*43
+            s.save(a,key);self.assertNotIn(key.encode(),path.read_bytes())
+            self.assertEqual(credentials.ReportingKeyStore(path).load(a),key)
+            self.assertEqual(s.load(b),'')
+            s.save(b,'Z'*43);self.assertEqual(s.load(a),'');self.assertEqual(s.load(b),'Z'*43)
+            s.forget();self.assertFalse(path.exists())
+
+    def test_reporting_key_store_roundtrip_and_origin_binding_without_windows(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'reporting.dpapi'
+            s=credentials.ReportingKeyStore(path);s.store.available=True
+            a='https://sentinel-api.redline-arsenal.net';b='https://example.test'
+            # Stub protection only. Actual storage, validation and origin binding run.
+            with patch('betty.credentials._crypt',side_effect=lambda data,protect:bytes(c^173 for c in data)):
+                s.save(a,'A'*43);self.assertEqual(s.load(a),'A'*43);self.assertEqual(s.load(b),'')
+                self.assertNotIn(b'A'*43,path.read_bytes())
+                with self.assertRaises(ValueError):s.save(a,'invalid')
+                s.forget();self.assertEqual(s.load(a),'')
+
+    @unittest.skipUnless(os.name=='nt','Windows DPAPI required')
+    def test_reporting_field_restored_without_enabling_sharing(self):
+        import tkinter as tk
+        from betty.controller import Controller
+        from betty.sound import FakePlayer
+        from betty.ui import SentinelWindow
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d);store=credentials.ReportingKeyStore(folder/'reporting.dpapi')
+            c=Controller(player=FakePlayer(),preferences_path=folder/'prefs.json')
+            try:root=tk.Tk()
+            except tk.TclError as exc:c.close();self.skipTest(str(exc))
+            root.withdraw()
+            try:
+                store.save(c.prefs['intel_origin'],'A'*43)
+                win=SentinelWindow(root,c,credential_store=credentials.CredentialStore(folder/'telemetry.dpapi'),reporting_store=store,enable_updates=False)
+                self.assertEqual(win.network_key.get(),'A'*43);self.assertFalse(c.network.share)
+                win.network_key.set('B'*43);win.persist_reporting_key()
+                self.assertEqual(store.load(c.prefs['intel_origin']),'B'*43)
+                win.network_lookup.set(False);win.toggle_lookup()
+                self.assertEqual(win.network_key.get(),'B'*43)
+                win.forget_reporting_key();self.assertEqual(store.load(c.prefs['intel_origin']),'');self.assertEqual(win.network_key.get(),'')
+            finally:c.close();root.destroy()

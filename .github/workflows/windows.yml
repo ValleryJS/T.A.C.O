@@ -5,22 +5,22 @@ jobs:
     # The full source meshes are kept out of the app updater and Git history.
     # A separate immutable release is built exactly once from pinned public CTM files.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write
     concurrency:
-      group: sentinel-holo-models-2026-12-23-v1
+      group: sentinel-holo-meshes-2026-12-23-v2
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
-      HOLO_TAG: holo-models-2026-12-23-v1
+      HOLO_TAG: holo-meshes-2026-12-23-v2
       HOLO_REPO: ValleryJS/T.A.C.O
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'numpy>=2,<3'
+      - run: python -m pip install 'numpy>=2,<3' fast-simplification==0.1.13
       - id: existing
         shell: bash
         run: |
@@ -29,19 +29,20 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Build original and sampled geometry archives
+      - name: Build connected triangle geometry archive
         if: steps.existing.outputs.exists == 'false' && github.event_name == 'push' && github.ref == 'refs/heads/feat/sentinel-telemetry-rebuild' && github.repository == 'ValleryJS/T.A.C.O'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libopenctm1
-          python scripts/build_holo_pack.py
-          python scripts/build_holo_pack.py --install-samples build/holo-pack/sentinel-hologram-samples-v1.zip
-          gh release create "$HOLO_TAG" build/holo-pack/sentinel-rsi-holoviewer-models-v1.zip build/holo-pack/sentinel-hologram-samples-v1.zip --repo "$HOLO_REPO" --target "$GITHUB_SHA" --title 'SENTINEL RSI HoloViewer model pack (2026-12-23)' --prerelease --latest=false --notes '226 original RSI HoloViewer meshes covering 251 vehicles; compact sampled geometry for dashboard rendering. SHA-256 verified originals. CIG assets remain the property of their respective rights holders; included with project-owner-confirmed permission. Unofficial free non-commercial fan project; not endorsed by CIG. This is not an application update.'
-      - name: Verify the published sample package
+          gh release download holo-models-2026-12-23-v1 --repo "$HOLO_REPO" --pattern sentinel-rsi-holoviewer-models-v1.zip --dir build/holo-source
+          python scripts/build_holo_mesh_pack.py --original-archive build/holo-source/sentinel-rsi-holoviewer-models-v1.zip
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-pack/sentinel-hologram-meshes-v2.zip
+          gh release create "$HOLO_TAG" build/holo-pack/sentinel-hologram-meshes-v2.zip --repo "$HOLO_REPO" --target "$GITHUB_SHA" --title 'SENTINEL RSI HoloViewer triangle mesh pack (v2)' --prerelease --latest=false --notes 'Connected compact geometry derived from 226 SHA-256 verified official RSI HoloViewer CTM meshes. CIG assets remain their property; included with project-owner-confirmed permission. Unofficial free non-commercial fan project; not endorsed by CIG. Not an application update.'
+      - name: Verify the published mesh package
         run: |
           mkdir -p build/holo-download
-          gh release download "$HOLO_TAG" --repo "$HOLO_REPO" --pattern sentinel-hologram-samples-v1.zip --dir build/holo-download
-          python scripts/build_holo_pack.py --install-samples build/holo-download/sentinel-hologram-samples-v1.zip
+          gh release download "$HOLO_TAG" --repo "$HOLO_REPO" --pattern sentinel-hologram-meshes-v2.zip --dir build/holo-download
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-download/sentinel-hologram-meshes-v2.zip
   test-build:
     needs: hologram-pack
     runs-on: windows-latest
@@ -63,8 +64,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release download holo-models-2026-12-23-v1 --repo ValleryJS/T.A.C.O --pattern sentinel-hologram-samples-v1.zip --dir build/holo-download
-          python scripts/build_holo_pack.py --install-samples build/holo-download/sentinel-hologram-samples-v1.zip
+          gh release download holo-meshes-2026-12-23-v2 --repo ValleryJS/T.A.C.O --pattern sentinel-hologram-meshes-v2.zip --dir build/holo-download
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-download/sentinel-hologram-meshes-v2.zip
       - run: python -m unittest discover -s tests -q
       - name: Build and verify extracted Windows executable, installer and updater
         run: python build_release.py

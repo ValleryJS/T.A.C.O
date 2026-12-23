@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import numpy as np
-from betty.hologram import HoloCatalogue, Hologram, load_points, render_points, SAMPLE_COUNT
+from betty.hologram import HoloCatalogue, Hologram, load_mesh, render_mesh
 from betty import config
 
 
@@ -30,16 +30,25 @@ class HologramTests(unittest.TestCase):
             with self.subTest(name=name):self.assertNotIn('mesh',c.resolve('',name))
         self.assertIsNone(c.resolve('','Unknown test ship'))
 
-    def test_point_renderer_and_corrupt_sample(self):
+    def test_mesh_renderer_and_corrupt_mesh(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'test.npz';rng=np.random.default_rng(42)
-            coords=rng.integers(-22000,22000,(SAMPLE_COUNT,3),dtype=np.int16)
-            normals=np.full((SAMPLE_COUNT,3),72,dtype=np.int8)
-            np.savez_compressed(p,points=coords,normals=normals)
-            a,n=load_points(p);first=render_points(a,n,190,118);other=render_points(a,n,190,118,92,40)
+            p=Path(d)/'test.npz'
+            v=np.array([[-20000,-15000,0],[20000,-15000,0],[20000,15000,0],[-20000,15000,0],[0,0,18000]],dtype=np.int16)
+            f=np.array([[0,1,4],[1,2,4],[2,3,4],[3,0,4],[0,3,2],[0,2,1]],dtype=np.uint16)
+            np.savez_compressed(p,vertices=v,faces=f)
+            a,n=load_mesh(p);first=render_mesh(a,n,190,118);other=render_mesh(a,n,190,118,92,40)
             self.assertEqual(first.shape,(118,190,3));self.assertEqual(first.dtype,np.uint8)
             self.assertFalse(np.array_equal(first,other));self.assertGreater(int(first[:,:,1].max()),100)
-            np.savez_compressed(p,points=coords[:10],normals=normals[:10]);self.assertRaises(ValueError,load_points,p)
+            # A large filled triangle surface, not a dot cloud.
+            self.assertGreater(np.count_nonzero(first[:,:,1]>100),1000)
+            np.savez_compressed(p,vertices=v,faces=np.array([[0,1,999]],dtype=np.uint16))
+            self.assertRaises(ValueError,load_mesh,p)
+
+    def test_depth_test_is_independent_of_face_order(self):
+        v=np.array([[-.7,-.7,.3],[.7,-.7,.3],[0,.7,.3],[-.7,-.7,-.3],[.7,-.7,-.3],[0,.7,-.3]],dtype=np.float32)
+        f=np.array([[0,1,2],[3,4,5]],dtype=np.int32)
+        a=render_mesh(v,f,190,118,0,0);b=render_mesh(v,f[::-1],190,118,0,0)
+        np.testing.assert_array_equal(a,b)
 
     def test_canvas_red_banner_and_switch_to_real_sample(self):
         import tkinter as tk
@@ -52,10 +61,13 @@ class HologramTests(unittest.TestCase):
             self.assertEqual(card.status,'unavailable')
             self.assertIn('HOLOGRAM\nUNAVAILABLE',[card.itemcget(i,'text') for i in card.find_all() if card.type(i)=='text'])
             card.set_vehicle('','');root.update();self.assertEqual(card.status,'empty')
-            r=c.resolve('ANVL_Lightning_F8C');sample=Path(config.app_path('data','holograms',r['mesh']+'.npz'))
+            r=c.resolve('ANVL_Lightning_F8C');sample=Path(config.app_path('data','holograms-mesh',r['mesh']+'.npz'))
             card.set_vehicle('ANVL_Lightning_F8C','F8C Lightning');root.update()
             self.assertEqual(card.status,'ready' if sample.is_file() else 'unavailable')
             if sample.is_file():
+                import time
+                deadline=time.monotonic()+5
+                while card.photo is None and time.monotonic()<deadline:root.update();time.sleep(.02)
                 self.assertIsNotNone(card.photo);before=card.last;card.set_vehicle('ANVL_Lightning_F8C','F8C Lightning');self.assertEqual(card.last,before)
-            card.set_vehicle('','');self.assertEqual(card.status,'empty');self.assertIsNone(card.points)
+            card.set_vehicle('','');self.assertEqual(card.status,'empty');self.assertIsNone(card.vertices)
         finally:root.destroy()

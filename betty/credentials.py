@@ -26,7 +26,7 @@ def _crypt(data, protect):
     incoming, outgoing = _Blob(len(data), buf), _Blob()
     try:
         if not func(ctypes.byref(incoming), None, None, None, None, 1, ctypes.byref(outgoing)):
-            raise OSError('Windows could not protect or recover the telemetry passphrase.')
+            raise OSError('Windows could not protect or recover the credential.')
         try:
             return ctypes.string_at(outgoing.pbData, outgoing.cbData)
         finally:
@@ -38,9 +38,9 @@ def _crypt(data, protect):
 
 
 class CredentialStore:
-    def __init__(self, path=None):
+    def __init__(self, path=None, filename='telemetry.dpapi'):
         local = os.environ.get('LOCALAPPDATA')
-        self.path = Path(path) if path is not None else (Path(local)/'REDLINE'/'SENTINEL'/'telemetry.dpapi' if local else None)
+        self.path = Path(path) if path is not None else (Path(local)/'REDLINE'/'SENTINEL'/filename if local else None)
         self.available = os.name == 'nt' and self.path is not None
 
     def load(self):
@@ -62,7 +62,7 @@ class CredentialStore:
             raise ValueError('Enter a valid telemetry passphrase.')
         encrypted = _crypt(secret.encode('utf-8'), True)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix='telemetry-', delete=False) as f:
+        with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix='credential-', delete=False) as f:
             tmp = Path(f.name)
             try:
                 f.write(encrypted)
@@ -77,3 +77,28 @@ class CredentialStore:
     def forget(self):
         if self.available:
             self.path.unlink(missing_ok=True)
+
+class ReportingKeyStore:
+    """Encrypt the issued key with its API origin in a separate DPAPI file."""
+    def __init__(self,path=None):
+        self.store=CredentialStore(path,filename='reporting.dpapi')
+
+    @property
+    def available(self):
+        return self.store.available
+
+    def load(self,origin):
+        from .intel_network import KEY
+        value=self.store.load()
+        saved_origin,sep,key=value.partition(' ')
+        return key if sep and saved_origin==origin and KEY.fullmatch(key) else ''
+
+    def save(self,origin,key):
+        from .intel_network import KEY,endpoint
+        key=key.strip()
+        if not KEY.fullmatch(key):
+            raise ValueError('Enter an issued 43-character reporting key.')
+        self.store.save(endpoint(origin)+' '+key)
+
+    def forget(self):
+        self.store.forget()
