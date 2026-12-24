@@ -1,0 +1,4 @@
+-r requirements.txt
+grpcio-tools==1.86.1
+pyinstaller>=6.15,<7
+setuptools>=75,<85

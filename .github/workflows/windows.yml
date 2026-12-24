@@ -1,45 +1,128 @@
-name: Windows build
-on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-concurrency:
-  group: windows-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+name: Windows preview
+on: [push, pull_request, workflow_dispatch]
 jobs:
-  build:
-    runs-on: windows-latest
+  hologram-pack:
+    # The full source meshes are kept out of the app updater and Git history.
+    # A separate immutable release is built exactly once from pinned public CTM files.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: sentinel-holo-meshes-2026-12-23-v2
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HOLO_TAG: holo-meshes-2026-12-23-v2
+      HOLO_REPO: ValleryJS/T.A.C.O
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
         with:
-          workspaces: src-tauri
-      - uses: actions/setup-node@v4
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=2,<3' fast-simplification==0.1.13
+      - id: existing
+        shell: bash
+        run: |
+          if gh release view "$HOLO_TAG" --repo "$HOLO_REPO" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build connected triangle geometry archive
+        if: steps.existing.outputs.exists == 'false' && github.event_name == 'push' && github.ref == 'refs/heads/feat/sentinel-telemetry-rebuild' && github.repository == 'ValleryJS/T.A.C.O'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenctm1
+          gh release download holo-models-2026-12-23-v1 --repo "$HOLO_REPO" --pattern sentinel-rsi-holoviewer-models-v1.zip --dir build/holo-source
+          python scripts/build_holo_mesh_pack.py --original-archive build/holo-source/sentinel-rsi-holoviewer-models-v1.zip
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-pack/sentinel-hologram-meshes-v2.zip
+          gh release create "$HOLO_TAG" build/holo-pack/sentinel-hologram-meshes-v2.zip --repo "$HOLO_REPO" --target "$GITHUB_SHA" --title 'SENTINEL RSI HoloViewer triangle mesh pack (v2)' --prerelease --latest=false --notes 'Connected compact geometry derived from 226 SHA-256 verified official RSI HoloViewer CTM meshes. CIG assets remain their property; included with project-owner-confirmed permission. Unofficial free non-commercial fan project; not endorsed by CIG. Not an application update.'
+      - name: Verify the published mesh package
+        run: |
+          mkdir -p build/holo-download
+          gh release download "$HOLO_TAG" --repo "$HOLO_REPO" --pattern sentinel-hologram-meshes-v2.zip --dir build/holo-download
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-download/sentinel-hologram-meshes-v2.zip
+  test-build:
+    needs: hologram-pack
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm run release:check
-      - name: Record npm security audit
+          python-version: '3.12'
+      - id: version
         shell: pwsh
         run: |
-          npm audit --json | Set-Content -Encoding utf8 npm-audit.json
-          $auditExit = $LASTEXITCODE
-          if ($auditExit -ne 0) { Write-Warning "npm audit reported findings or could not complete; inspect the audit artifact." }
-          exit 0
+          $version = python -c "from betty.version import VERSION; print(VERSION)"
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Compile native hologram rasterizer
+        run: python scripts/build_holo_raster.py
+      - name: Install verified compact holograms into the Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release download holo-meshes-2026-12-23-v2 --repo ValleryJS/T.A.C.O --pattern sentinel-hologram-meshes-v2.zip --dir build/holo-download
+          python scripts/build_holo_mesh_pack.py --install-meshes build/holo-download/sentinel-hologram-meshes-v2.zip
+      - run: python -m unittest discover -s tests -q
+      - name: Build and verify extracted Windows executable, installer and updater
+        run: python build_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: npm-security-audit
-          path: npm-audit.json
-          if-no-files-found: error
-      - run: npm test
-      - run: npm run build
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
-      - run: npm run tauri build
-      - uses: actions/upload-artifact@v4
+          name: REDLINE-SENTINEL-v${{ steps.version.outputs.version }}-windows-preview
+          path: |
+            release/*.zip
+            release/*-updater-repair.exe
+  test-intel-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: redline-sentinel-windows
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test intel-server/test.mjs intel-server/admin.test.mjs
+      - run: python intel-server/check-client.py
+  publish-preview:
+    # Never publish from PRs, forks, or arbitrary branches. This is the unsigned alpha channel, not production.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/sentinel-telemetry-rebuild' && github.repository == 'ValleryJS/T.A.C.O'
+    needs: [test-build, test-intel-backend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sentinel-preview-${{ needs.test-build.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: REDLINE-SENTINEL-v${{ needs.test-build.outputs.version }}-windows-preview
+          path: release
+      - name: Publish versioned preview (only after the acceptance gates)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.test-build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[1-9][0-9]*)?-alpha$ ]]
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace its asset. Bump VERSION for another update."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists without a release; refusing an ambiguous publish." >&2
+            exit 1
+          fi
+          notes="Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required. Standalone repair updater is available for older updater failures; run outside the installation and confirm the verified update."
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[1-9][0-9]*-alpha$ ]]; then
+            notes="$notes Four-part hotfix: older three-part-only updaters cannot discover this release. Close SENTINEL (including the tray) and run this release's updater-repair.exe from Downloads once. Saved preferences are preserved."
+          fi
+          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" "release/REDLINE-SENTINEL-${tag}-updater-repair.exe" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "$notes"

@@ -1,15 +1,35 @@
-node_modules/
+.venv/
+__pycache__/
+*.pyc
+build/
 dist/
-target/
-src-tauri/target/
-.DS_Store
-.env
-*.log
-*.key
-*.key.pub
-*.key.pubkey
+release/
+logs/
+cache/
+Recorder/
+ui_state.json
+*.tmp
+*.dpapi
+telemetry-*.tmp
 
-# Local generation credentials and unapproved audio
-.env.*
-.voice-staging/
-public/voices/manifest.json
+preferences.json
+
+intel_catalogue.json
+
+sentinel-jump-test*.json
+
+intel-server/state/
+intel-server/*.sqlite*
+
+sentinel-installed.json
+sentinel-portable.txt
+
+# Generated HoloViewer surface pack (published separately)
+data/holograms/
+
+data/holograms-mesh/
+credential-*.tmp
+
+# Local native rasterizer build artifacts
+betty/_holo_raster*.so
+betty/_holo_raster*.pyd

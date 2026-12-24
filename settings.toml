@@ -1,0 +1,481 @@
+# SC Betty - SETTINGS
+# Every number SC Betty uses is in this file. Units are in the comments.
+# These are STARTING GUESSES - tune them after test flights.
+# Lines starting with # are comments and are ignored.
+
+[connection]
+host = "127.0.0.1"            # this PC only. Anything else is refused.
+port = 2942                   # the game's telemetry port (measured on LIVE 4.10)
+retry_seconds = 3             # how often to try again while the game isn't running
+stale_after_seconds = 2.0     # data older than this counts as "unknown" (e.g. you left the seat)
+
+[schema]
+file = "auto"                 # "auto" = read the schema from your installed game when its version changes
+                              # (newest .desc file in schema\ is used); or e.g. "schema/my.desc"
+
+[game]
+folder = ""                   # empty = find Star Citizen automatically (RSI Launcher log, usual folders).
+                              # If it isn't found, put the folder that holds LIVE here, e.g.
+                              # folder = 'D:\Roberts Space Industries\StarCitizen'  (single quotes!)
+
+[sound]
+folder = "sounds"             # your .wav files go here (see README)
+enabled = true
+loop_volume = 1.0             # background layer (missile / lock loops). 2.0 = twice as loud
+voice_volume = 1.0            # voice layer (callouts). Loud + loud is limited, never distorts badly
+
+[recorder]
+default_minutes = 10          # how long "Record.bat" records, counted from the first frame
+folder = "Recorder"           # inside the SC Betty folder
+
+[engine]
+confirm_seconds = 1.5         # a condition must hold this long before its alert sounds
+                              # (pull_up and terrain use their own, shorter time - see below)
+clear_seconds = 0.5           # ...and must be gone this long before the alert stops
+missing_field_after_seconds = 30   # see field_map.toml
+# Most urgent first. The most urgent due callout gets the voice channel.
+# There are two sound layers: the looping warnings (missile, lock) play in the background,
+# and the spoken callouts play ON TOP. The most urgent of each kind plays.
+priority = ["pull_up", "missile", "chaff", "terrain", "lock", "sink_rate", "too_low_gear",
+            "surfaces_warning", "drives_critical", "drives_damaged", "weapon_inop",
+            "flares_out", "chaff_out", "bingo_fuel", "bingo_quantum", "boost_low",
+            "flares_low", "chaff_low", "pilot_online", "decoupled", "coupled", "touchdown", "takeoff", "gear_up", "gear_down",
+            "vtol_on", "vtol_off", "wings_out", "wings_in", "atmo_enter", "atmo_leave",
+            "quantum_jump", "quantum_complete", "quantum_on", "quantum_off", "systems",
+            "boost_ready", "proximity", "hit"]
+
+[spike_filter]
+# Radar altitude sometimes jumps for a moment and comes back (F8C recording, 2026-11-25:
+# 2179 -> 338 -> 2163 m, 5 frames = 0.30 s). The fast alerts (pull_up, terrain) use a
+# filtered radar altitude that ignores such spikes, so they can use a short confirm time.
+# A big jump that STAYS is real (flying over a cliff edge) and is accepted after a moment.
+enabled = true
+fields = ["radar_altitude"]
+window_frames = 5             # compare with the middle value of the last 5 good readings
+max_jump_percent = 50         # a change bigger than this (%) is a suspected spike...
+min_jump_m = 20               # ...but only if it is also bigger than this (m). Stops tiny
+                              #    near-ground changes (3 m -> 8 m) counting as spikes.
+accept_after_seconds = 0.5    # a new level that holds this long is real. The one real
+                              #    glitch seen lasted 0.30 s. Worst case for a real cliff
+                              #    edge = this + the alert's confirm time (0.5 + 0.3 s).
+
+[time_to_impact]
+# sink_rate and pull_up use SECONDS TO IMPACT:
+#     seconds to impact = radar altitude (m) / descent speed (m/s)
+# e.g. 220 m above ground, coming down at 43 m/s -> 5.1 s to impact.
+# Uses the spike-filtered radar altitude (see [spike_filter]).
+# Only worked out when radar altitude is a real reading (not the 3.4e38 "no reading")
+# and the ship is descending faster than this - so hovering or drifting down never alarms.
+min_descent_mps = 5           # m/s
+# Already pulling out? If the descent is being braked hard enough to stop before the ground,
+# sink rate and pull up stay quiet: stopping distance (descent^2 / 2 x braking) must be under
+# radar altitude x braking_margin. 2026-11-28: "Pull up" came mid-recovery from a 61 deg dive.
+braking_margin = 0.8          # 0.8 = must stop with at least 20 % of the height to spare
+min_braking_mps2 = 2.0        # descent slowing by at least this much per second counts as braking
+
+[ship_classes]
+# How many seconds to impact before each callout, by ship size. Which ship is which size
+# is in ship_classes.toml. Bigger ships need more warning - they take longer to pull out.
+default = "medium"            # used for ships not in ship_classes.toml (logged once)
+
+# Warning height = descent x seconds + the height needed to STOP (descent^2 / 2 x braking).
+# Faster descents therefore warn much higher. braking_mps2 = how hard the class can brake a
+# descent (measured 2026-11-28: F8C 27-77 m/s^2 in pull-outs, Corsair ~19 m/s^2).
+# Example, small ship falling 170 m/s: sink rate at 170x3 + 170^2/70 = 923 m, pull up at 668 m.
+
+[ship_classes.small]          # e.g. F8C, Gladius, Arrow
+sink_rate_seconds = 3         # + stopping height
+pull_up_seconds = 1.5         # + stopping height
+braking_mps2 = 35
+
+[ship_classes.medium]         # e.g. Cutlass
+sink_rate_seconds = 4
+pull_up_seconds = 2
+braking_mps2 = 25
+
+[ship_classes.heavy]          # e.g. Caterpillar, C2, Hull C, Corsair
+sink_rate_seconds = 5
+pull_up_seconds = 2.5
+braking_mps2 = 18
+
+[ground_alerts]
+# These alerts only make sense when you PILOT something that FLIES. They are switched OFF
+# (shown as "ground alerts OFF (reason)" in the status line) when:
+#   - you are on foot / in EVA, or seated but not as the pilot (gunner, crew)
+#   - the feed says the vehicle is GROUND / GRAVLEV (hover) / BOAT
+#   - the ship list says it's a ground vehicle
+#   - the ship is in ship_classes.toml [no_ground_alerts] (hover bikes)
+#   - the vehicle sends no flight data
+# Lock and missile alerts are NOT in this list - they work in everything.
+alerts = ["sink_rate", "pull_up", "too_low_gear", "terrain"]
+
+[landing_mute]
+# "Ground" alerts are silenced while landing: gear down AND slow.
+enabled = true
+speed_below_mps = 40          # m/s
+gear_down_states = ["DEPLOYED", "DEPLOYING"]
+also_when_landed = true       # also silence them while the game says the ship is landed
+ground_alerts = ["pull_up", "terrain", "sink_rate", "too_low_gear", "proximity"]
+
+[states]
+# Warning-light states the game can send:
+#   NOMINAL, OFF, MINOR_FLASHING, MINOR_ON, MAJOR_FLASHING, MAJOR_ON
+light_on = ["MINOR_FLASHING", "MINOR_ON", "MAJOR_FLASHING", "MAJOR_ON"]   # "light is on"
+# CIG exposes MISL severity, not independent lock and launch events.
+# Player flight test: MAJOR_ON = lock, MAJOR_FLASHING = active missile.
+# Minor states follow the same steady/flashing policy provisionally (not flight-tested).
+# Set missile_mode = "combined" to restore a single warning for all active MISL states.
+missile_mode = "severity_split"
+missile_inbound = ["MINOR_FLASHING", "MAJOR_FLASHING"]
+missile_lock = ["MINOR_ON", "MAJOR_ON"]
+gear_up = ["RETRACTED", "RETRACTING"]
+# Which countermeasure is which. In Star Citizen DECOY = flares, NOISE = chaff.
+countermeasure_types = { chaff = "NOISE", flares = "DECOY" }
+
+# ---------------------------------------------------------------- the alerts
+# Every alert can have:
+#   enabled          false = this alert is switched off (silent, no beep). Default: true
+#   sound            file name in the sounds folder
+#   loop             true = keeps playing until the condition clears
+#   repeat_seconds   one-shot alerts: say it again every N s while it lasts (0 = once)
+#   cooldown_seconds minimum gap between two plays of this alert
+#   quiet_seconds    one-shot alerts: only speak if the condition had been off for this
+#                    long first; each new trigger restarts that clock (0 = not used).
+#   max_plays        one-shot alerts: say it at most N times per episode (0 = no limit).
+#                    The count starts again once the alert has cleared.
+#   confirm_seconds  (optional) override the engine's confirm time for this alert
+#   stop_on_clear    stop speech promptly when the condition clears, re-arm immediately
+#   suppresses       redundant spoken alerts blocked while this one is active and audible
+#   status_only      omit a persistent status confirmation from the active warnings list
+#   play_within_seconds  expire a queued confirmation rather than playing it late
+
+[alerts.pull_up]              # seconds to impact < the ship's pull_up_seconds (see [ship_classes])
+sound = "sentinel/urgent/pull_up.wav"
+loop = false
+min_descent_mps = 50          # fast dive: ship-specific stopping envelope
+imminent_min_descent_mps = 10 # slower approaches: actual radar altitude + descent + forward speed
+imminent_min_speed_mps = 60
+imminent_seconds = 3.0       # slower descent also commands pull up with <= 3 s to impact
+critical_seconds = 2.0       # accelerate the call cadence when impact is very close
+critical_repeat_seconds = 1.1
+repeat_seconds = 1.65
+cooldown_seconds = 0
+stop_on_clear = true
+suppresses = ["terrain", "sink_rate", "too_low_gear"]
+confirm_seconds = 0.3         # short, because radar altitude is spike-filtered
+
+[alerts.terrain]              # proximity light on AND low AND fast AND descending
+sound = "sentinel/urgent/terrain.wav"
+loop = false
+below_m = 200                 # radar altitude, m
+speed_above_mps = 80          # m/s
+vs_below_mps = -10            # descending at least 10 m/s (level / climbing flight is fine)
+repeat_seconds = 2.5
+cooldown_seconds = 0
+stop_on_clear = true
+confirm_seconds = 0.3         # short, because radar altitude is spike-filtered
+# Fall-back when there is no radar altitude (APPROXIMATE): prox light on, near a planet,
+# descending, and fast.
+fallback_enabled = true
+fallback_near_planet_below_m = 3000    # "altitude" field (above sea level), m
+fallback_vs_below_mps = -10            # m/s
+
+[alerts.missile]              # flashing MISL indicator
+sound = "missile.wav"
+loop = true
+cooldown_seconds = 0
+confirm_seconds = 0.3         # missiles need a fast warning
+suppresses = ["pilot_online"]
+
+[alerts.chaff]                # "Chaff, flares" spoken OVER the missile warning
+sound = "sentinel/urgent/chaff_flares.wav"
+loop = false
+repeat_seconds = 3          # action reminder continues while missile indication remains active
+max_plays = 0                # unlimited for the episode
+stop_on_clear = true
+cooldown_seconds = 0
+confirm_seconds = 0.3         # starts together with the missile warning
+suppresses = ["pilot_online"]
+
+[alerts.pilot_online]         # avionics confirmation on each confirmed pilot-seat entry
+sound = "sentinel/pilot_online.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 0
+confirm_seconds = 0.3
+stop_on_clear = true
+status_only = true
+play_within_seconds = 3.0
+
+[alerts.lock]                 # steady MISL indicator
+enabled = true
+sound = "lock.wav"
+loop = true
+cooldown_seconds = 0
+confirm_seconds = 0.5
+
+[alerts.sink_rate]            # seconds to impact < the ship's sink_rate_seconds (see [ship_classes])
+sound = "sentinel/urgent/sink_rate.wav"
+loop = false
+min_descent_mps = 60          # AND falling at least this fast, m/s (was 25, then 40)
+min_dive_angle_deg = 30       # AND at least this steep, degrees nose-down (0 = level, 90 = straight
+                              # down). Real dives were 70-80 deg; a fast approach was 17 deg.
+repeat_seconds = 3
+cooldown_seconds = 3
+stop_on_clear = true
+
+[alerts.too_low_gear]         # "Warning, deploy landing gear": low AND slow AND gear up
+sound = "deploy_landing_gear.wav"   # was "too_low_gear.wav" ("Too low, gear") until 2026-11-28
+loop = false
+below_m = 50                  # radar altitude, m
+speed_below_mps = 60          # m/s
+descending_mps = 1.0          # only while coming DOWN at least this fast, m/s (hover/climb = quiet)
+repeat_seconds = 0            # once - hovering low with the gear up says it ONE time
+cooldown_seconds = 30          # then quiet for at least 30 s after it clears
+
+# ---------------------------------------------------------------- status callouts
+# These speak ONCE when something changes, then stay quiet until it changes again.
+
+[alerts.decoupled]            # you switched to decoupled (your setting; quantum travel doesn't count)
+sound = "decoupled.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 5
+confirm_seconds = 0.3         # (the 1 s "must hold" check is done in signals.py)
+
+[alerts.coupled]              # you switched to coupled (your setting)
+sound = "coupled.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 5
+confirm_seconds = 0.3         # (the 1 s "must hold" check is done in signals.py)
+
+[alerts.weapon_inop]          # a gun was lost: "Size 2, Tarantula, INOP" - built from clips in
+sound = "weapons/inop.wav"    # sounds\weapons\ (see weapon_names.toml). Test plays just "INOP".
+loop = false
+repeat_seconds = 0.5          # several lost guns: one sentence after another
+cooldown_seconds = 0
+confirm_seconds = 0           # weapons.py already waits 5 s before calling a gun lost
+
+[alerts.surfaces_warning]     # "Warning, control surfaces deployed": wings out + gear down + PROX
+sound = "warning_control_surfaces.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 20
+confirm_seconds = 0.5
+
+[alerts.drives_critical]      # "Primary drives critical": THR light MAJOR (see rules.py: quantum
+sound = "sentinel/urgent/primary_drives_critical.wav"  # short quantum transients ignored)
+loop = false
+major_alone_seconds = 8       # MAJOR without an earlier "damaged" must last this long, s
+repeat_seconds = 8
+cooldown_seconds = 8
+stop_on_clear = true
+confirm_seconds = 1.5
+
+[alerts.drives_damaged]       # "Primary drives damaged": THR light MINOR
+sound = "primary_drives_damaged.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 60
+confirm_seconds = 1.5
+
+[alerts.touchdown]            # "Touchdown": the game's landed flag came on (not when you spawn landed)
+sound = "touchdown.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 5
+confirm_seconds = 1.0         # must stay landed 1 s - a bounce doesn't count
+
+[alerts.takeoff]              # "Takeoff": the landed flag went off
+sound = "takeoff.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 5
+confirm_seconds = 1.0         # must stay airborne 1 s
+
+[alerts.gear_up]              # "Landing gear up" - when fully retracted (not on boarding)
+sound = "landing_gear_up.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 0.3
+
+[alerts.gear_down]            # "Landing gear down" - when fully deployed
+sound = "landing_gear_down.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 0.3
+
+[alerts.atmo_enter]           # "Entering atmosphere" (air density above 0 for 2 s)
+sound = "entering_atmosphere.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+confirm_seconds = 0.3
+
+[alerts.atmo_leave]           # "Leaving atmosphere" (air density 0 for 2 s)
+sound = "leaving_atmosphere.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+confirm_seconds = 0.3
+
+# ---------------------------------------------------------------- the game's ship voice, replaced
+# (see betty\ship_voice.py for what the feed shows and what it can't)
+
+[alerts.quantum_on]           # "Quantum drive engaged": quantum (NAV) mode on
+sound = "quantum_engaged.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 3
+confirm_seconds = 0.3
+
+[alerts.quantum_jump]         # "Quantum jump": the jump starts
+sound = "quantum_jump.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 3
+confirm_seconds = 0
+
+[alerts.quantum_complete]     # "Quantum travel complete": the jump ends
+sound = "quantum_complete.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 3
+confirm_seconds = 0
+
+[alerts.quantum_off]          # "Quantum drive disengaged": quantum mode off
+sound = "quantum_disengaged.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 3
+confirm_seconds = 0.3
+
+[alerts.systems]              # "Systems online/offline", or "Engines ... online" etc. one by one
+sound = "systems/systems_online.wav"   # (Test plays this one)
+loop = false
+repeat_seconds = 0.3          # several single switches: one after another
+cooldown_seconds = 0
+confirm_seconds = 0
+
+[alerts.vtol_on]              # VTOL switched on (not when you get into a ship)
+sound = "vtol_on.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 0.3
+
+[alerts.vtol_off]
+sound = "vtol_off.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 0.3
+
+[alerts.wings_out]            # "Control surface extended" (wings out)
+sound = "control_surface_extended.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 0.3
+
+[alerts.wings_in]             # "Control surface retracted" (wings folded)
+sound = "control_surface_retracted.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 2
+confirm_seconds = 2.0         # the wing guns vanish as folding STARTS - wait so it matches the wings
+
+[alerts.bingo_fuel]           # hydrogen fuel low
+sound = "bingo_fuel.wav"
+loop = false
+below_percent = 25            # % of a full tank
+repeat_seconds = 0
+cooldown_seconds = 60
+
+[alerts.bingo_quantum]        # quantum fuel low. LIVE 4.10 always reports 0, so this stays
+sound = "bingo_quantum.wav"   # silent until the game sends real quantum fuel values.
+loop = false
+below_percent = 25            # % of a full tank
+repeat_seconds = 0
+cooldown_seconds = 60
+
+[alerts.boost_low]            # the game's own "boost critical" (at 25 % reserve)
+sound = "boost_low.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+confirm_seconds = 0.3
+
+[alerts.boost_ready]          # boost usable again: back above the 25 % "critical" mark
+sound = "boost_ready.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+confirm_seconds = 0.3
+
+[alerts.chaff_low]            # chaff (noise) at or below this % of what the ship started with
+sound = "chaff_low.wav"
+loop = false
+low_percent = 25              # F8C: 5 noise -> "low" at 1 left
+repeat_seconds = 0
+cooldown_seconds = 10
+
+[alerts.chaff_out]            # "Bingo chaff": no chaff (noise) left
+sound = "bingo_chaff.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+
+[alerts.flares_low]           # flares (decoys) at or below this % of what the ship started with
+sound = "flares_low.wav"
+loop = false
+low_percent = 25              # F8C: 48 decoys -> "low" at 12 left
+repeat_seconds = 0
+cooldown_seconds = 10
+
+[alerts.flares_out]           # "Bingo flares": no flares (decoys) left
+sound = "bingo_flares.wav"
+loop = false
+repeat_seconds = 0
+cooldown_seconds = 10
+
+[alerts.proximity]            # PROX light on and something OTHER than the ground is close
+enabled = true                # (another ship, station, asteroid). Mostly a space callout.
+sound = "proximity.wav"
+loop = false
+confirm_seconds = 1.0         # PROX must stay on 1 s: skips the 0.1-0.4 s close-pass blinks
+not_below_m = 300             # quiet when radar altitude is under this, m (ground / landing)
+ground_impact_seconds = 20    # quiet when heading into the ground (under this many s to impact)
+repeat_seconds = 0            # once per episode
+cooldown_seconds = 10
+
+[alerts.hit]                  # "Under attack": the first hit of a NEW fight
+enabled = true
+sound = "under_attack.wav"
+loop = false
+quiet_seconds = 180           # speaks only after 3 minutes with NO hits. Every hit restarts
+                              # the 3-minute clock, so a long fight gets one call at the start.
+repeat_seconds = 0
+cooldown_seconds = 0
+confirm_seconds = 0.3         # HIT light on this long counts as a hit
+
+# Additional warning tones are enabled by the official 5.0 profile only.
+[alerts.hull_critical]
+enabled = false
+sound = "sentinel/hull_critical.wav"
+below_ratio = 0.15
+[alerts.shield_critical]
+enabled = false
+sound = "sentinel/shield_critical.wav"
+below_ratio = 0.10
+[alerts.oxygen_critical]
+enabled = false
+sound = "sentinel/oxygen_critical.wav"
+below_ratio = 0.15
+[alerts.health_critical]
+enabled = false
+sound = "sentinel/health_critical.wav"
+below_ratio = 0.15
