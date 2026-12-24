@@ -1,9 +1,13 @@
 # Changelog
 
+## 0.1.27-alpha (Electronic cue hotfix, standard updater compatibility)
+
+- Republish the identical 0.1.26.1-alpha cue hotfix with a normal three-component version so 0.1.26-alpha and earlier compatible clients discover it through their built-in updater. No sound, settings, telemetry or warning-rule changes compared with 0.1.26.1-alpha. The hotfix parser still supports four-component versions. No standalone repair is needed for normal upgrades.
+
 ## 0.1.26.1-alpha (Electronic cue hotfix)
 
 - Replace only the three optional SENTINEL ALERT supplemental sounds with new original electronic recordings: three rapid fixed-pitch master-warning pulses, two slower master-caution pulses, and one short advisory beep. Trim, filter, retime and normalize existing generated material; no voice or radar-lock/missile audio changes, no warning engine or volume setting changes.
-- Accept an optional nonzero fourth version component in the updater and release workflow, ordered numerically against ordinary alpha versions. Existing 0.1.26-alpha and earlier builds require the new standalone repair updater once because their version parser ignores four-part tags. Settings remain intact.
+- Accept an optional nonzero fourth version component in the updater and release workflow, ordered numerically against ordinary alpha versions. Existing 0.1.26-alpha and earlier builds could not discover that four-part release; superseded by 0.1.27-alpha for normal in-app upgrades. Settings remain intact.
 
 ## 0.1.26-alpha (Personalization & Refinement)
 
