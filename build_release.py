@@ -76,7 +76,7 @@ def main():
             # Test the actual frozen updater with a sacrificial previous-version layout.
             # This archive's bytes are used as the new release; exercise the directory swap,
             # retained backup, UI settings preservation, and re-launch of the exact result.
-            old_version='0.0.0-alpha'
+            old_version=VERSION.split('-')[0].rsplit('.',1)[0]+'-alpha' if VERSION.split('-')[0].count('.')==3 else '0.0.0-alpha'
             (smoke_app/'sentinel-version.txt').write_text(old_version,encoding='utf-8')
             (smoke_app/'ui_state.json').write_text(json.dumps({'master':42,'mutes':['pilot_online'],'volumes':{}}),encoding='utf-8')
             (smoke_app/'Recorder').mkdir(exist_ok=True)

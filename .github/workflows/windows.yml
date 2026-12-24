@@ -111,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[1-9][0-9]*)?-alpha$ ]]
           tag="v$VERSION"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $tag already exists; refusing to replace its asset. Bump VERSION for another update."
@@ -121,4 +121,8 @@ jobs:
             echo "Tag $tag already exists without a release; refusing an ambiguous publish." >&2
             exit 1
           fi
-          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" "release/REDLINE-SENTINEL-${tag}-updater-repair.exe" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required. Standalone repair updater is available for older updater failures; run outside the installation and confirm the verified update."
+          notes="Unsigned Windows installable alpha preview. Automated tests, extracted executable startup, per-user installation/relocation/uninstall and updater replacement tests passed. Live game/audio validation remains required. Standalone repair updater is available for older updater failures; run outside the installation and confirm the verified update."
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[1-9][0-9]*-alpha$ ]]; then
+            notes="$notes Four-part hotfix: older three-part-only updaters cannot discover this release. Close SENTINEL (including the tray) and run this release's updater-repair.exe from Downloads once. Saved preferences are preserved."
+          fi
+          gh release create "$tag" "release/REDLINE-SENTINEL-${tag}-windows.zip" "release/REDLINE-SENTINEL-${tag}-updater-repair.exe" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "REDLINE SENTINEL $tag (Windows preview)" --prerelease --latest=false --notes "$notes"

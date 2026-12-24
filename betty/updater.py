@@ -47,10 +47,10 @@ class Update:
 
 
 def version_key(value):
-    m = re.fullmatch(r'v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-alpha', value or '')
+    m = re.fullmatch(r'v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.([1-9]\d*))?-alpha', value or '')
     if not m:
         raise ValueError('Not a SENTINEL alpha version')
-    return tuple(map(int,m.groups()))
+    return tuple(int(part or 0) for part in m.groups())
 
 
 def select_update(releases, current=VERSION):

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26.1-alpha (Electronic cue hotfix)
+
+- Replace only the three optional SENTINEL ALERT supplemental sounds with new original electronic recordings: three rapid fixed-pitch master-warning pulses, two slower master-caution pulses, and one short advisory beep. Trim, filter, retime and normalize existing generated material; no voice or radar-lock/missile audio changes, no warning engine or volume setting changes.
+- Accept an optional nonzero fourth version component in the updater and release workflow, ordered numerically against ordinary alpha versions. Existing 0.1.26-alpha and earlier builds require the new standalone repair updater once because their version parser ignores four-part tags. Settings remain intact.
+
 ## 0.1.26-alpha (Personalization & Refinement)
 
 - Organize Settings into General, Audio mixer, Vehicle profiles and Overlay layout. Independent six-channel mixer multiplies existing master/per-warning gains; preserves installed voice, individual mutes, existing playback device selection and offline previews.

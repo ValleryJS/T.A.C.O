@@ -52,6 +52,17 @@ class TestUpdateSelection(unittest.TestCase):
         self.assertEqual(selected.version, '0.1.10-alpha')
         self.assertIsNone(updater.select_update([release('0.1.6-alpha'), release('0.1.5-alpha')], '0.1.6-alpha'))
 
+    def test_four_part_hotfix_and_future_normal_release(self):
+        self.assertEqual(updater.version_key('0.1.26-alpha'),(0,1,26,0))
+        self.assertEqual(updater.version_key('v0.1.26.1-alpha'),(0,1,26,1))
+        self.assertEqual(updater.select_update([release('0.1.26.1-alpha')],'0.1.26-alpha').version,'0.1.26.1-alpha')
+        self.assertEqual(updater.select_update([release('0.1.26.1-alpha'),release('0.1.26.10-alpha')],'0.1.26.1-alpha').version,'0.1.26.10-alpha')
+        self.assertEqual(updater.select_update([release('0.1.27-alpha'),release('0.1.26.10-alpha')],'0.1.26.1-alpha').version,'0.1.27-alpha')
+        self.assertIsNone(updater.select_update([release('0.1.26-alpha'),release('0.1.26.1-alpha')],'0.1.26.1-alpha'))
+        for malformed in ('0.1.26.0-alpha','0.1.26.01-alpha','0.1.26.1.2-alpha','0.1.26.1','0.1.26.1-beta'):
+            with self.subTest(version=malformed), self.assertRaises(ValueError):
+                updater.version_key(malformed)
+
     def test_rejects_untrusted_url_and_missing_digest(self):
         self.assertTrue(hasattr(updater,'select_update'))
         malicious=release('0.1.7-alpha'); malicious['assets'][0]['browser_download_url']='https://example.com/evil.zip'

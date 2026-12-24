@@ -121,6 +121,20 @@ class AlertTests(unittest.TestCase):
             assets.append(path.read_bytes())
         self.assertEqual(len(set(assets)),3)
 
+    def test_supplemental_cues_have_distinct_pulse_counts_and_short_tails(self):
+        import numpy as np
+        for level,count in ((a.CRITICAL,3),(a.CAUTION,2),(a.ADVISORY,1)):
+            path=config.app_path('sounds',a.CUE_FILES[level])
+            with wave.open(path,'rb') as w:
+                self.assertEqual((w.getnchannels(),w.getframerate()),(1,24000))
+                data=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype(float)/32768
+            self.assertLessEqual(len(data)/24000,1.)
+            self.assertGreater(np.sqrt(np.mean(data**2)),.04)
+            self.assertEqual(np.max(abs(data[-960:])),0)
+            rms=np.array([np.sqrt(np.mean(data[i:i+240]**2)) for i in range(0,len(data),240)])
+            active=rms>np.max(abs(data))*.1
+            self.assertEqual(np.count_nonzero(active & ~np.r_[False,active[:-1]]),count,level)
+
     def test_live_warning_priority_intel_resume_preview_and_focus(self):
         m=overlay.OverlayManager();fake=Mock();m.native=fake
         # An independently supplied jump destination; no real game connection.
