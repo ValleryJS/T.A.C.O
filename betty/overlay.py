@@ -1,6 +1,6 @@
 """Non-injected native Windows overlay. No hooks, input capture, or game memory.
 
-The panel is a separate layered WS_POPUP with no activation, no taskbar entry,
+The shared Intel / Alert panel is a separate layered WS_POPUP with no activation, no taskbar entry,
 and full mouse transparency. Only the foreground StarCitizen.exe client
 rectangle is inspected; other applications never act as a live target.
 """
@@ -14,6 +14,7 @@ import time
 
 from .intel import preview_content, preview_gateway_content, content_for, minimum_label
 from .preferences import INTEL_PLACEMENTS
+from .alerting import AlertView, LEVEL_NAMES, COLORS, ADVISORY, example_view
 
 log = logging.getLogger('betty')
 
@@ -28,14 +29,14 @@ CORNERS = INTEL_PLACEMENTS
 PREVIEW_SECONDS = 30
 
 
-def placement(rect, corner='Top right', scale=100):
+def placement(rect, corner='Top right', scale=100, logical_height=350):
     left, top, right, bottom = rect
     width, height = right-left, bottom-top
     if width < 280 or height < 220:
         return None
     # Fit the whole card inside the game client, also on smaller windows/monitors.
-    factor = min(scale / 100, (width-24)/365, (height-24)/350)
-    w, h = int(365*factor), int(350*factor)
+    factor = min(scale / 100, (width-24)/365, (height-24)/logical_height)
+    w, h = int(365*factor), int(logical_height*factor)
     anchor=corner.casefold()
     y=top+12 if anchor.startswith('top') else top+(height-h)//2 if anchor.startswith('mid') else bottom-h-12
     return (left+12 if 'left' in anchor else right-w-12, y, w, h)
@@ -131,13 +132,13 @@ class NativeOverlay:
         self.raise_next = 0.0
         self.paint_count = 0
         self.last_render_sample = None
-        self.name = f'RedlineSentinelIntel_{os.getpid()}_{id(self)}'
+        self.name = f'RedlineSentinelOverlay_{os.getpid()}_{id(self)}'
         self.instance = GetModuleHandle(None)
         self.callback = WNDPROC(self._wndproc)
         wc = WNDCLASS(0, self.callback, 0, 0, self.instance, None, None, None, None, self.name)
         if not RegisterClass(ctypes.byref(wc)):
             raise ctypes.WinError(ctypes.get_last_error())
-        self.hwnd = CreateWindowEx(EXTENDED, self.name, 'REDLINE SENTINEL INTEL', 0x80000000,
+        self.hwnd = CreateWindowEx(EXTENDED, self.name, 'REDLINE SENTINEL OVERLAY', 0x80000000,
                                     0, 0, 365, 350, None, None, self.instance, None)
         if not self.hwnd:
             UnregisterClass(self.name, self.instance)
@@ -188,62 +189,83 @@ class NativeOverlay:
         try:
             SetBkMode(mem,1)
             c=self.content
-            fill(0,0,365,350,'0d1116')
-            fill(0,0,365,3,'d95151')
-            fill(0,3,1,350,'39444d');fill(364,3,365,350,'39444d');fill(0,349,365,350,'39444d')
-            line(14,9,220,30,'REDLINE / SENTINEL INTEL',12,'f17171',True)
-            line(246,9,352,30,'PREVIEW' if c.preview else c.phase,11,'a8b4bf',True)
-            line(14,34,351,62,c.name,24,'edf2f4',True)
-            line(14,63,351,83,c.location,12,'a8b4bf')
-            colors={'UNKNOWN':'f1ba6d','LOW':'a8b4bf','ELEVATED':'f1ba6d','HIGH':'ff966b','CRITICAL':'ff6969'}
-            if c.interstellar:
-                fill(14,90,351,120,'26231c')
-                line(24,92,343,118,'SYSTEM RISK: '+minimum_label(c.system_threat,c.system_minimum),14,colors[c.system_threat],True)
-                line(14,125,111,149,'EXIT GATE',10,'a8b4bf',True)
-                line(115,125,351,149,c.services,12)
-                line(14,150,111,174,'EXIT RISK',10,'a8b4bf',True)
-                line(115,150,351,174,minimum_label(c.threat,c.minimum),14,colors[c.threat],True)
-                line(14,175,111,199,'SYSTEM INTEL',10,'a8b4bf',True)
-                line(115,175,351,199,c.system_reports,12)
-                line(14,200,111,224,'EXIT INTEL',10,'a8b4bf',True)
-                line(115,200,351,224,c.reports,12)
-                line(14,225,111,249,'SYS COVERAGE',10,'a8b4bf',True)
-                line(115,225,351,249,c.coverage,12)
-                fill(14,255,351,256,'39444d')
-                line(14,262,111,286,'LAST REPORT',10,'a8b4bf',True)
-                line(115,262,351,286,c.last_report,14)
-                line(14,289,111,313,'SHARD',10,'a8b4bf',True)
-                line(115,289,351,313,c.shard,12)
+            if isinstance(c,AlertView):
+                # Compact, independently sized stack. Paint the full opaque DIB
+                # every change; the compositor applies the configured opacity.
+                accent=COLORS[c.severity]
+                fill(0,0,365,c.height,'10171c')
+                fill(0,0,365,3,accent)
+                line(13,8,246,31,'SENTINEL ALERT',13,accent,True)
+                line(255,8,352,31,'PREVIEW' if c.preview else 'LIVE',11,'a8b4bf',True)
+                for i,row in enumerate(c.rows):
+                    y=36+i*65;color=COLORS[row.severity]
+                    fill(8,y,357,y+61,{'critical':'321b20','caution':'292319','advisory':'17292f'}[row.severity])
+                    fill(8,y,12,y+61,color)
+                    line(20,y+3,346,y+18,LEVEL_NAMES[row.severity],11,color,True)
+                    line(20,y+18,346,y+39,row.title,19,'edf2f4',True)
+                    detail=row.detail
+                    if row.approximate and 'inferred' not in detail and 'experimental' not in detail:detail+=' (approx.)'
+                    line(20,y+39,346,y+57,detail,10,'b8c2c9')
+                footer='SIMULATED EXAMPLE' if c.preview else ('+'+str(c.extra)+' ADDITIONAL ALERTS' if c.extra else 'CONFIRMED ALERTS / READ ONLY')
+                line(13,c.height-22,352,c.height-3,footer,10,'a8b4bf')
             else:
-                fill(14,90,351,120,'26231c')
-                shown=c.system_threat if c.system_only else c.threat
-                floor=c.system_minimum if c.system_only else c.minimum
-                line(24,92,343,118,('SYSTEM RISK: ' if c.system_only else 'LOCATION RISK: ')+minimum_label(shown,floor),14,colors[shown],True)
-                line(14,124,111,144,'SYSTEM INTEL' if c.system_only else 'LOCAL INTEL',10,'a8b4bf',True)
-                line(115,124,351,144,c.system_reports if c.system_only else c.reports,11)
-                line(14,145,111,165,'SYS COVERAGE',10,'a8b4bf',True)
-                line(115,145,351,165,c.coverage,12)
-                line(14,166,111,186,'SECURITY',10,'a8b4bf',True)
-                line(115,166,351,186,c.security,12)
-                line(14,187,111,207,'AUTHORITY',10,'a8b4bf',True)
-                line(115,187,351,207,c.jurisdiction,12)
-                line(14,208,111,228,'SERVICES',10,'a8b4bf',True)
-                line(115,208,351,228,c.services,12)
-                line(14,229,111,249,'SHARD',10,'a8b4bf',True)
-                line(115,229,351,249,c.shard,12)
-                fill(14,255,351,256,'39444d')
-                line(14,262,174,278,'DISTANCE REMAINING',10,'a8b4bf',True)
-                line(202,262,351,278,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
-                line(14,280,174,310,c.distance,23,'edf2f4',True)
-                line(202,280,351,310,c.eta,23,'edf2f4',True)
-                line(14,310,351,326,('LAST SYSTEM REPORT: ' if c.system_only else 'LAST LOCAL REPORT: ')+c.last_report,10,'a8b4bf')
-            line(14,327,351,345,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
+                accent='d95151'
+                fill(0,0,365,350,'0d1116')
+                fill(0,0,365,3,'d95151')
+                fill(0,3,1,350,'39444d');fill(364,3,365,350,'39444d');fill(0,349,365,350,'39444d')
+                line(14,9,220,30,'REDLINE / SENTINEL INTEL',12,'f17171',True)
+                line(246,9,352,30,'PREVIEW' if c.preview else c.phase,11,'a8b4bf',True)
+                line(14,34,351,62,c.name,24,'edf2f4',True)
+                line(14,63,351,83,c.location,12,'a8b4bf')
+                colors={'UNKNOWN':'f1ba6d','LOW':'a8b4bf','ELEVATED':'f1ba6d','HIGH':'ff966b','CRITICAL':'ff6969'}
+                if c.interstellar:
+                    fill(14,90,351,120,'26231c')
+                    line(24,92,343,118,'SYSTEM RISK: '+minimum_label(c.system_threat,c.system_minimum),14,colors[c.system_threat],True)
+                    line(14,125,111,149,'EXIT GATE',10,'a8b4bf',True)
+                    line(115,125,351,149,c.services,12)
+                    line(14,150,111,174,'EXIT RISK',10,'a8b4bf',True)
+                    line(115,150,351,174,minimum_label(c.threat,c.minimum),14,colors[c.threat],True)
+                    line(14,175,111,199,'SYSTEM INTEL',10,'a8b4bf',True)
+                    line(115,175,351,199,c.system_reports,12)
+                    line(14,200,111,224,'EXIT INTEL',10,'a8b4bf',True)
+                    line(115,200,351,224,c.reports,12)
+                    line(14,225,111,249,'SYS COVERAGE',10,'a8b4bf',True)
+                    line(115,225,351,249,c.coverage,12)
+                    fill(14,255,351,256,'39444d')
+                    line(14,262,111,286,'LAST REPORT',10,'a8b4bf',True)
+                    line(115,262,351,286,c.last_report,14)
+                    line(14,289,111,313,'SHARD',10,'a8b4bf',True)
+                    line(115,289,351,313,c.shard,12)
+                else:
+                    fill(14,90,351,120,'26231c')
+                    shown=c.system_threat if c.system_only else c.threat
+                    floor=c.system_minimum if c.system_only else c.minimum
+                    line(24,92,343,118,('SYSTEM RISK: ' if c.system_only else 'LOCATION RISK: ')+minimum_label(shown,floor),14,colors[shown],True)
+                    line(14,124,111,144,'SYSTEM INTEL' if c.system_only else 'LOCAL INTEL',10,'a8b4bf',True)
+                    line(115,124,351,144,c.system_reports if c.system_only else c.reports,11)
+                    line(14,145,111,165,'SYS COVERAGE',10,'a8b4bf',True)
+                    line(115,145,351,165,c.coverage,12)
+                    line(14,166,111,186,'SECURITY',10,'a8b4bf',True)
+                    line(115,166,351,186,c.security,12)
+                    line(14,187,111,207,'AUTHORITY',10,'a8b4bf',True)
+                    line(115,187,351,207,c.jurisdiction,12)
+                    line(14,208,111,228,'SERVICES',10,'a8b4bf',True)
+                    line(115,208,351,228,c.services,12)
+                    line(14,229,111,249,'SHARD',10,'a8b4bf',True)
+                    line(115,229,351,249,c.shard,12)
+                    fill(14,255,351,256,'39444d')
+                    line(14,262,174,278,'DISTANCE REMAINING',10,'a8b4bf',True)
+                    line(202,262,351,278,'ESTIMATED ARRIVAL',10,'a8b4bf',True)
+                    line(14,280,174,310,c.distance,23,'edf2f4',True)
+                    line(202,280,351,310,c.eta,23,'edf2f4',True)
+                    line(14,310,351,326,('LAST SYSTEM REPORT: ' if c.system_only else 'LAST LOCAL REPORT: ')+c.last_report,10,'a8b4bf')
+                line(14,327,351,345,('SIMULATED EXAMPLE' if c.preview else c.source),11,'a8b4bf')
             # With AlphaFormat=0 the RGB bitmap is treated as opaque and only the
             # constant opacity is applied. GDI text does not need per-pixel alpha.
             GdiFlush()
-            # Verify the painted red header in the actual top-down BGRA surface.
+            # Verify the painted accent header in the actual top-down BGRA surface.
             self.last_render_sample=ctypes.string_at(bits.value+4*(w//2),3)
-            if self.last_render_sample!=bytes((0x51,0x51,0xd9)):
+            if self.last_render_sample!=bytes.fromhex(accent)[::-1]:
                 raise RuntimeError('Overlay bitmap failed to draw')
             point=W.POINT(x,y);size=W.SIZE(w,h);origin=W.POINT(0,0)
             blend=BLENDFUNCTION(0,0,round(opacity*255/100),0)
@@ -257,7 +279,7 @@ class NativeOverlay:
             DeleteDC(mem)
 
     def show(self, content, rect, corner, scale, opacity):
-        bounds = placement(rect, corner, scale)
+        bounds = placement(rect, corner, scale,content.height if isinstance(content,AlertView) else 350)
         if not bounds:
             self.hide()
             return
@@ -368,6 +390,10 @@ class OverlayManager:
         self.native = None
         self.foreground = Foreground()
         self.preview_until = 0
+        self.alert_preview_until=0
+        self.alert_example=example_view()
+        self.alert_error=''
+        self.alert_status='Warning overlay disabled'
         self.error = ''
         self.example=preview_content()
         self.status='Waiting for quantum travel'
@@ -379,6 +405,7 @@ class OverlayManager:
         self._last_log=None
 
     def preview(self, gateway=False):
+        self.alert_preview_until=0
         self.example=preview_gateway_content() if gateway else preview_content()
         self.preview_until=time.monotonic()+PREVIEW_SECONDS
         self.error=''
@@ -387,6 +414,43 @@ class OverlayManager:
     def stop_preview(self):
         self.preview_until=0
         self.hide()
+
+    def preview_alert(self,level):
+        self.preview_until=0
+        self.alert_example=example_view(level)
+        self.alert_preview_until=time.monotonic()+PREVIEW_SECONDS
+        self.alert_error=''
+        self.alert_status='Preview waiting for SENTINEL or game focus'
+
+    def stop_alert_preview(self):
+        self.alert_preview_until=0
+        self.hide()
+
+    def _show_alert(self,view,prefs,destination,preview=False):
+        if self.alert_error:
+            self.alert_status=self.alert_error
+            return False
+        try:
+            rect=self.foreground.target(preview)
+            if not rect:
+                self.alert_status=self.foreground.status
+                self.hide()
+                return True
+            if not placement(rect,prefs['alert_corner'],prefs['alert_scale'],view.height):
+                self.alert_status='Game client area is too small for the warning overlay'
+                self.hide()
+                return True
+            if self.native is None:self.native=NativeOverlay()
+            self.native.show(view,rect,prefs['alert_corner'],prefs['alert_scale'],prefs['alert_opacity'])
+            self.alert_status='Preview submitted to Windows' if preview else 'Live warnings submitted to Windows'
+            return True
+        except Exception as exc:
+            self.alert_error='Warning overlay could not render. Use Preview overlay to retry.'
+            self.alert_status=self.alert_error
+            log.warning('Warning overlay Windows error: %s',type(exc).__name__)
+            self.close()
+            return False
+
 
     def hide(self):
         if self.native:
@@ -403,7 +467,7 @@ class OverlayManager:
             log.info('Intel quantum: %s / target %s / %s',destination.phase,destination.target_source,result)
             self._last_log=marker
 
-    def tick(self, destination, catalogue, prefs, live_intel=None):
+    def tick(self, destination, catalogue, prefs, live_intel=None, warning=None, alert_preview_allowed=True):
         if not AVAILABLE:
             return
         active_key=(destination.id,destination.gateway.gate_id if destination.gateway else None) if destination else None
@@ -412,7 +476,21 @@ class OverlayManager:
             self._last_log=None
         self._active=destination is not None
         self._active_key=active_key
-        # A real quantum event has priority over the synthetic preview.
+        # One native panel, two presentations. Critical/caution alerts replace
+        # Intel temporarily; clearing the last warning restores the same jump.
+        # Advisory notices never replace active destination intelligence.
+        alert_enabled=prefs.get('alert_overlay',False)
+        intel_active=destination is not None and prefs['intel_overlay']
+        self.alert_status=self.alert_error or ('Waiting for confirmed warnings' if alert_enabled else 'Warning overlay disabled')
+        if alert_enabled and warning is not None and (warning.severity!=ADVISORY or not intel_active):
+            if self._show_alert(warning,prefs,destination):
+                self.status='Intel paused by SENTINEL ALERT' if intel_active else 'Waiting for quantum travel or known gateway'
+                if intel_active:self._record_live(destination,self.status)
+                return
+        if alert_preview_allowed and time.monotonic()<self.alert_preview_until and warning is None and not intel_active:
+            if self._show_alert(self.alert_example,prefs,destination,preview=True):
+                return
+        # A real quantum event has priority over the synthetic Intel preview.
         preview=time.monotonic()<self.preview_until and destination is None
         if not preview and not prefs['intel_overlay']:
             self.status='Overlay disabled'
@@ -521,6 +599,15 @@ def native_smoke():
         else:print('Input desktop hit-test target unavailable; verified layered transparency and HTTRANSPARENT message.')
 
         previous_paints=panel.paint_count
+        for level in COLORS:
+            alert=example_view(level)
+            panel.show(alert,rect,'Mid-Left',100,95)
+            assert panel.content==alert and panel.paint_count>previous_paints
+            assert panel.bounds==placement(rect,'Mid-Left',100,alert.height)
+            assert panel.last_render_sample==bytes.fromhex(COLORS[level])[::-1]
+            assert GetForegroundWindow()==before
+            assert SendMessage(panel.hwnd,0x84,0,0)==-1
+            previous_paints=panel.paint_count
         panel.show(preview_gateway_content(),rect,'Top right',100,92)
         assert panel.paint_count>previous_paints and panel.content.interstellar, 'Gateway overlay did not paint'
         assert GetForegroundWindow()==before, 'Gateway overlay stole focus'

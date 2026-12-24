@@ -5,19 +5,22 @@ import os
 import tempfile
 from . import config
 from .intel_network import DEFAULT_ORIGIN, endpoint
+from .alerting import CATALOGUE, LEVELS
 
 INTEL_PLACEMENTS = ('Top right','Mid-Right','Bottom right','Top left','Mid-Left','Bottom left')
 
 DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
             'close_to_tray':False, 'experimental':False, 'dashboard_layout':'classic',
             'intel_lookup':True, 'intel_origin':DEFAULT_ORIGIN,
-            'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92}
+            'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92,
+            'alert_overlay':False, 'alert_info':False, 'alert_corner':'Top right',
+            'alert_scale':100, 'alert_opacity':95, 'alert_disabled':(), 'alert_cues':(), 'alert_volume':35}
 
 
 def _clean(values):
     if not isinstance(values,dict): values={}
     p=DEFAULTS.copy()
-    for key in ('auto_connect','close_to_tray','experimental','intel_overlay','intel_lookup'):
+    for key in ('auto_connect','close_to_tray','experimental','intel_overlay','intel_lookup','alert_overlay','alert_info'):
         if isinstance(values.get(key),bool): p[key]=values[key]
     if values.get('dashboard_layout') in ('classic','cockpit'):p['dashboard_layout']=values['dashboard_layout']
     if values.get('profile') in ('5.0','4.10'): p['profile']=values['profile']
@@ -29,7 +32,11 @@ def _clean(values):
     except ValueError:pass
     if values.get('intel_corner') in INTEL_PLACEMENTS:
         p['intel_corner']=values['intel_corner']
-    for key, low, high in (('intel_scale',70,160),('intel_opacity',50,100)):
+    if values.get('alert_corner') in INTEL_PLACEMENTS:p['alert_corner']=values['alert_corner']
+    for key,allowed in (('alert_disabled',CATALOGUE),('alert_cues',LEVELS)):
+        raw=values.get(key)
+        if isinstance(raw,(list,tuple)):p[key]=tuple(n for n in allowed if n in raw)
+    for key, low, high in (('intel_scale',70,160),('intel_opacity',50,100),('alert_scale',70,160),('alert_opacity',50,100),('alert_volume',0,100)):
         v=values.get(key)
         if type(v) is int and low<=v<=high:p[key]=v
     return p

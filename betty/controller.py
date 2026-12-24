@@ -17,6 +17,7 @@ from .intel import Snapshot, snapshot
 from .jump_capture import JumpCapture
 from .intel_network import Network, endpoint, current_scope
 from .dashboard import Pilot, snapshot as pilot_snapshot
+from .alerting import AlertMonitor, CUE_FILES, CUE_PREFIX
 
 log = logging.getLogger('betty')
 
@@ -151,7 +152,7 @@ class Controller:
 
     def _critical_sounds(self):
         names=('pull_up','missile','chaff','lock','terrain','sink_rate','pilot_online','hull_critical','shield_critical','oxygen_critical','health_critical')
-        return [self.settings['alerts'][n]['sound'] for n in names if n in self.settings['alerts']]
+        return [self.settings['alerts'][n]['sound'] for n in names if n in self.settings['alerts']]+list(CUE_FILES.values())
 
     def _warm_audio(self):
         if hasattr(self.player,'preload'):self.player.preload(self._critical_sounds())
@@ -215,6 +216,7 @@ class Controller:
         c=self.settings['connection']; e=self.settings['engine']
         self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=self._ship_table.get('wing_guns',{}),weapon_names=self._weapon_names)
         self.state.full_frame = self.version == '5.0'
+        self.alert_monitor=AlertMonitor();self.alert_view=None
         self.engine=Engine(self.settings,self.player,self._ship_classes)
         self.engine.on_change=lambda name,active,approx,t: self.history.appendleft((t,name,active,approx,self.mode))
 
@@ -316,6 +318,17 @@ class Controller:
         self.network.tick(self.intel.destination, self.mode=='Live' and self.version=='5.0'
                           and self.conn is not None and self.conn.status=='CONNECTED'
                           and self.last_frame is not None)
+        receiving=self.last_frame is not None and (self.mode=='Simulation' or
+            self.mode=='Live' and self.conn is not None and self.conn.status=='CONNECTED'
+            and self.intel.game_state not in ('LOADING','FRONT_END'))
+        self.alert_view=self.alert_monitor.update(self.engine,now,self.prefs,self.player,receiving=receiving)
+
+    def preview_alert_cue(self,level):
+        if self.mode!='Offline':raise ValueError('Disconnect or stop simulation before previewing sounds.')
+        if level not in CUE_FILES:raise ValueError('Unknown alert cue.')
+        name='preview_'+CUE_PREFIX+level
+        self.player.set_volume(name,self.prefs['alert_volume']/100)
+        self.player.play_once(name,CUE_FILES[level],time.time())
 
     def preview(self,name):
         if self.mode!='Offline': raise ValueError('Disconnect or stop simulation before previewing sounds.')

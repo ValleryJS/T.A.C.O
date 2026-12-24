@@ -22,6 +22,7 @@ from .hologram import Hologram, shield_color
 from .cockpit import Cockpit, PAGES as MFD_PAGES
 from .dashboard import Pilot, VehicleSystems, POWER_GROUPS, SHIELD_FACES
 from .intel_network import MANUAL_KINDS
+from .alerting import CATALOGUE as ALERT_CATALOGUE, LEVELS, LEVEL_NAMES, COLORS
 
 BG='#101216'; PANEL='#191c22'; PANEL2='#21252c'; TEXT='#eceff2'; MUTED='#a3aab4'; RED='#d95151'; GREEN='#67d6a5'; GOLD='#efb15c'; BORDER='#323741'
 NICE={'missile':'Incoming missile warning','lock':'Radar lock (MISL)','chaff':'Chaff / flares','hit':'Under attack','weapon_inop':'Weapon INOP','systems':'Ship systems online / offline','pilot_online':'Pilot seat online • tone','bingo_fuel':'Bingo hydrogen fuel','bingo_quantum':'Bingo quantum fuel','hull_critical':'Hull critical • tone','shield_critical':'Shields critical • tone','oxygen_critical':'Oxygen critical • tone','health_critical':'Health critical • tone','power_fault':'Power system caution','cooling_fault':'Cooling system caution','radar_fault':'Radar / sensors caution','shield_fault':'Shield system caution','weapon_fault':'Weapon system caution','quantum_fault':'Quantum drive caution'}
@@ -109,7 +110,7 @@ class SentinelWindow:
         brand=tk.Frame(sidebar,bg='#14171c');brand.pack(fill='x',padx=20,pady=(26,30))
         label(brand,'REDLINE',11,RED,'#14171c',True).pack(anchor='w');label(brand,'SENTINEL',22,TEXT,'#14171c',True).pack(anchor='w')
         self.nav={}
-        for page in ('Dashboard','Systems','Warning library','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
+        for page in ('Dashboard','Systems','Warning library','SENTINEL ALERT','Connection','Pre-flight','Settings','Intel','Performance','Recordings','Updates','About'):
             b=button(sidebar,page,lambda p=page:self.show(p));b.configure(anchor='w',bg='#14171c');b.pack(fill='x',padx=13,pady=3);self.nav[page]=b
         label(sidebar,'GAME / READ ONLY',9,MUTED,'#14171c',True).pack(side='bottom',anchor='w',padx=20,pady=22)
         main=tk.Frame(root,bg=BG);main.pack(side='left',fill='both',expand=True)
@@ -121,7 +122,7 @@ class SentinelWindow:
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
         self.content=tk.Frame(main,bg=BG);self.content.pack(fill='both',expand=True,padx=26,pady=(0,8))
-        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_systems();self.build_library();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
+        self.pages={};self.page='';self.widgets={};self.build_dashboard();self.build_systems();self.build_library();self.build_alert_settings();self.build_connection();self.build_preflight();self.build_settings();self.build_intel();self.build_performance();self.build_recordings();self.build_updates();self.build_about();self.show('Dashboard')
         root.protocol('WM_DELETE_WINDOW',self.request_close);self.refresh()
         if self.update_enabled: root.after(1000,self.check_updates)
 
@@ -487,6 +488,102 @@ class SentinelWindow:
             elif command=='error':self.root.deiconify();messagebox.showwarning('System tray','Tray icon unavailable; SENTINEL remains open.',parent=self.root)
         return True
 
+    def build_alert_settings(self):
+        p=self.page_frame('SENTINEL ALERT');r=card(p);r.pack(fill='x',pady=(0,8))
+        prefs=self.c.prefs
+        label(r,'IN-GAME WARNING POPUPS',15,TEXT,PANEL,True).pack(anchor='w',padx=14,pady=(10,3))
+        self.alert_enabled=tk.BooleanVar(value=prefs['alert_overlay'])
+        self.alert_info=tk.BooleanVar(value=prefs['alert_info'])
+        self.alert_corner=tk.StringVar(value=prefs['alert_corner'])
+        self.alert_scale=tk.IntVar(value=prefs['alert_scale'])
+        self.alert_opacity=tk.IntVar(value=prefs['alert_opacity'])
+        self.alert_volume=tk.IntVar(value=prefs['alert_volume'])
+        toggles=tk.Frame(r,bg=PANEL);toggles.pack(fill='x',padx=14,pady=4)
+        self.alert_enable_check=ttk.Checkbutton(toggles,text='Enable warning overlay',variable=self.alert_enabled,command=self.save_alert_settings)
+        self.alert_enable_check.pack(side='left')
+        ttk.Checkbutton(toggles,text='Include brief advisories',variable=self.alert_info,command=self.save_alert_settings).pack(side='left',padx=16)
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=14,pady=(4,6))
+        label(row,'Position',10,MUTED).pack(side='left',padx=(0,5))
+        combo=ttk.Combobox(row,textvariable=self.alert_corner,values=CORNERS,state='readonly',width=13)
+        combo.pack(side='left',padx=(0,13));combo.bind('<<ComboboxSelected>>',lambda _:self.save_alert_settings())
+        for title,var,low,high in [('Scale %',self.alert_scale,70,160),('Opacity %',self.alert_opacity,50,100)]:
+            label(row,title,10,MUTED).pack(side='left',padx=(0,5))
+            tk.Spinbox(row,from_=low,to=high,increment=5,textvariable=var,width=5,command=self.save_alert_settings,
+                       bg=PANEL2,fg=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2).pack(side='left',padx=(0,10))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=14,pady=(2,6))
+        self.alert_preview_level=tk.StringVar(value=LEVEL_NAMES[LEVELS[0]])
+        ttk.Combobox(row,values=tuple(LEVEL_NAMES.values()),textvariable=self.alert_preview_level,state='readonly',width=18).pack(side='left',padx=(0,7))
+        self.alert_preview_button=button(row,'Preview popup (30s)',self.preview_alert_overlay,True);self.alert_preview_button.pack(side='left')
+        self.alert_hide_button=button(row,'Hide preview',self.overlay.stop_alert_preview);self.alert_hide_button.pack(side='left',padx=7)
+        self.alert_status=label(r,'',10,MUTED);self.alert_status.configure(wraplength=660,justify='left');self.alert_status.pack(fill='x',padx=14,pady=(0,8))
+
+        r=card(p);r.pack(fill='x',pady=(0,8))
+        label(r,'SUPPLEMENTAL ELECTRONIC CUES',15,TEXT,PANEL,True).pack(anchor='w',padx=14,pady=(10,3))
+        hint=label(r,'Optional one-shots. Betty and existing sounds retain priority; a busy warning channel skips the extra cue.',10,MUTED)
+        hint.configure(wraplength=650,justify='left');hint.pack(fill='x',padx=14,pady=(0,4))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=14,pady=4)
+        self.alert_cues={}
+        for level in LEVELS:
+            var=tk.BooleanVar(value=level in prefs['alert_cues']);self.alert_cues[level]=var
+            ttk.Checkbutton(row,text=LEVEL_NAMES[level].title(),variable=var,command=self.save_alert_settings).pack(side='left',padx=(0,12))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=14,pady=(0,9))
+        label(row,'Cue volume %',10,MUTED).pack(side='left',padx=(0,6))
+        tk.Spinbox(row,from_=0,to=100,increment=5,textvariable=self.alert_volume,width=5,command=self.save_alert_settings,
+                   bg=PANEL2,fg=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2).pack(side='left',padx=(0,10))
+        self.alert_sound_button=button(row,'Play selected test tone',self.preview_alert_sound);self.alert_sound_button.pack(side='left')
+
+        r=card(p);r.pack(fill='both',expand=True)
+        label(r,'POPUP FILTER',14,TEXT,PANEL,True).pack(anchor='w',padx=14,pady=(8,2))
+        label(r,'Click individual rows to show or hide them. This does not mute Betty.',10,MUTED).pack(anchor='w',padx=14,pady=(0,4))
+        body=tk.Frame(r,bg=PANEL);body.pack(fill='both',expand=True,padx=14,pady=(0,8))
+        scroll=ttk.Scrollbar(body,orient='vertical');scroll.pack(side='right',fill='y')
+        self.alert_list=tk.Listbox(body,selectmode='multiple',exportselection=False,bg=PANEL2,fg=TEXT,
+                                  selectbackground='#30434c',selectforeground=TEXT,highlightthickness=0,bd=0,
+                                  font=('Segoe UI',10),height=6,yscrollcommand=scroll.set)
+        self.alert_list.pack(side='left',fill='both',expand=True);scroll.configure(command=self.alert_list.yview)
+        self.alert_names=tuple(ALERT_CATALOGUE)
+        for i,name in enumerate(self.alert_names):
+            level,title,_=ALERT_CATALOGUE[name];self.alert_list.insert('end',LEVEL_NAMES[level]+'  /  '+title)
+            self.alert_list.itemconfigure(i,foreground='#'+COLORS[level])
+            if name not in prefs['alert_disabled']:self.alert_list.selection_set(i)
+        self.alert_list.bind('<<ListboxSelect>>',lambda _:self.save_alert_settings())
+        if not OVERLAY_AVAILABLE:self.alert_enable_check.configure(state='disabled')
+
+    def save_alert_settings(self):
+        selection=set(self.alert_list.curselection())
+        try:
+            self.c.save_preferences(alert_overlay=self.alert_enabled.get(),alert_info=self.alert_info.get(),
+                alert_corner=self.alert_corner.get(),alert_scale=self.alert_scale.get(),alert_opacity=self.alert_opacity.get(),
+                alert_disabled=tuple(n for i,n in enumerate(self.alert_names) if i not in selection),
+                alert_cues=tuple(level for level,var in self.alert_cues.items() if var.get()),alert_volume=self.alert_volume.get())
+        except (OSError,tk.TclError):
+            messagebox.showwarning('SENTINEL ALERT','Could not save your alert settings.',parent=self.root)
+            return
+        self.overlay_next=0
+        self.render_alert_settings()
+
+    def selected_alert_level(self):
+        return next((level for level,name in LEVEL_NAMES.items() if name==self.alert_preview_level.get()),LEVELS[0])
+
+    def preview_alert_overlay(self):
+        if self.c.mode!='Offline':return
+        self.overlay.preview_alert(self.selected_alert_level());self.overlay_next=0;self.render_alert_settings()
+
+    def preview_alert_sound(self):
+        try:
+            if self.c.audio_error:raise ValueError(self.c.audio_error)
+            self.c.preview_alert_cue(self.selected_alert_level())
+        except (ValueError,OSError) as exc:messagebox.showwarning('Test tone',str(exc),parent=self.root)
+
+    def render_alert_settings(self):
+        offline=self.c.mode=='Offline' and not self.update_installing
+        self._set(self.alert_preview_button,state='normal' if offline and OVERLAY_AVAILABLE else 'disabled')
+        self._set(self.alert_hide_button,state='normal' if offline and OVERLAY_AVAILABLE else 'disabled')
+        self._set(self.alert_sound_button,state='normal' if offline else 'disabled')
+        status=self.overlay.alert_status if OVERLAY_AVAILABLE else 'Native overlay requires Windows.'
+        if time.monotonic()<self.overlay.alert_preview_until:status+=' • Alt-Tab to Star Citizen within 30 seconds.'
+        self._set(self.alert_status,text=status+' • Borderless / windowed mode.')
+
     def build_intel(self):
         page=self.page_frame('Intel')
         self.intel_canvas=tk.Canvas(page,bg=BG,highlightthickness=0,width=1,height=1)
@@ -741,7 +838,9 @@ class SentinelWindow:
         if now>=self.overlay_next:
             self.overlay_next=now+.10
             destination=self.c.intel.destination
-            self.overlay.tick(destination,self.catalogue,self.c.prefs,self.c.network.result_for(destination))
+            self.overlay.tick(destination,self.catalogue,self.c.prefs,self.c.network.result_for(destination),
+                              warning=self.c.alert_view if self.c.mode=='Live' else None,
+                              alert_preview_allowed=self.c.mode=='Offline')
 
     def copy_intel_rule_ids(self):
         # User-initiated local copy, no shard ID, account data or coordinates.
@@ -948,7 +1047,7 @@ class SentinelWindow:
     def demo(self):
         if self.update_installing: return
         self.c.start_demo();self._preflight_sounds=None;self.render_rows();self.show('Dashboard');self.refresh()
-    def stop(self): self.c.stop();self.overlay.stop_preview();self.refresh()
+    def stop(self): self.c.stop();self.overlay.stop_preview();self.overlay.stop_alert_preview();self.refresh()
     def preview(self,n):
         try:
             if self.c.audio_error: raise ValueError(self.c.audio_error)
@@ -1036,6 +1135,7 @@ class SentinelWindow:
         if self.page=='Pre-flight' and time.monotonic()>=self.preflight_next:
             self.preflight_next=time.monotonic()+1;self.refresh_preflight(scan=False)
         if self.page=='Intel':self.render_intel()
+        if self.page=='SENTINEL ALERT':self.render_alert_settings()
         if self.page=='Performance' and time.monotonic()>=self.metrics_next:
             self.metrics_next=time.monotonic()+1;self.refresh_metrics()
 
@@ -1194,6 +1294,11 @@ def run(startup_smoke=False,ready_path=None):
             raise RuntimeError('Risk lookup preference or reporting default not respected')
         if window.jump_button.cget('state')!='disabled' or window.jump_export.cget('state')!='disabled':
             raise RuntimeError('Jump diagnostics must be unavailable during simulation')
+        window.show('SENTINEL ALERT');root.update_idletasks();root.update()
+        if window.alert_list.size()!=len(ALERT_CATALOGUE) or not window.alert_status.cget('text'):
+            raise RuntimeError('SENTINEL ALERT settings failed to initialize')
+        if window.alert_preview_button.cget('state')!='disabled' or window.alert_sound_button.cget('state')!='disabled':
+            raise RuntimeError('Alert previews must be disabled during simulation')
         if OVERLAY_AVAILABLE:
             from .overlay import native_smoke
             native_smoke()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.25-alpha (SENTINEL ALERT)
+
+- Add an opt-in, independent warning popup configuration and 30-second preview. Reuse the click-through, foreground-game-only native Intel window; critical/caution alerts temporarily replace destination intelligence and restore it automatically on clear. Optional three-second advisories never replace active Intel. Stack up to three confirmed alerts and count additional alerts; prioritize severity and preserve engine order within each category.
+- Red master warnings, amber cautions and cyan advisories, configurable six placements, scale, opacity and individual popup filters. No new warning rules, telemetry access, game actions, network data or backend changes. Existing Betty voice and all existing warning sounds are unchanged.
+- Add three original generated nonmusical electronic cue assets (master warning, master caution, advisory), individually opt-in with shared volume and offline audio preview. Play a supplemental cue only on escalation/fresh episode if the original voice and loop are idle; suppress cues on existing loops, mutes, zero gain, stale state, and expiry. The warning engine may preempt them. No extra audio layer. G-force warning thresholds remain deferred until validated from live telemetry.
+- Expand source tests, native overlay bitmap/focus/hit-test acceptance and packaged settings startup smoke checks. Live game/audio validation remains required.
+
 ## 0.1.24-alpha (smooth hologram motion)
 
 - Cache the antialiased depth-tested top-down ship projection; reuse it during yaw changes instead of rasterizing every triangle again. Preserve the stationary grid, shield alignment, exact model selection and unavailable banners. Stable lighting is now ship-relative, with a bounded 768-pixel rotating tile. No new model pack or GPU requirement.
