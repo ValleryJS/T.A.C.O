@@ -9,14 +9,14 @@ import threading
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
-from . import config, preferences, preflight
+from . import config, preferences, preflight, personalization
 from .sound import output_devices
 from .tray import Tray
 from .performance import Metrics
 from .controller import Controller
 from .credentials import CredentialStore, ReportingKeyStore
 from . import updater, intel, intel_fetch
-from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
+from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS, monitors, placement
 from .version import VERSION
 from .hologram import Hologram, shield_color
 from .cockpit import Cockpit, PAGES as MFD_PAGES
@@ -382,26 +382,218 @@ class SentinelWindow:
         value=self.profile.get();self.instructions.config(text=('Star Citizen 5.0: enable telemetry in the game installation user.cfg with server.game.telemetry.enabled = 1. Restart the launcher and game. Copy the passphrase from Options > Comms. No trigger actions are needed.' if value=='5.0' else 'Legacy 4.10: set the Windows user environment variable GRPC_CLIENT_SERVER_ENABLED=true and restart the launcher/game. Uses the bundled 4.10 schema. No passphrase.'))
 
     def build_settings(self):
-        p=self.page_frame('Settings');r=card(p);r.pack(fill='x',pady=(0,12))
+        page=self.page_frame('Settings')
+        tabs=ttk.Notebook(page);tabs.pack(fill='both',expand=True)
+        sections={}
+        for name in ('General','Audio mixer','Vehicle profiles','Overlay layout'):
+            sections[name]=tk.Frame(tabs,bg=BG);tabs.add(sections[name],text=name)
+        p=sections['General'];r=card(p);r.pack(fill='x',pady=(8,12))
         label(r,'Startup and background',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,5))
         self.auto_connect=tk.BooleanVar(value=self.c.prefs['auto_connect'])
         self.close_to_tray=tk.BooleanVar(value=self.c.prefs['close_to_tray'])
         ttk.Checkbutton(r,text='Automatically connect to local telemetry on startup',variable=self.auto_connect,command=self.save_startup_settings).pack(anchor='w',padx=18,pady=5)
         t=ttk.Checkbutton(r,text='Close window to system tray (keeps warnings running)',variable=self.close_to_tray,command=self.save_startup_settings);t.pack(anchor='w',padx=18,pady=5)
         if not self.tray.available:t.configure(state='disabled')
+        self.startup_registration=None;self.launch_at_login=tk.BooleanVar(value=False)
+        if os.name=='nt' and getattr(sys,'frozen',False):
+            try:
+                from . import installation
+                paths=installation.windows_paths()
+                reg=installation.WindowsRegistration(paths)
+                if Path(config.APP_DIR).resolve()==paths.root.resolve() and reg.matches(installation.read_marker(paths.root)):
+                    self.launch_at_login.set(reg.startup_enabled());self.startup_registration=reg
+            except (OSError,ValueError):pass
+        startup=ttk.Checkbutton(r,text='Launch SENTINEL when I sign in to Windows (installed copies)',variable=self.launch_at_login,command=self.set_launch_at_login)
+        startup.pack(anchor='w',padx=18,pady=5)
+        if self.startup_registration is None:startup.configure(state='disabled')
         ar=tk.Frame(r,bg=PANEL);ar.pack(fill='x',padx=18,pady=(4,14))
         self.tray_btn=button(ar,'Minimize to tray',self.hide_to_tray);self.tray_btn.pack(side='left');self.tray_btn.configure(state='normal' if self.tray.available else 'disabled')
         button(ar,'Exit SENTINEL',self.close).pack(side='left',padx=8)
-        r=card(p);r.pack(fill='x',pady=(0,12));label(r,'Audio output',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,4))
+        r=card(sections['Audio mixer']);r.pack(fill='x',pady=(8,8));label(r,'Audio output',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,4))
         self.output=tk.StringVar(value=self.c.output)
         self.output_combo=ttk.Combobox(r,textvariable=self.output,state='readonly');self.output_combo.pack(fill='x',padx=18,pady=5,ipady=4)
         ar=tk.Frame(r,bg=PANEL);ar.pack(fill='x',padx=18,pady=(4,8));button(ar,'Refresh devices',self.refresh_devices).pack(side='left');self.apply_output_btn=button(ar,'Apply output',self.apply_output,True);self.apply_output_btn.pack(side='left',padx=8)
         self.audio_status=label(r,self.c.audio_error or self.c.audio_notice or 'Separate output for SENTINEL warnings.',10,MUTED);self.audio_status.configure(wraplength=690,justify='left');self.audio_status.pack(fill='x',padx=18,pady=(0,12))
         self.refresh_devices()
+        self.build_mixer(sections['Audio mixer'])
+        self.build_vehicle_profiles(sections['Vehicle profiles'])
+        self.build_overlay_settings(sections['Overlay layout'])
         r=card(p);r.pack(fill='x');label(r,'Experimental malfunction warnings',16,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(15,4))
         self.experimental=tk.BooleanVar(value=self.c.prefs['experimental'])
         self.experimental_check=ttk.Checkbutton(r,text='Enable six new 5.0 system cautions',variable=self.experimental,command=self.apply_experimental);self.experimental_check.pack(anchor='w',padx=18,pady=4)
         note=label(r,'Power, cooling, radar, shield, weapon and quantum drive major indicators. Original electronic tones; unverified in live flight. Disabled by default.',10,MUTED);note.configure(wraplength=680,justify='left');note.pack(fill='x',padx=18,pady=(2,14))
+
+    def _gain_controls(self,parent,values):
+        controls={}
+        for group,title in personalization.BUSES.items():
+            row=tk.Frame(parent,bg=PANEL);row.pack(fill='x',padx=15,pady=2)
+            label(row,title,10).pack(side='left')
+            var=tk.IntVar(value=values.get(group,100));controls[group]=var
+            spin=tk.Spinbox(row,from_=0,to=100,increment=5,textvariable=var,width=5,
+                bg=PANEL2,fg=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2)
+            spin.pack(side='right');label(row,'%',10,MUTED).pack(side='right',padx=6)
+        return controls
+
+    def build_mixer(self,parent):
+        r=card(parent);r.pack(fill='x',pady=(0,8))
+        label(r,'Audio channels',15,TEXT,PANEL,True).pack(anchor='w',padx=15,pady=(10,4))
+        label(r,'Channel levels multiply the master, warning and active vehicle profile levels.',10,MUTED).pack(anchor='w',padx=15,pady=(0,4))
+        self.bus_vars=self._gain_controls(r,self.c.prefs['audio_buses'])
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=15,pady=8)
+        button(row,'Apply mixer',self.apply_mixer,True).pack(side='left')
+        button(row,'Restore 100%',lambda:[v.set(100) for v in self.bus_vars.values()]).pack(side='left',padx=8)
+        button(row,'Warning library / previews',lambda:self.show('Warning library')).pack(side='left')
+        self.mixer_status=label(r,'',10,GREEN);self.mixer_status.pack(anchor='w',padx=15,pady=(0,5))
+
+    def apply_mixer(self):
+        try:
+            self.c.save_preferences(audio_buses={k:v.get() for k,v in self.bus_vars.items()})
+            self.mixer_status.config(text='Mixer levels saved.')
+        except (OSError,tk.TclError):messagebox.showwarning('Audio mixer','Could not save mixer levels.',parent=self.root)
+
+    def build_vehicle_profiles(self,parent):
+        r=card(parent);r.pack(fill='both',expand=True,pady=8)
+        label(r,'Vehicle & seat audio profile',15,TEXT,PANEL,True).pack(anchor='w',padx=15,pady=(10,4))
+        self.active_profile_status=label(r,'Active: Default',10,MUTED)
+        self.active_profile_status.pack(fill='x',padx=15,pady=(0,4))
+        self.profile_model=tk.StringVar();self.profile_role=tk.StringVar(value='Any seat')
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=15,pady=4)
+        label(row,'Saved profiles',10).pack(side='left',padx=(0,8))
+        self.profile_choice=tk.StringVar()
+        self.profile_combo=ttk.Combobox(row,textvariable=self.profile_choice,state='readonly')
+        self.profile_combo.pack(side='left',fill='x',expand=True)
+        self.profile_combo.bind('<<ComboboxSelected>>',lambda _:self.load_vehicle_profile())
+        button(row,'Use current vehicle',self.use_current_vehicle).pack(side='left',padx=(8,0))
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=15,pady=4)
+        label(row,'Vehicle class',10).pack(side='left',padx=(0,8))
+        tk.Entry(row,textvariable=self.profile_model,bg=PANEL2,fg=TEXT,insertbackground=TEXT,relief='flat').pack(side='left',fill='x',expand=True,ipady=5)
+        ttk.Combobox(row,textvariable=self.profile_role,values=personalization.ROLES,state='readonly',width=14).pack(side='left',padx=(8,0))
+        label(r,'Blank class = seat-wide profile. Edit class/seat and save to duplicate the current levels.',10,MUTED).pack(anchor='w',padx=15,pady=(0,4))
+        self.profile_vars=self._gain_controls(r,{})
+        row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=15,pady=8)
+        button(row,'Save profile',self.save_vehicle_profile,True).pack(side='left')
+        button(row,'Delete selected',self.delete_vehicle_profile).pack(side='left',padx=8)
+        button(row,'New / reset',self.reset_vehicle_profile).pack(side='left')
+        self.refresh_vehicle_profiles()
+
+    def refresh_vehicle_profiles(self):
+        rows=self.c.prefs['vehicle_profiles']
+        labels=[f"{p['model'] or 'All vehicles'}  /  {p['role']}" for p in rows]
+        self.profile_combo.configure(values=labels)
+        self.profile_choice.set('')
+
+    def load_vehicle_profile(self):
+        index=self.profile_combo.current()
+        if index<0:return
+        p=self.c.prefs['vehicle_profiles'][index];self.profile_model.set(p['model']);self.profile_role.set(p['role'])
+        for k,var in self.profile_vars.items():var.set(p['gains'][k])
+
+    def use_current_vehicle(self):
+        model,role=self.c.profile_context
+        if not model:
+            messagebox.showinfo('Vehicle profiles','Enter a vehicle seat with live telemetry or run the simulation first.',parent=self.root);return
+        self.profile_model.set(model);self.profile_role.set(role)
+        self.profile_choice.set('')
+        p=personalization.resolve(self.c.prefs['vehicle_profiles'],model,role)
+        for k,var in self.profile_vars.items():var.set(p['gains'][k] if p else 100)
+
+    def reset_vehicle_profile(self):
+        self.profile_choice.set('');self.profile_model.set('');self.profile_role.set('Any seat')
+        for v in self.profile_vars.values():v.set(100)
+
+    def save_vehicle_profile(self):
+        raw={'model':self.profile_model.get(),'role':self.profile_role.get(),
+             'gains':{k:v.get() for k,v in self.profile_vars.items()}}
+        cleaned=personalization.clean_profiles([raw])
+        if not cleaned or (not cleaned[0]['model'] and cleaned[0]['role']=='Any seat'):
+            messagebox.showwarning('Vehicle profiles','Choose a class or a specific seat. Use Audio mixer for the default.',parent=self.root);return
+        entry=cleaned[0]
+        rows=[p for p in self.c.prefs['vehicle_profiles'] if (p['model'],p['role'])!=(entry['model'],entry['role'])]
+        if len(rows)>=64:messagebox.showwarning('Vehicle profiles','Maximum 64 profiles.',parent=self.root);return
+        try:
+            self.c.save_preferences(vehicle_profiles=rows+[entry]);self.refresh_vehicle_profiles()
+            self.profile_combo.current(len(rows))
+        except OSError:messagebox.showwarning('Vehicle profiles','Could not save profile.',parent=self.root)
+
+    def delete_vehicle_profile(self):
+        i=self.profile_combo.current()
+        if i<0:return
+        rows=list(self.c.prefs['vehicle_profiles']);rows.pop(i)
+        try:self.c.save_preferences(vehicle_profiles=rows);self.refresh_vehicle_profiles();self.reset_vehicle_profile()
+        except OSError:messagebox.showwarning('Vehicle profiles','Could not remove profile.',parent=self.root)
+
+    def build_overlay_settings(self,parent):
+        for prefix,title in (('intel','Destination intelligence'),('alert','Warning popups')):
+            r=card(parent);r.pack(fill='x',pady=(8,0))
+            label(r,title,15,TEXT,PANEL,True).pack(anchor='w',padx=15,pady=(10,4))
+            button(r,'Edit placement and display',lambda p=prefix:self.edit_overlay(p),True).pack(anchor='w',padx=15,pady=(4,10))
+        label(parent,'Custom positions are relative to the selected display or game window.\nLive overlays remain click-through and only appear with Star Citizen focused.',10,MUTED,BG).pack(anchor='w',padx=8,pady=10)
+
+    def edit_overlay(self,prefix):
+        prefs=self.c.prefs
+        win=tk.Toplevel(self.root);win.title('Overlay layout / '+prefix.title());win.configure(bg=PANEL);win.resizable(False,False)
+        win.transient(self.root);win.grab_set()
+        displays=monitors();monitor=tk.StringVar(value=prefs[prefix+'_monitor'])
+        choices=['Game window',*displays]
+        if monitor.get() not in choices:choices.append(monitor.get())
+        row=tk.Frame(win,bg=PANEL);row.pack(fill='x',padx=12,pady=8)
+        label(row,'Display',10).pack(side='left');combo=ttk.Combobox(row,values=choices,textvariable=monitor,state='readonly',width=24);combo.pack(side='left',padx=8)
+        scale=tk.IntVar(value=prefs[prefix+'_scale']);opacity=tk.IntVar(value=prefs[prefix+'_opacity'])
+        canvas=tk.Canvas(win,width=540,height=304,bg='#101820',highlightthickness=1,highlightbackground=BORDER);canvas.pack(padx=12,pady=4)
+        anchor=prefs[prefix+'_corner']
+        xy=list(prefs[prefix+'_position'] or (0 if 'left' in anchor.lower() else 1000,0 if anchor.lower().startswith('top') else 500 if anchor.lower().startswith('mid') else 1000))
+        # Actual logical size, scaled to the editor's fitted display rectangle.
+        layout=[0,0,540,304];bounds=[0,0,0,0];factor=[1]
+        height=255 if prefix=='alert' else 350
+        def draw(*_):
+            canvas.delete('all')
+            actual=displays.get(monitor.get(),(0,0,1920,1080))
+            w,h=actual[2]-actual[0],actual[3]-actual[1]
+            f=min(540/w,304/h);factor[0]=f
+            ox=(540-w*f)/2;oy=(304-h*f)/2;layout[:]=[ox,oy,w,h]
+            canvas.create_rectangle(ox,oy,ox+w*f,oy+h*f,outline='#557080',fill='#14232b')
+            for n in range(1,4):
+                canvas.create_line(ox+w*f*n/4,oy,ox+w*f*n/4,oy+h*f,fill='#25404a')
+                canvas.create_line(ox,oy+h*f*n/4,ox+w*f,oy+h*f*n/4,fill='#25404a')
+            rect=placement((0,0,w,h),xy,scale.get(),height)
+            if not rect:return
+            x,y,rw,rh=rect;bounds[:]=[ox+x*f,oy+y*f,rw*f,rh*f]
+            x,y,rw,rh=bounds;color=RED if prefix=='alert' else '#63c9d6'
+            canvas.create_rectangle(x,y,x+rw,y+rh,fill='#29333a',outline=color,width=2)
+            canvas.create_text(x+rw/2,y+rh/2,text='WARNING' if prefix=='alert' else 'INTEL',fill=color,font=('Segoe UI',9,'bold'))
+        drag=[0,0]
+        def press(e):
+            x,y,rw,rh=bounds;drag[:]=[e.x-x,e.y-y] if x<=e.x<=x+rw and y<=e.y<=y+rh else [rw/2,rh/2]
+            move(e)
+        def move(e):
+            ox,oy,w,h=layout;f=factor[0];_,_,rw,rh=bounds
+            xy[:]=[max(0,min(1000,round((e.x-drag[0]-ox-12*f)*1000/max(1,(w-24)*f-rw)))),
+                   max(0,min(1000,round((e.y-drag[1]-oy-12*f)*1000/max(1,(h-24)*f-rh))))]
+            draw()
+        canvas.bind('<Button-1>',press);canvas.bind('<B1-Motion>',move);combo.bind('<<ComboboxSelected>>',draw)
+        row=tk.Frame(win,bg=PANEL);row.pack(fill='x',padx=12,pady=8)
+        for title,var,lo,hi in [('Scale %',scale,70,160),('Opacity %',opacity,50,100)]:
+            label(row,title,10).pack(side='left',padx=(0,5))
+            tk.Spinbox(row,from_=lo,to=hi,increment=5,width=5,textvariable=var,state='readonly',command=draw).pack(side='left',padx=(0,10))
+        def save(custom=True):
+            try:self.c.save_preferences(**{prefix+'_position':tuple(xy) if custom else None,
+                prefix+'_monitor':monitor.get(),prefix+'_scale':scale.get(),prefix+'_opacity':opacity.get()})
+            except (OSError,tk.TclError):messagebox.showwarning('Overlay','Could not save placement.',parent=win);return
+            getattr(self,prefix+'_scale').set(scale.get());getattr(self,prefix+'_opacity').set(opacity.get())
+            self.overlay_next=0;win.destroy()
+        row=tk.Frame(win,bg=PANEL);row.pack(fill='x',padx=12,pady=(0,10))
+        button(row,'Save layout',save,True).pack(side='left')
+        button(row,'Use preset anchor',lambda:save(False)).pack(side='left',padx=8)
+        button(row,'Cancel',win.destroy).pack(side='right');draw()
+        return win
+
+    def set_launch_at_login(self):
+        reg=self.startup_registration
+        if reg is None:return
+        try:reg.set_startup(self.launch_at_login.get())
+        except (OSError,ValueError) as exc:
+            self.launch_at_login.set(not self.launch_at_login.get())
+            messagebox.showwarning('Windows startup',str(exc),parent=self.root)
 
     def save_startup_settings(self):
         try:self.c.save_preferences(auto_connect=self.auto_connect.get(),close_to_tray=self.close_to_tray.get())
@@ -505,7 +697,7 @@ class SentinelWindow:
         row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=14,pady=(4,6))
         label(row,'Position',10,MUTED).pack(side='left',padx=(0,5))
         combo=ttk.Combobox(row,textvariable=self.alert_corner,values=CORNERS,state='readonly',width=13)
-        combo.pack(side='left',padx=(0,13));combo.bind('<<ComboboxSelected>>',lambda _:self.save_alert_settings())
+        combo.pack(side='left',padx=(0,13));combo.bind('<<ComboboxSelected>>',lambda _:self.reset_overlay_anchor('alert'))
         for title,var,low,high in [('Scale %',self.alert_scale,70,160),('Opacity %',self.alert_opacity,50,100)]:
             label(row,title,10,MUTED).pack(side='left',padx=(0,5))
             tk.Spinbox(row,from_=low,to=high,increment=5,textvariable=var,width=5,command=self.save_alert_settings,
@@ -548,6 +740,11 @@ class SentinelWindow:
             if name not in prefs['alert_disabled']:self.alert_list.selection_set(i)
         self.alert_list.bind('<<ListboxSelect>>',lambda _:self.save_alert_settings())
         if not OVERLAY_AVAILABLE:self.alert_enable_check.configure(state='disabled')
+
+    def reset_overlay_anchor(self,prefix):
+        try:self.c.save_preferences(**{prefix+'_position':None})
+        except OSError:return
+        getattr(self,'save_'+prefix+'_settings')()
 
     def save_alert_settings(self):
         selection=set(self.alert_list.curselection())
@@ -612,7 +809,7 @@ class SentinelWindow:
         row=tk.Frame(r,bg=PANEL);row.pack(fill='x',padx=18,pady=6)
         label(row,'Position',10,MUTED).pack(side='left',padx=(0,8))
         combo=ttk.Combobox(row,textvariable=self.intel_corner,values=CORNERS,state='readonly',width=15)
-        combo.pack(side='left',padx=(0,20));combo.bind('<<ComboboxSelected>>',lambda _:self.save_intel_settings())
+        combo.pack(side='left',padx=(0,20));combo.bind('<<ComboboxSelected>>',lambda _:self.reset_overlay_anchor('intel'))
         for title,var,low,high in [('Scale %',self.intel_scale,70,160),('Opacity %',self.intel_opacity,50,100)]:
             label(row,title,10,MUTED).pack(side='left',padx=(0,5))
             spin=tk.Spinbox(row,from_=low,to=high,increment=5,textvariable=var,width=5,command=self.save_intel_settings,bg=PANEL2,fg=TEXT,insertbackground=TEXT,buttonbackground=PANEL2,relief='flat',state='readonly',readonlybackground=PANEL2)
@@ -628,6 +825,10 @@ class SentinelWindow:
         label(r,'Intel Network',15,TEXT,PANEL,True).pack(anchor='w',padx=18,pady=(14,4))
         note=label(r,'Risk lookup is public and on by default for live destinations. Lookups send destination IDs and a pseudonymous shard digest; uncheck below to stop all Intel Network requests. Reporting is separate, off by default, and requires a pilot key.',10,MUTED)
         note.configure(wraplength=650,justify='left');wrap_labels.append(note);note.pack(fill='x',padx=18,pady=(0,8))
+        self.current_intel=tk.BooleanVar(value=self.c.prefs['current_intel'])
+        ttk.Checkbutton(r,text='Monitor current location risk (sends current system/location IDs + shard digest)',variable=self.current_intel,
+                        command=self.save_current_intel).pack(anchor='w',padx=18,pady=4)
+        label(r,'Risk increases are visual advisories when SENTINEL ALERT advisories are enabled.',10,MUTED).pack(anchor='w',padx=18,pady=(0,4))
         self.network_lookup=tk.BooleanVar(value=self.c.prefs['intel_lookup'])
         self.network_lookup_check=ttk.Checkbutton(r,text='Retrieve risk automatically (no key required)',variable=self.network_lookup,command=self.toggle_lookup)
         self.network_lookup_check.pack(anchor='w',padx=18,pady=4)
@@ -673,6 +874,10 @@ class SentinelWindow:
         self.intel_diagnostic=label(r,'',10,MUTED);self.intel_diagnostic.configure(wraplength=650,justify='left');wrap_labels.append(self.intel_diagnostic);self.intel_diagnostic.pack(fill='x',padx=18,pady=(0,8))
         hint=label(r,'Shard fields require Game Telemetry Debug Info in Star Citizen. Gateway context is a mapped route, not a confirmed active jump. Unreported or expired risk stays UNKNOWN.',10,MUTED)
         hint.configure(wraplength=650,justify='left');wrap_labels.append(hint);hint.pack(fill='x',padx=18,pady=(0,12))
+
+    def save_current_intel(self):
+        try:self.c.save_preferences(current_intel=self.current_intel.get())
+        except OSError:self.current_intel.set(self.c.prefs['current_intel'])
 
     def toggle_lookup(self):
         try:self.c.set_intel_lookup(self.network_lookup.get())
@@ -876,9 +1081,18 @@ class SentinelWindow:
         details=f'Destination: {s.destination.display_name if s.destination else "—"}  |  Phase: {s.destination.phase if s.destination else s.quantum_state or "Not supplied"}\nShard name: {s.shard_name or "Unknown"}\nShard ID: {s.shard_id or "Unknown"}'
         live=self.c.network.result_for(s.destination)
         if live:
+            details+=f'\nIntel data: {"CACHED / unavailable or stale" if live.cached else "Live"} • received {live.age_seconds}s ago'
             details+=f'\nSystem risk: {intel.minimum_label(live.system.effective_level,live.system.minimum_level)} | Destination risk: {intel.minimum_label(live.location.effective_level,live.location.minimum_level)}'
             details+=f'\nSystem coverage: {intel.coverage_label(live.system)} (active reporting credentials, not safe status)'
             details+=f'\nManual observations: system {live.system.manual_total} | destination {live.location.manual_total} (unverified)'
+        if self.c.prefs['current_intel']:
+            current=self.c.network.current_result()
+            if current:
+                risk=current.location if s.current_location_id else current.system
+                age=min((a for a in (risk.last_age_seconds,risk.manual_last_age_seconds) if a is not None),default=None)
+                details+=f'\nCurrent risk: {risk.effective_level} • {"CACHED" if current.cached else "Live"}'
+                if age is not None:details+=f' • Last report {age+current.age_seconds}s ago'
+            else:details+='\nCurrent risk: waiting for eligible live Intel'
         if s.current_system_id:
             details+=f'\nCurrent system: {s.current_system_name or s.current_system_id} | Current location: {s.current_location_name or "Not supplied"}'
             details+=f'\nCurrent system record: {s.current_system_id} | Current location record: {s.current_location_id or "Not supplied"}'
@@ -1130,6 +1344,8 @@ class SentinelWindow:
             self._set(self.rec_btn,text='Stop recording' if c.recorder.active else 'Start recording')
             self._set(self.rec_status,text=f'Recording: {c.recorder.frames} frames' if c.recorder.active else f'Last recording: {c.recorder.frames} frames' if c.recorder.frames else 'Not recording')
         if self.page=='Settings':
+            profile=c.active_profile
+            self._set(self.active_profile_status,text='Active: '+(f"{profile['model'] or 'All vehicles'} / {profile['role']}" if profile else 'Default'))
             offline=(mode=='Offline' and not self.update_installing)
             self._set(self.apply_output_btn,state='normal' if offline else 'disabled');self._set(self.experimental_check,state='normal' if offline else 'disabled')
         if self.page=='Pre-flight' and time.monotonic()>=self.preflight_next:
@@ -1304,6 +1520,12 @@ def run(startup_smoke=False,ready_path=None):
             native_smoke()
             print('Native overlay painted; layered/topmost/no-activate flags, pointer transparency and hide verified.')
         window.show('Settings');root.update_idletasks();root.update()
+        window.use_current_vehicle()
+        if window.profile_model.get()!='anvl_lightning_f8c' or window.profile_role.get()!='Pilot':
+            raise RuntimeError('Vehicle personalization context failed')
+        editor=window.edit_overlay('alert');root.update_idletasks();root.update()
+        editor.destroy()
+        if errors:raise RuntimeError('Overlay layout editor callback failed') from errors[0]
         if window.tray.available:
             window.tray.start()
             deadline=time.monotonic()+8

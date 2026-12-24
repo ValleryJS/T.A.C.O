@@ -174,8 +174,8 @@ def collect(c,receiving):
         destination=dest.display_name if dest else '',phase=dest.phase if dest else snap.quantum_state,
         distance=distance_text(dest.distance) if dest else '—',eta=eta_text(dest.eta) if dest else '—',
         shard=snap.shard_name or snap.shard_id,
-        system_risk=minimum_label(risk.system.effective_level,risk.system.minimum_level) if risk else 'UNKNOWN',
-        destination_risk=minimum_label(risk.location.effective_level,risk.location.minimum_level) if risk else 'UNKNOWN',
+        system_risk=minimum_label(risk.system.effective_level,risk.system.minimum_level)+(' / CACHED' if risk.cached else '') if risk else 'UNKNOWN',
+        destination_risk=minimum_label(risk.location.effective_level,risk.location.minimum_level)+(' / CACHED' if risk.cached else '') if risk else 'UNKNOWN',
         coverage=coverage_label(risk.system if risk else None))
 
 

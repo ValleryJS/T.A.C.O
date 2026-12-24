@@ -381,6 +381,8 @@ def content_for(dest, catalogue, preview=False, live=None):
     threat, reports = risk_label(local)
     system_threat, system_reports = risk_label(system)
     age = min((a for a in (local.last_age_seconds,local.manual_last_age_seconds) if a is not None),default=None) if local else None
+    if live and live.cached:
+        reports='CACHED • '+reports;system_reports='CACHED • '+system_reports
     minimum=local.minimum_level if local else 'UNKNOWN'
     system_minimum=system.minimum_level if system else 'UNKNOWN'
     coverage=coverage_label(system)
@@ -391,9 +393,9 @@ def content_for(dest, catalogue, preview=False, live=None):
             'Unknown', 'Unknown', gate.exit_name,
             dest.shard_name or dest.shard_id or 'Unknown (enable debug info)',
             distance_text(dest.distance), eta_text(dest.eta),
-            'Route only • jump tunnel state unavailable', preview, threat, system_threat,
+            ('CACHED RISK • ' if live and live.cached else '')+'Route only • jump tunnel state unavailable', preview, threat, system_threat,
             reports if live else 'No live intel', system_reports if live else 'No live intel',
-            f'{age//60}m {age%60}s ago' if age is not None else '—', True, minimum, system_minimum, coverage)
+            f'{(age+getattr(live,"age_seconds",0))//60}m {(age+getattr(live,"age_seconds",0))%60}s ago' if age is not None else '—', True, minimum, system_minimum, coverage)
 
     system_only=not bool(dest.id) and bool(dest.system_id)
     if system_only:
@@ -404,6 +406,7 @@ def content_for(dest, catalogue, preview=False, live=None):
         source = 'Last reported target • ' + ('UEX cached' if loc else 'metadata unknown')
     elif dest.target_source == 'not reported':
         source = 'CIG telemetry • no named target supplied'
+    if live and live.cached:source='CACHED RISK • '+source
     if loc and catalogue.stale:
         source += ' / older than 7 days'
     security = 'Unknown'
@@ -422,7 +425,7 @@ def content_for(dest, catalogue, preview=False, live=None):
         dest.shard_name or dest.shard_id or 'Unknown (enable telemetry debug info)',
         distance_text(dest.distance), eta_text(dest.eta), source, preview,
         threat, system_threat, reports if live else 'No live intel',
-        system_reports if live else 'No live intel', f'{age//60}m {age%60}s ago' if age is not None else '—', False, minimum, system_minimum, coverage, system_only)
+        system_reports if live else 'No live intel', f'{(age+getattr(live,"age_seconds",0))//60}m {(age+getattr(live,"age_seconds",0))%60}s ago' if age is not None else '—', False, minimum, system_minimum, coverage, system_only)
 
 
 def preview_content():

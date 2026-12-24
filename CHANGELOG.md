@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.26-alpha (Personalization & Refinement)
+
+- Organize Settings into General, Audio mixer, Vehicle profiles and Overlay layout. Independent six-channel mixer multiplies existing master/per-warning gains; preserves installed voice, individual mutes, existing playback device selection and offline previews.
+- Optional exact vehicle-class and reported role profiles, with a default fallback and editable copy/save workflow. Pilot/driver, gunner, crew and unknown-seat classes; no unsupported copilot distinction or threshold changes. Only audio levels change; visual confirmed alerts remain independent.
+- Drag normalized overlay placements in the editor, choose an enumerated Windows display (falls back to game window if missing), scale and opacity. Original anchors remain available. Native display is still click-through, foreground-game-only, and warning priority is unchanged.
+- Optional current-location risk polling on the existing public keyless API; default off. Visual advisory on confirmed fresh aggregate risk increase for the same scope, only if alert advisories are enabled. Bounded in-memory scoped cache up to two minutes, explicitly labelled cached on failure or after 30 seconds; incident freshness includes response age. Nothing is written to disk.
+- Optional Windows sign-in launch for registered installations; startup entry follows relocation and is removed on uninstall. Existing tray controls retained. Reopen a telemetry stream after 20 seconds without a frame, using the existing retry worker; authentication and incompatible-profile stops unchanged. No hotkeys, backend migration, added voice files, game actions, new warning thresholds or forced dashboard change.
+
 ## 0.1.25-alpha (SENTINEL ALERT)
 
 - Add an opt-in, independent warning popup configuration and 30-second preview. Reuse the click-through, foreground-game-only native Intel window; critical/caution alerts temporarily replace destination intelligence and restore it automatically on clear. Optional three-second advisories never replace active Intel. Stack up to three confirmed alerts and count additional alerts; prioritize severity and preserve engine order within each category.

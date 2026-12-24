@@ -37,6 +37,9 @@ def placement(rect, corner='Top right', scale=100, logical_height=350):
     # Fit the whole card inside the game client, also on smaller windows/monitors.
     factor = min(scale / 100, (width-24)/365, (height-24)/logical_height)
     w, h = int(365*factor), int(logical_height*factor)
+    if isinstance(corner,(tuple,list)):
+        x,y=corner
+        return (left+12+round((width-w-24)*x/1000),top+12+round((height-h-24)*y/1000),w,h)
     anchor=corner.casefold()
     y=top+12 if anchor.startswith('top') else top+(height-h)//2 if anchor.startswith('mid') else bottom-h-12
     return (left+12 if 'left' in anchor else right-w-12, y, w, h)
@@ -88,6 +91,11 @@ if AVAILABLE:
     SendMessage = bind(user,'SendMessageW',LRESULT,W.HWND,W.UINT,WPARAM,LPARAM)
     SetWindowPos = bind(user, 'SetWindowPos', W.BOOL, W.HWND, W.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, W.UINT)
     ShowWindow = bind(user, 'ShowWindow', W.BOOL, W.HWND, ctypes.c_int)
+    class MONITORINFOEX(ctypes.Structure):
+        _fields_=[('size',W.DWORD),('monitor',W.RECT),('work',W.RECT),('flags',W.DWORD),('device',W.WCHAR*32)]
+    MONITORPROC=ctypes.WINFUNCTYPE(W.BOOL,HANDLE,W.HDC,ctypes.POINTER(W.RECT),LPARAM)
+    EnumDisplayMonitors=bind(user,'EnumDisplayMonitors',W.BOOL,W.HDC,ctypes.POINTER(W.RECT),MONITORPROC,LPARAM)
+    GetMonitorInfo=bind(user,'GetMonitorInfoW',W.BOOL,HANDLE,ctypes.POINTER(MONITORINFOEX))
     GetForegroundWindow = bind(user, 'GetForegroundWindow', W.HWND)
     GetWindowThreadProcessId = bind(user, 'GetWindowThreadProcessId', W.DWORD, W.HWND, ctypes.POINTER(W.DWORD))
     IsIconic = bind(user, 'IsIconic', W.BOOL, W.HWND)
@@ -115,6 +123,21 @@ if AVAILABLE:
     CreateFont = bind(gdi, 'CreateFontW', HANDLE, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                       ctypes.c_int, ctypes.c_int, W.DWORD, W.DWORD, W.DWORD, W.DWORD,
                       W.DWORD, W.DWORD, W.DWORD, W.DWORD, W.LPCWSTR)
+
+
+def monitors():
+    """Enumerate Windows display bounds, including negative desktop coordinates."""
+    result={}
+    if AVAILABLE:
+        @MONITORPROC
+        def visit(handle,dc,rect,param):
+            info=MONITORINFOEX();info.size=ctypes.sizeof(info)
+            if GetMonitorInfo(handle,ctypes.byref(info)):
+                r=info.work
+                result[info.device.rsplit('\\',1)[-1].upper()]=(r.left,r.top,r.right,r.bottom)
+            return True
+        EnumDisplayMonitors(None,None,visit,0)
+    return result
 
 
 def rgb(hex_value):
@@ -403,6 +426,17 @@ class OverlayManager:
         self._active_key=None
         self._live_submitted=False
         self._last_log=None
+        self._monitor_at=0;self._monitors={}
+
+    def _target(self,preview,prefs,prefix):
+        rect=self.foreground.target(preview)
+        if not rect:return None
+        monitor=prefs.get(prefix+'_monitor','Game window')
+        if monitor=='Game window':return rect
+        now=time.monotonic()
+        if now>=self._monitor_at:
+            self._monitors=monitors();self._monitor_at=now+2
+        return self._monitors.get(monitor,rect)
 
     def preview(self, gateway=False):
         self.alert_preview_until=0
@@ -431,17 +465,17 @@ class OverlayManager:
             self.alert_status=self.alert_error
             return False
         try:
-            rect=self.foreground.target(preview)
+            rect=self._target(preview,prefs,'alert')
             if not rect:
                 self.alert_status=self.foreground.status
                 self.hide()
                 return True
-            if not placement(rect,prefs['alert_corner'],prefs['alert_scale'],view.height):
+            if not placement(rect,(prefs.get('alert_position') or prefs['alert_corner']),prefs['alert_scale'],view.height):
                 self.alert_status='Game client area is too small for the warning overlay'
                 self.hide()
                 return True
             if self.native is None:self.native=NativeOverlay()
-            self.native.show(view,rect,prefs['alert_corner'],prefs['alert_scale'],prefs['alert_opacity'])
+            self.native.show(view,rect,(prefs.get('alert_position') or prefs['alert_corner']),prefs['alert_scale'],prefs['alert_opacity'])
             self.alert_status='Preview submitted to Windows' if preview else 'Live warnings submitted to Windows'
             return True
         except Exception as exc:
@@ -507,7 +541,7 @@ class OverlayManager:
             self._record_live(destination,self.status)
             return
         try:
-            rect=self.foreground.target(preview)
+            rect=self._target(preview,prefs,'intel')
             if not rect:
                 self.status=self.foreground.status
                 if preview and 'recognized Star Citizen' not in self.last_preview:
@@ -515,7 +549,7 @@ class OverlayManager:
                 self.hide()
                 self._record_live(destination,self.status)
                 return
-            if not placement(rect,prefs['intel_corner'],prefs['intel_scale']):
+            if not placement(rect,(prefs.get('intel_position') or prefs['intel_corner']),prefs['intel_scale']):
                 self.status='Game client area is too small for the overlay'
                 self.hide()
                 self._record_live(destination,self.status)
@@ -523,7 +557,7 @@ class OverlayManager:
             if self.native is None:
                 self.native=NativeOverlay()
             view=self.example if preview else content_for(destination,catalogue,live=live_intel)
-            self.native.show(view,rect,prefs['intel_corner'],prefs['intel_scale'],prefs['intel_opacity'])
+            self.native.show(view,rect,(prefs.get('intel_position') or prefs['intel_corner']),prefs['intel_scale'],prefs['intel_opacity'])
             self.status='Preview submitted to Windows' if preview else 'Live overlay submitted to Windows'
             if preview:
                 # Do not let a later app preview overwrite successful game preview.
@@ -608,7 +642,10 @@ def native_smoke():
             assert GetForegroundWindow()==before
             assert SendMessage(panel.hwnd,0x84,0,0)==-1
             previous_paints=panel.paint_count
-        panel.show(preview_gateway_content(),rect,'Top right',100,92)
+        panel.show(preview_gateway_content(),rect,(250,750),100,92)
+        assert panel.bounds==placement(rect,(250,750),100)
+        displays=monitors()
+        assert all(k.startswith('DISPLAY') and r[2]>r[0] and r[3]>r[1] for k,r in displays.items()), 'Invalid monitor enumeration'
         assert panel.paint_count>previous_paints and panel.content.interstellar, 'Gateway overlay did not paint'
         assert GetForegroundWindow()==before, 'Gateway overlay stole focus'
         panel.hide()

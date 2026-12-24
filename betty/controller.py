@@ -5,7 +5,7 @@ import logging
 import time
 import queue
 import threading
-from . import config, preferences
+from . import config, preferences, personalization
 from .connection import TelemetryConnection
 from .engine import Engine
 from .profiles import prepare
@@ -17,7 +17,7 @@ from .intel import Snapshot, snapshot
 from .jump_capture import JumpCapture
 from .intel_network import Network, endpoint, current_scope
 from .dashboard import Pilot, snapshot as pilot_snapshot
-from .alerting import AlertMonitor, CUE_FILES, CUE_PREFIX
+from .alerting import AlertMonitor, CUE_FILES, CUE_PREFIX, AlertView, AlertRow, ADVISORY
 
 log = logging.getLogger('betty')
 
@@ -86,7 +86,9 @@ class Controller:
                 except Exception:
                     self.player = FakePlayer(history_limit=128)
                     self.audio_error = 'No audio output. Select a playback device in Settings.'
+        self.profile_context=('','Any seat');self.active_profile=None
         self.player.set_master(self.ui_state['master']/100)
+        self._apply_mixer()
         for name, value in self.ui_state['volumes'].items(): self.player.set_volume(name,value/100)
         for name in self.ui_state['mutes']: self.player.set_mute(name,True)
         self.history = deque(maxlen=150)
@@ -107,7 +109,12 @@ class Controller:
         return MixerPlayer(config.app_path('sounds'),config.app_path('cache'),output=output)
 
     def save_preferences(self, **changes):
-        updated={**self.prefs,**changes};preferences.save(updated,self.preferences_path);self.prefs=preferences.load(self.preferences_path)
+        updated={**self.prefs,**changes};preferences.save(updated,self.preferences_path);self.prefs=preferences.load(self.preferences_path);self._apply_mixer()
+
+    def _apply_mixer(self):
+        self.active_profile=personalization.resolve(self.prefs['vehicle_profiles'],*self.profile_context)
+        self.player.bus_gains={k:v/100 for k,v in self.prefs['audio_buses'].items()}
+        self.player.profile_gains={k:v/100 for k,v in self.active_profile['gains'].items()} if self.active_profile else {}
 
     def set_intel_lookup(self, enabled, origin=None):
         origin=endpoint(self.prefs['intel_origin'] if origin is None else origin)
@@ -129,7 +136,7 @@ class Controller:
         replacement.set_master(old.master)
         for name,value in old.volumes.items():replacement.set_volume(name,value)
         for name in old.mutes:replacement.set_mute(name,True)
-        self.player=replacement;self.output=output;self.audio_error='';self.audio_notice='';self._audio_check_at=time.monotonic()+5;self._warm_audio();self._reset_engine()
+        self.player=replacement;self._apply_mixer();self.output=output;self.audio_error='';self.audio_notice='';self._audio_check_at=time.monotonic()+5;self._warm_audio();self._reset_engine()
         try:
             old.stop()
             if hasattr(old,'close'):old.close()
@@ -165,7 +172,7 @@ class Controller:
         replacement.set_master(old.master)
         for name,value in old.volumes.items():replacement.set_volume(name,value)
         for name in old.mutes:replacement.set_mute(name,True)
-        self.player=replacement;self.engine.player=replacement
+        self.player=replacement;self._apply_mixer();self.engine.player=replacement
         self.audio_error='';self.audio_notice='Selected audio output recovered.'
         # Do not recreate the engine or replay an obsolete warning. Its active loop
         # will resume on the next tick and existing warning cooldowns are retained.
@@ -213,6 +220,7 @@ class Controller:
         self.last_misl = None
         self.intel = Snapshot()
         self.pilot = Pilot()
+        self.profile_context=('','Any seat');self._apply_mixer()
         c=self.settings['connection']; e=self.settings['engine']
         self.state=GameState(self.fields,stale_after_s=c['stale_after_seconds'],missing_after_s=e['missing_field_after_seconds'],schema=self.schema,spike_filter=self.settings.get('spike_filter'),wing_guns=self._ship_table.get('wing_guns',{}),weapon_names=self._weapon_names)
         self.state.full_frame = self.version == '5.0'
@@ -270,6 +278,7 @@ class Controller:
             if self.last_demo is None or now-self.last_demo>=.045:
                 raw=[(now,demo_frame(now-self.demo_started))]; self.last_demo=now
         elif self.conn:
+            if isinstance(self.conn,TelemetryConnection):self.conn.check_stalled()
             for i in range(40):
                 item=self.conn.get(0)
                 if item is None: break
@@ -304,24 +313,34 @@ class Controller:
                     log.info('MISL state: %s -> %s', self.last_misl or 'NO DATA', misl or 'NO DATA')
                 self.last_misl = misl
             if self.recorder and self.recorder.active: self.recorder.add(t,scrub_frame(frame))
+            identity=personalization.context(frame,self.pilot)
+            if identity!=self.profile_context:
+                self.profile_context=identity;self._apply_mixer()
             self.engine.tick(self.state,t)
         if self.jump_capture.active and self.mode == 'Live' and self.conn:
             self.jump_capture.transport(self.conn.status, self.last_frame is not None and
                                         now-self.last_frame<=self.settings['connection']['stale_after_seconds'])
         if self.mode != 'Live' or (self.conn and self.conn.status != 'CONNECTED'):
             self.intel = Snapshot()
-            if self.mode!='Simulation':self.pilot=Pilot()
+            if self.mode!='Simulation':
+                self.pilot=Pilot()
+                if self.profile_context!=('','Any seat'):
+                    self.profile_context=('','Any seat');self._apply_mixer()
         if self.last_frame is not None and now-self.last_frame>self.settings['connection']['stale_after_seconds']:
             self.last_frame=None;self.processing_lag_ms=None;self._reset_engine()
         elif self.last_frame is not None and not raw:
             self.state.tick(now); self.engine.tick(self.state,now)
         self.network.tick(self.intel.destination, self.mode=='Live' and self.version=='5.0'
                           and self.conn is not None and self.conn.status=='CONNECTED'
-                          and self.last_frame is not None)
+                          and self.last_frame is not None, current=current_scope(self.intel) if self.prefs['current_intel'] else None)
         receiving=self.last_frame is not None and (self.mode=='Simulation' or
             self.mode=='Live' and self.conn is not None and self.conn.status=='CONNECTED'
             and self.intel.game_state not in ('LOADING','FRONT_END'))
         self.alert_view=self.alert_monitor.update(self.engine,now,self.prefs,self.player,receiving=receiving)
+        if (receiving and self.mode=='Live' and self.prefs['current_intel'] and self.prefs['alert_info'] and
+                self.alert_view is None and self.network.current_notice and time.monotonic()<self.network.current_notice_until):
+            self.alert_view=AlertView((AlertRow('intel_escalation',ADVISORY,'LOCAL RISK INCREASED',
+                                               self.network.current_notice+' • Intel Network reports'),))
 
     def preview_alert_cue(self,level):
         if self.mode!='Offline':raise ValueError('Disconnect or stop simulation before previewing sounds.')

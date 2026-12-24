@@ -12,6 +12,7 @@ FALLBACK (WinsoundPlayer): if the mixer can't start (no audio device, package mi
 
 If a sound file is missing, a beep is played instead and the problem is logged once.
 """
+from .personalization import bus
 import logging
 import math
 import os
@@ -65,6 +66,8 @@ class BasePlayer:
         self.voice_until = 0.0
         self.volumes = {}          # alert -> 1.0 = normal, 2.0 = twice as loud (set by the UI)
         self.mutes = set()         # muted alerts: silent, and they don't block other callouts
+        self.bus_gains = {}
+        self.profile_gains = {}
         self.master = 1.0          # master volume for everything (the window's Master slider)
 
     def set_volume(self, name, volume):
@@ -80,7 +83,8 @@ class BasePlayer:
         self.master = max(0.0, float(volume))
 
     def gain(self, name):
-        return 0.0 if name in self.mutes else self.volumes.get(name, 1.0) * self.master
+        return 0.0 if name in self.mutes else (self.volumes.get(name, 1.0) * self.master *
+            self.bus_gains.get(bus(name),1.0) * self.profile_gains.get(bus(name),1.0))
 
     def voice_busy(self, now):
         return self.voice_name is not None and now < self.voice_until
@@ -103,7 +107,7 @@ class FakePlayer(BasePlayer):
         self.files = [] if history_limit is None else deque(maxlen=history_limit)                       # what each "play" would have said
 
     def play_once(self, name, filename, now):
-        if name in self.mutes:
+        if self.gain(name)<=0:
             return
         self.calls.append((now, "play", name))
         self.files = getattr(self, "files", [])
@@ -294,7 +298,7 @@ class MixerPlayer(_FilePlayer):
             self.loop_name = None
 
     def play_once(self, name, filename, now):
-        if name in self.mutes:
+        if self.gain(name)<=0:
             return                     # muted: say nothing, and don't block other callouts
         if isinstance(filename, (list, tuple)):          # a sentence: clips back to back
             clip = self.sentence(filename)
@@ -380,7 +384,7 @@ class WinsoundPlayer(_FilePlayer):
         self._loop_sounding = False
 
     def play_once(self, name, filename, now):
-        if name in self.mutes:
+        if self.gain(name)<=0:
             return
         if isinstance(filename, (list, tuple)):          # a sentence: join into one temporary WAV
             path = self._sentence_file(filename)

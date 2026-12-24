@@ -267,8 +267,35 @@ class WindowsRegistration:
         if not self.matches(marker):return False
         for link in (self.paths.start,self.paths.desktop):
             if self.shortcut_matches(link):link.unlink()
+        if self.startup_enabled():self.set_startup(False)
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER,self.paths.registry)
         return True
+
+    def _startup_name(self):
+        return self.paths.registry.rsplit('\\',1)[-1]
+
+    def _startup_command(self):
+        # Always quote the full executable path (even when it contains no spaces).
+        return '"'+str(self.paths.root/APP)+'"'
+
+    def startup_enabled(self):
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Run') as key:
+                return winreg.QueryValueEx(key,self._startup_name())[0]==self._startup_command()
+        except FileNotFoundError:return False
+
+    def set_startup(self,enabled):
+        """Own only our exact command; never overwrite another startup program."""
+        import winreg
+        path=r'Software\Microsoft\Windows\CurrentVersion\Run'
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,path,0,winreg.KEY_QUERY_VALUE|winreg.KEY_SET_VALUE) as key:
+            try:existing=winreg.QueryValueEx(key,self._startup_name())[0]
+            except FileNotFoundError:existing=None
+            if existing is not None and existing!=self._startup_command():
+                raise ValueError('A conflicting startup entry exists. Remove it in Windows first.')
+            if enabled:winreg.SetValueEx(key,self._startup_name(),0,winreg.REG_SZ,self._startup_command())
+            elif existing is not None:winreg.DeleteValue(key,self._startup_name())
 
     def display_version(self):
         import winreg
@@ -354,6 +381,7 @@ def relocate_copy(paths,registration,destination):
     new.root.parent.mkdir(parents=True,exist_ok=True)
     _check_ancestors(new.root.parent)
     newreg=registration.at(new)
+    startup=getattr(registration,'startup_enabled',lambda:False)()
     # Never overwrite unrelated shortcuts.
     for link in (paths.start,paths.desktop) if marker['desktop'] else (paths.start,):
         if os.path.lexists(link) and not registration.shortcut_matches(link):
@@ -369,10 +397,12 @@ def relocate_copy(paths,registration,destination):
             if not registration.remove(marker):
                 raise ValueError('Installation registration changed during relocation.')
             newreg.register(marker,version)
+            if startup:newreg.set_startup(True)
         except BaseException:
             # Do not destroy either tree if registration recovery itself fails.
             if newreg.matches(marker):newreg.remove(marker)
             registration.register(marker,version,repair=True)
+            if startup:registration.set_startup(True)
             shutil.rmtree(new.root)
             raise
         # The old executable is closed. Rename rather than delete before launch.
@@ -381,6 +411,7 @@ def relocate_copy(paths,registration,destination):
         except BaseException:
             newreg.remove(marker)
             registration.register(marker,version,repair=True)
+            if startup:registration.set_startup(True)
             shutil.rmtree(new.root)
             raise
     return new,old
@@ -391,9 +422,11 @@ def rollback_relocation(paths,registration,new,old):
     newreg=registration.at(new)
     if not marker or not newreg.matches(marker) or os.path.lexists(paths.root):
         raise ValueError('Cannot safely roll back the move; both copies have been retained.')
+    startup=getattr(newreg,'startup_enabled',lambda:False)()
     if not newreg.remove(marker):raise ValueError('Registration changed after relocation.')
     old.rename(paths.root)
     registration.register(marker,_check_install(paths.root))
+    if startup:registration.set_startup(True)
     shutil.rmtree(new.root)
 
 
@@ -433,13 +466,16 @@ def uninstall_copy(paths,registration):
             if item.name.casefold() not in RUNTIME:_copy(item,backup/item.name)
     except BaseException:
         shutil.rmtree(backup);raise
+    startup=getattr(registration,'startup_enabled',lambda:False)()
     removed=paths.root.with_name(paths.root.name+'.removed-'+uuid.uuid4().hex[:8])
     paths.root.rename(removed)
     try:
         if not registration.remove(marker):raise ValueError('Installation registration changed during uninstall.')
     except BaseException:
         removed.rename(paths.root)
-        try:registration.register(marker,version,repair=True)
+        try:
+            registration.register(marker,version,repair=True)
+            if startup:registration.set_startup(True)
         except Exception:pass
         raise
     # Any previously retained rollback folders remain untouched; no broad deletion.
@@ -490,6 +526,8 @@ def smoke_test(source,marker_path):
             finally:
                 if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
             current=read_marker(root)
+            reg.set_startup(True)
+            if not reg.startup_enabled():raise RuntimeError('Optional Windows startup registration failed')
             reg.refresh(current,'0.0.0-alpha')
             if reg.display_version()!='0.0.0-alpha':raise RuntimeError('Registered version refresh failed')
             reg.refresh(current,VERSION)
@@ -502,6 +540,7 @@ def smoke_test(source,marker_path):
             (root/'custom.txt').write_text('custom asset',encoding='utf-8')
             with install_lock(paths):paths,old=relocate_copy(paths,reg,custom)
             reg=WindowsRegistration(paths);root=paths.root
+            if not reg.startup_enabled():raise RuntimeError('Startup entry did not follow moved installation')
             if (original.root.exists() or discover_paths(original,reg)!=paths or
                 read_marker(root)!=current or not registered(paths,reg) or
                 not reg.shortcut_matches(paths.start) or not reg.shortcut_matches(paths.desktop) or
@@ -515,7 +554,7 @@ def smoke_test(source,marker_path):
                 if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
             if finish_relocation(old) or old.exists():raise RuntimeError('Old installation cleanup failed')
             with install_lock(paths):saved,leftover=uninstall_copy(paths,reg)
-            if (leftover or root.exists() or reg.exists() or paths.start.exists() or paths.desktop.exists() or
+            if (leftover or root.exists() or reg.exists() or reg.startup_enabled() or paths.start.exists() or paths.desktop.exists() or
                 json.loads((saved/'ui_state.json').read_text(encoding='utf-8'))['master']!=37 or
                 (saved/'Recorder'/'retained.jsonl').read_text(encoding='utf-8')!='synthetic recording'):
                 raise RuntimeError('Uninstaller failed to preserve data or remove registration')

@@ -247,7 +247,7 @@ class Engine:
                       if t.confirmed and t.true_since is not None and p.gain(n) > 0
                       for other in t.cfg.get("suppresses", [])}
         current = self.tracks.get(p.voice_name)
-        if current and current.cfg.get("stop_on_clear") and not current.confirmed and p.voice_busy(now):
+        if current and p.voice_busy(now) and (p.gain(p.voice_name)<=0 or (current.cfg.get("stop_on_clear") and not current.confirmed)):
             p.stop_voice()
 
         # Voice layer: the most urgent one-shot that wants to speak.

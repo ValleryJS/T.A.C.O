@@ -182,7 +182,8 @@ class TestNetwork(unittest.TestCase):
         n.tick(d,False);send.assert_not_called()
         n.tick(d,True,100);n.thread.join(1);n.tick(d,True,101)
         self.assertEqual(n.result_for(d,101).system.level,'HIGH')
-        self.assertIsNone(n.result_for(d,132))
+        self.assertTrue(n.result_for(d,132).cached)
+        self.assertIsNone(n.result_for(d,221))
         other=intel.snapshot(gate_frame(ROUTES[1])).destination
         self.assertIsNone(n.result_for(other,101))
         n.disable();self.assertIsNone(n.result_for(d,101))

@@ -5,7 +5,7 @@ A single bounded worker handles HTTP; the UI/telemetry thread never waits for it
 No credentials, requests or game identifiers are logged or written to disk.
 """
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import queue
@@ -24,6 +24,7 @@ MANUAL_KINDS = {'radar_lock':'Radar lock','missile':'Incoming missile','hostile_
 DEFAULT_ORIGIN = 'https://sentinel-api.redline-arsenal.net'
 REFRESH = 15
 EXPIRE = 30
+CACHE_EXPIRE = 120
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,8 @@ class Risk:
 class Intel:
     system: Risk
     location: Risk
+    cached: bool = False
+    age_seconds: int = 0
 
 
 def risk(value):
@@ -183,6 +186,9 @@ class Network:
         self.pending=deque(maxlen=8);self.tracker=IncidentTracker()
         self.manual_pending=deque(maxlen=4);self.manual_context=None;self.manual_status='Off';self.next_manual=0
         self.next_lookup=0;self.lookup=None;self.cached=None;self.cache_at=0;self.min_lookup=0
+        self.current_lookup=None;self.current_cached=None;self.current_at=0;self.current_next=0;self.current_failed=False
+        self.current_notice=None;self.current_notice_until=0
+        self.lookup_failed=False
         self.status='Disabled (local-only)'
         self.report_status='Off'
         self.heartbeat_status='Off';self.presence_context=None;self.next_heartbeat=0
@@ -222,7 +228,9 @@ class Network:
 
     def clear_session(self):
         self.generation+=1
-        self.lookup=None;self.cached=None;self.cache_at=0;self.next_lookup=0
+        self.lookup=None;self.cached=None;self.cache_at=0;self.next_lookup=0;self.lookup_failed=False
+        self.current_lookup=None;self.current_cached=None;self.current_at=0;self.current_next=0;self.current_failed=False
+        self.current_notice=None;self.current_notice_until=0
         self.pending.clear();self.tracker.reset()
         self.manual_pending.clear();self.manual_context=None;self.manual_status='Ready' if self.share else 'Off'
         if self.enabled:self.status='Public lookup enabled; waiting for live telemetry'
@@ -258,26 +266,47 @@ class Network:
         self.manual_pending.append((now,context,{'kind':kind,**context.body()}))
         self.manual_status='Queued manual report'
 
+    def _visible(self,value,at,failed,now):
+        age=max(0,int(now-at))
+        if not self.enabled or not value or age>=CACHE_EXPIRE:return None
+        return replace(value,cached=failed or age>=EXPIRE,age_seconds=age)
+
     def result_for(self,destination,now=None):
         now=time.monotonic() if now is None else now
-        if self.enabled and self.cached and self.lookup==query_scope(destination) and now-self.cache_at<EXPIRE:
-            return self.cached
+        if self.lookup==query_scope(destination):
+            return self._visible(self.cached,self.cache_at,self.lookup_failed,now)
         return None
 
-    def tick(self,destination,live,now=None):
+    def current_result(self,now=None):
         now=time.monotonic() if now is None else now
+        return self._visible(self.current_cached,self.current_at,self.current_failed,now)
+
+    def tick(self,destination,live,now=None,current=None):
+        now=time.monotonic() if now is None else now
+        if not live:current=None
+        if current!=self.current_lookup:
+            self.current_lookup=current;self.current_cached=None;self.current_at=0
+            self.current_failed=False;self.current_next=0;self.current_notice=None;self.current_notice_until=0
         while True:
             try:gen,kind,context,result=self.results.get_nowait()
             except queue.Empty:break
             if gen!=self.generation or not self.enabled:continue
             if result is None:
                 if kind=='intel' and self.lookup==context:
-                    self.status='Risk lookup unavailable';self.cached=None
+                    self.status='Risk lookup unavailable; recent cache may be shown';self.lookup_failed=True
+                elif kind=='current' and self.current_lookup==context:self.current_failed=True
                 elif kind=='incidents':self.report_status='Unavailable or key denied'
                 elif kind=='heartbeat':self.heartbeat_status='Unavailable or key denied'
                 elif kind=='manual-incidents':self.manual_status='Report failed / key denied / API update required'
             elif kind=='intel' and self.lookup==context:
-                self.cached=result;self.cache_at=now;self.status='Live Intel received'
+                self.cached=result;self.cache_at=now;self.lookup_failed=False;self.status='Live Intel received'
+            elif kind=='current' and self.current_lookup==context:
+                old=self.current_cached
+                before=old.location.effective_level if old and context.location else old.system.effective_level if old else 'UNKNOWN'
+                after=result.location.effective_level if context.location else result.system.effective_level
+                if old and now-self.current_at<CACHE_EXPIRE and MINIMUM_LEVELS.index(after)>MINIMUM_LEVELS.index(before) and after in ('ELEVATED','HIGH','CRITICAL'):
+                    self.current_notice=after;self.current_notice_until=now+5
+                self.current_cached=result;self.current_at=now;self.current_failed=False
             elif kind=='incidents':
                 self.report_status='Submitted (or duplicate/limited)'
             elif kind=='manual-incidents':
@@ -293,7 +322,7 @@ class Network:
             return
         requested=query_scope(destination)
         if requested!=self.lookup:
-            self.lookup=requested;self.cached=None;self.next_lookup=0
+            self.lookup=requested;self.cached=None;self.next_lookup=0;self.lookup_failed=False
         if self.thread and self.thread.is_alive():return
         while self.pending and now-self.pending[0][0]>10:self.pending.popleft()
         while self.manual_pending and (now-self.manual_pending[0][0]>10 or self.manual_pending[0][1]!=self.manual_context):
@@ -304,17 +333,19 @@ class Network:
             _,payload=self.pending.popleft();route='incidents';context=None
         elif requested and now>=max(self.next_lookup,self.min_lookup):
             payload=requested.body();route='intel';context=requested;self.next_lookup=now+REFRESH;self.min_lookup=now+2
+        elif current and now>=max(self.current_next,self.min_lookup):
+            payload=current.body();route='current';context=current;self.current_next=now+REFRESH;self.min_lookup=now+2
         elif self.share and self.coverage and self.presence_context and now>=self.next_heartbeat:
             payload={'shard':self.presence_context.shard,'system':self.presence_context.system}
             route='heartbeat';context=self.presence_context;self.next_heartbeat=now+HEARTBEAT_INTERVAL
         else:
-            if not requested and not self.share:self.status='Waiting for known destination and shard ID'
+            if not requested and not current and not self.share:self.status='Waiting for known destination and shard ID'
             return
-        gen=self.generation;origin=self.origin;token=self.token if route!='intel' else ''
+        gen=self.generation;origin=self.origin;token=self.token if route not in ('intel','current') else ''
         def work():
             try:
-                result=self.send(origin,token,route,payload)
-                result=parse_intel(result) if route=='intel' else result['accepted'] if isinstance(result,dict) and type(result.get('accepted')) is bool else None
+                result=self.send(origin,token,'intel' if route=='current' else route,payload)
+                result=parse_intel(result) if route in ('intel','current') else result['accepted'] if isinstance(result,dict) and type(result.get('accepted')) is bool else None
             except Exception:
                 result=None
             self.results.put((gen,route,context,result))

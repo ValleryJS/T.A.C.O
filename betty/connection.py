@@ -38,6 +38,8 @@ class TelemetryConnection:
         self._times_lock = threading.Lock()
         self._stop = threading.Event()
         self._channel = None
+        self._stream = None
+        self._stream_activity = 0.0
         self._thread = threading.Thread(target=self._run, name='telemetry', daemon=True)
 
     def start(self):
@@ -52,6 +54,18 @@ class TelemetryConnection:
             self._thread.join(timeout=3)
         self._metadata = ()
         self.status = 'STOPPED'
+
+    def check_stalled(self,now=None):
+        # A silent but open gRPC stream may never raise an error. Cancel only
+        # that call after a generous quiet interval; the existing worker retries.
+        now=time.monotonic() if now is None else now
+        call=self._stream
+        if call is not None and not self._stop.is_set() and now-self._stream_activity>=20:
+            self._stream_activity=now
+            self.status,self.detail='RECONNECTING','Telemetry stream silent; reconnecting automatically'
+            call.cancel()
+            return True
+        return False
 
     def fps(self, now=None):
         now = time.time() if now is None else now
@@ -77,10 +91,12 @@ class TelemetryConnection:
                     break
                 self.status, self.detail = 'CONNECTING', 'Opening telemetry stream'
                 stream = channel.unary_stream(self.schema.method_path, request_serializer=self.schema.Request.SerializeToString, response_deserializer=self.schema.Response.FromString)
-                for msg in stream(self.schema.Request(), metadata=self._metadata):
+                call=stream(self.schema.Request(), metadata=self._metadata)
+                self._stream_activity=time.monotonic();self._stream=call
+                for msg in call:
                     if self._stop.is_set():
                         break
-                    t = time.time()
+                    t = time.time();self._stream_activity=time.monotonic()
                     self.status, self.detail = 'CONNECTED', 'Receiving telemetry frames'
                     self.frame_count += 1
                     with self._times_lock:
@@ -112,7 +128,9 @@ class TelemetryConnection:
                 self.status, self.detail = 'ERROR', 'Telemetry decoding failed. See logs.'
                 return
             finally:
+                self._stream=None
                 channel.close()
             if not self._stop.is_set():
+                self.status,self.detail='RECONNECTING','Telemetry disconnected; retrying automatically'
                 self._stop.wait(self.retry_s)
         self.status = 'STOPPED'
