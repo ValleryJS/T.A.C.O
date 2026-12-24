@@ -9,7 +9,7 @@ from .intel_network import DEFAULT_ORIGIN, endpoint
 INTEL_PLACEMENTS = ('Top right','Mid-Right','Bottom right','Top left','Mid-Left','Bottom left')
 
 DEFAULTS = {'auto_connect':True, 'profile':'5.0', 'port':2942, 'output':'System default',
-            'close_to_tray':False, 'experimental':False,
+            'close_to_tray':False, 'experimental':False, 'dashboard_layout':'classic',
             'intel_lookup':True, 'intel_origin':DEFAULT_ORIGIN,
             'intel_overlay':True, 'intel_corner':'Top right', 'intel_scale':100, 'intel_opacity':92}
 
@@ -19,6 +19,7 @@ def _clean(values):
     p=DEFAULTS.copy()
     for key in ('auto_connect','close_to_tray','experimental','intel_overlay','intel_lookup'):
         if isinstance(values.get(key),bool): p[key]=values[key]
+    if values.get('dashboard_layout') in ('classic','cockpit'):p['dashboard_layout']=values['dashboard_layout']
     if values.get('profile') in ('5.0','4.10'): p['profile']=values['profile']
     port=values.get('port')
     if type(port) is int and 1<=port<=65535: p['port']=port

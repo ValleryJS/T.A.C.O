@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23-alpha (experimental cockpit layout)
+
+- Add an optional instrument-style dashboard with selectable FLIGHT, SYSTEMS, TACTICAL, INTEL and BIOMETRICS displays. The classic dashboard remains the default; switch layouts in the dashboard header without restarting telemetry, simulation or audio. The explicit local layout choice survives restarts and updates. Existing support pages, settings and warning rules remain unchanged.
+- Use moving speed/altitude/heading tapes, the existing top-down hologram and shield sectors, segmented fuel/hull gauges, illuminated reported power states, countermeasure counts, destination risk and circular biometric gauges. Common master warning/caution strip reflects confirmed warnings from the existing engine; no new alert triggers or enemy contact tracking. Missing data stays unknown.
+- Lazily construct the alternate dashboard and redraw only the visible page when its displayed values change, with bounded critical-warning highlighting. Extend unit and packaged Windows smoke tests for layout switching, persistence and simulation. Live game and display-size acceptance remains required.
+
 ## 0.1.22-alpha (vehicle systems and heading holograms)
 
 - Lock the hologram to a true top-down view. Follow reported 5.0 compass heading clockwise with one-degree resolution; no autonomous rotation or manual tilt. Fixed nose-up view with an explicit unknown heading when absent. CIG does not expose pitch, roll or full attitude. Retain the single latest-request mesh worker and static rendering when heading is unchanged.

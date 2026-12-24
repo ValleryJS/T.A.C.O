@@ -19,6 +19,7 @@ from . import updater, intel, intel_fetch
 from .overlay import OverlayManager, AVAILABLE as OVERLAY_AVAILABLE, CORNERS, PREVIEW_SECONDS
 from .version import VERSION
 from .hologram import Hologram, shield_color
+from .cockpit import Cockpit, PAGES as MFD_PAGES
 from .dashboard import Pilot, VehicleSystems, POWER_GROUPS, SHIELD_FACES
 from .intel_network import MANUAL_KINDS
 
@@ -97,6 +98,7 @@ class SentinelWindow:
         self._key_save_after=None
         self.update_enabled=enable_updates and updater.can_update(config.APP_DIR)
         self.update_queue=queue.Queue(); self.available_update=None; self.update_busy=False; self.update_installing=False
+        self.dashboard_layout=controller.prefs['dashboard_layout'];self.cockpit=None
         root.title('REDLINE SENTINEL');root.configure(bg=BG);root.geometry('1180x800');root.minsize(1000,720)
         style=ttk.Style(root);style.theme_use('clam')
         style.configure('TCheckbutton',background=PANEL,foreground=TEXT,font=('Segoe UI',10));style.map('TCheckbutton',background=[('active',PANEL2)],foreground=[('active',TEXT)])
@@ -114,6 +116,7 @@ class SentinelWindow:
         top=tk.Frame(main,bg=BG);top.pack(fill='x',padx=26,pady=(20,15))
         self.heading=label(top,'Dashboard',22,TEXT,BG,True);self.heading.pack(side='left')
         self.status=label(top,'●  OFFLINE',11,MUTED,BG,True);self.status.pack(side='right')
+        self.layout_button=button(top,'Try cockpit (experimental)',self.toggle_dashboard_layout)
         footer=tk.Frame(main,bg=BG);footer.pack(side='bottom',fill='x',padx=26,pady=(0,12))
         self.stop_btn=button(footer,'Disconnect / stop',self.stop);self.stop_btn.pack(side='right')
         self.detail=label(footer,'Ready',10,MUTED,BG);self.detail.pack(side='left',fill='x',expand=True)
@@ -127,7 +130,11 @@ class SentinelWindow:
 
     def show(self,name):
         if self.page: self.pages[self.page].pack_forget()
-        self.page=name;self.pages[name].pack(fill='both',expand=True);self.heading.config(text=name)
+        self.page=name;self.pages[name].pack(fill='both',expand=True)
+        if name=='Dashboard':
+            self._apply_dashboard_layout();self.layout_button.pack(side='right',padx=(0,12))
+        else:
+            self.layout_button.pack_forget();self.heading.config(text=name)
         for n,b in self.nav.items(): b.configure(bg='#302024' if n==name else '#14171c',fg=RED if n==name else TEXT)
         self._last_render=0
         if name=='Pre-flight':self.refresh_preflight()
@@ -135,7 +142,8 @@ class SentinelWindow:
         self.render_current()
 
     def build_dashboard(self):
-        p=self.page_frame('Dashboard')
+        self.dashboard_host=self.page_frame('Dashboard')
+        self.dashboard_classic=tk.Frame(self.dashboard_host,bg=BG);p=self.dashboard_classic
         top=tk.Frame(p,bg=BG);top.pack(fill='x',pady=(0,10));top.columnconfigure(0,weight=5);top.columnconfigure(1,weight=4)
         vehicle=card(top);vehicle.grid(row=0,column=0,sticky='nsew',padx=(0,8))
         label(vehicle,'VEHICLE',9,MUTED,PANEL,True).pack(anchor='w',padx=13,pady=(10,3))
@@ -179,6 +187,36 @@ class SentinelWindow:
         self.active=tk.Listbox(active,bg=PANEL,fg=GOLD,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',11),height=3);self.active.pack(fill='both',expand=True,padx=13,pady=(0,9))
         hist=card(lower);hist.grid(row=0,column=1,sticky='nsew');label(hist,'SESSION EVENT LOG',10,MUTED,PANEL,True).pack(anchor='w',padx=15,pady=12)
         self.history=tk.Listbox(hist,bg=PANEL,fg=TEXT,highlightthickness=0,bd=0,selectbackground=PANEL2,font=('Segoe UI',10),height=3);self.history.pack(fill='both',expand=True,padx=13,pady=(0,9))
+
+    def _apply_dashboard_layout(self):
+        if self.dashboard_layout=='cockpit':
+            if self.cockpit is None:
+                self.cockpit=Cockpit(self.dashboard_host,self,self.schematic.catalogue)
+            self.dashboard_classic.pack_forget()
+            if self.cockpit.winfo_manager()!='pack':self.cockpit.pack(fill='both',expand=True)
+            self.heading.config(text='Cockpit (experimental)')
+            self.layout_button.config(text='Classic dashboard')
+        else:
+            if self.cockpit is not None:self.cockpit.pack_forget()
+            if self.dashboard_classic.winfo_manager()!='pack':self.dashboard_classic.pack(fill='both',expand=True)
+            self.heading.config(text='Dashboard')
+            self.layout_button.config(text='Try cockpit (experimental)')
+
+    def toggle_dashboard_layout(self):
+        self.set_dashboard_layout('classic' if self.dashboard_layout=='cockpit' else 'cockpit')
+
+    def set_dashboard_layout(self,layout,persist=True):
+        if layout not in ('classic','cockpit'):raise ValueError('Unknown dashboard layout')
+        if persist:
+            try:self.c.save_preferences(dashboard_layout=layout)
+            except OSError:
+                messagebox.showerror('Dashboard layout','Could not save your layout preference.',parent=self.root)
+                return False
+        self.dashboard_layout=layout
+        if self.page=='Dashboard':
+            self._apply_dashboard_layout()
+            self.render_current()
+        return True
 
     def build_systems(self):
         p=self.page_frame('Systems')
@@ -983,7 +1021,9 @@ class SentinelWindow:
         msg=c.audio_error or ('No recent telemetry frames; warnings paused.' if state=='STALE' else conn.detail if conn else 'Simulated test flight; not connected to Star Citizen' if mode=='Simulation' else 'Ready to connect')
         self._set(self.detail,text=msg)
         if self.page=='Connection':self._set(self.connection_msg,text=conn.detail if conn else 'Not connected to the game')
-        if self.page=='Dashboard':self.render_dashboard(receiving,conn)
+        if self.page=='Dashboard':
+            if self.dashboard_layout=='cockpit' and self.cockpit is not None:self.cockpit.refresh(c,receiving)
+            else:self.render_dashboard(receiving,conn)
         if self.page=='Systems':self.render_systems(receiving)
         if self.page=='Warning library':
             for b in self.preview_buttons:self._set(b,state='normal' if mode=='Offline' else 'disabled')
@@ -1090,6 +1130,7 @@ def run(startup_smoke=False,ready_path=None):
         root.update()
         if 'OFFLINE' not in window.status.cget('text'):
             raise RuntimeError('Startup did not reach the offline dashboard')
+        window.set_dashboard_layout('classic',persist=False)
         window.demo()
         deadline = time.monotonic() + 0.75
         while time.monotonic() < deadline:
@@ -1106,6 +1147,27 @@ def run(startup_smoke=False,ready_path=None):
                 raise RuntimeError('Packaged F8C hologram failed to render')
             window.schematic.set_vehicle('RSI_Ursa_Rover','Ursa');root.update_idletasks()
             if window.schematic.status!='unavailable':raise RuntimeError('Missing vehicle hologram banner failed')
+        # The experimental MFD must switch without resetting the running session.
+        engine=c.engine;player=c.player
+        window.set_dashboard_layout('cockpit',persist=False)
+        display=window.cockpit.display
+        frozen=getattr(sys,'frozen',False)
+        deadline=time.monotonic()+3
+        while time.monotonic()<deadline:
+            root.update()
+            if errors:raise RuntimeError('Cockpit callback failed') from errors[0]
+            if display.draw_count and display.data.hull==87 and (not frozen or display.holo.photo is not None):break
+            time.sleep(.025)
+        if display.data.mode!='SIMULATION' or display.data.hull!=87 or display.draw_count==0:
+            raise RuntimeError('Cockpit telemetry failed to render')
+        if getattr(sys,'frozen',False) and (display.holo.status!='ready' or display.holo.photo is None):
+            raise RuntimeError('Cockpit hologram failed to render')
+        for page in MFD_PAGES:
+            window.cockpit.select(page);root.update_idletasks();root.update()
+            if errors or display.page!=page:raise RuntimeError('MFD page failed: '+page)
+        window.set_dashboard_layout('classic',persist=False);root.update_idletasks();root.update()
+        if errors or c.engine is not engine or c.player is not player or c.mode!='Simulation':
+            raise RuntimeError('Dashboard layout switch interrupted simulation')
         window.show('Systems');root.update_idletasks();root.update()
         if window.systems_gauges['hull'].cget('text')!='87%' or not window.systems_weapons.get_children():
             raise RuntimeError('Simulated vehicle systems did not populate')

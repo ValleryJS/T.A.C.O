@@ -1,6 +1,6 @@
 # REDLINE SENTINEL
 
-**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.22-alpha rebuild preview
+**Integrated spacecraft warning and annunciation system for Star Citizen** · v0.1.23-alpha rebuild preview
 
 SENTINEL is a read-only cockpit assistance tool based on TurboSock's SC Betty. The rebuild replaces the original control window with a REDLINE-branded dashboard, a searchable warning sound library, authenticated telemetry configuration, a local recorder and an isolated simulation. It keeps the original fully offline voice clips and two-layer mixer. No ElevenLabs API or Stream Deck is required. Critical calls use tighter, pitch-preserved versions of the existing voice. Terrain can escalate to PULL UP from measured time-to-impact even below the original fast-dive threshold; the cadence accelerates as impact approaches. A confirmed audible PULL UP suppresses redundant terrain/sink-rate/gear callouts, and stops when the danger clears. Landing protection and unknown-altitude checks remain active. Missile action reminders continue until the incoming indication clears.
 
@@ -44,6 +44,18 @@ Older builds lack the updater and must install 0.1.6-alpha once. GitHub Actions 
 ### Legacy 4.10
 
 Select `4.10`, set the Windows user environment variable `GRPC_CLIENT_SERVER_ENABLED=true`, fully restart the game and launcher, then connect without a passphrase. Includes the 4.10.201.48085 descriptor from the original application. This is a compatibility profile, not a guarantee of continued support on later builds. Do not mix 4.10 and 5.0 descriptors: wire field numbers changed.
+
+## Experimental cockpit (0.1.23-alpha)
+
+The familiar dashboard is still the default. Select **Dashboard > Try cockpit (experimental)** to switch to a glass-cockpit-inspired multi-function display. Select **Classic dashboard** in the header to switch back at any time, including during a live session. The last selected layout is saved locally. No reconnect, new game access, new Intel server or extra download is needed.
+
+- **FLIGHT:** moving speed, radar altitude and heading tapes, vertical speed, top-down ship hologram, shield sectors, hull/fuel/boost bars and power annunciators.
+- **SYSTEMS:** power distribution, shield sectors, door/lock states and reported weapon readiness/preset summary. The existing sidebar Systems page still has full weapon detail.
+- **TACTICAL:** existing inferred radar-lock and missile alerts, shield sectors, hologram and remaining decoy/noise charges. No enemy contact tracking.
+- **INTEL:** reported current position, destination, quantum progress information, existing risk lookup and coverage.
+- **BIOMETRICS:** player handle, health, food, hydration, oxygen and heart rate.
+
+A shared visual master caution/warning strip reflects the existing confirmed alert state. Betty's audio, conditions and priority are unchanged. Missing telemetry remains unknown; simulation is explicitly marked and only provides its existing synthetic fields. The alternate layout is experimental, built from the same read-only telemetry and cached risk data. Use the Simulation button to try it without connecting to the game. Live flight and real display-size testing remain necessary.
 
 ## Dashboard, vehicle systems and manual intelligence (0.1.22-alpha)
 
