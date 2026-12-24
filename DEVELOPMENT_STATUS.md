@@ -65,3 +65,5 @@ Intel backend administrator portal: optional separately bound loopback listener 
 0.1.26.1-alpha: replace three optional supplemental cues with short pulse patterns cut from original Sound-generated dry electronic effects (no new speech, no change to other sounds or alert logic). Verify PCM decode, levels, durations, silent tails and distinct pulse counts; physical playback still requires user listening. Four-part alpha hotfix parsing and release validation added with numeric ordering tests, plus standalone repair path for upgrading existing three-part-parser releases.
 
 0.1.27-alpha: standard three-component release supersedes 0.1.26.1-alpha for in-app update discovery by older clients. Cue assets and all application behavior unchanged from the hotfix; four-component version support retained.
+
+0.1.28-alpha: three new original Sound effects, edited to distinct pitch ranges, timbres and lengths, with short fades and bounded PCM16 output. Asset and alert playback unit tests cover spectral identity, duration and quiet tails; pilot approved the candidate audio for release. Physical playback and live game acceptance remain player checks.

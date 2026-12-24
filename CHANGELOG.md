@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28-alpha (Distinct SENTINEL ALERT cues)
+
+- Replace the three supplemental electronic cues with pilot-approved original recordings: an alternating high-register master warning, lower rough master-caution buzzer and short smooth advisory ping. No changes to Betty voice, volume settings, alert rules or threat-specific sounds.
+
 ## 0.1.27-alpha (Electronic cue hotfix, standard updater compatibility)
 
 - Republish the identical 0.1.26.1-alpha cue hotfix with a normal three-component version so 0.1.26-alpha and earlier compatible clients discover it through their built-in updater. No sound, settings, telemetry or warning-rule changes compared with 0.1.26.1-alpha. The hotfix parser still supports four-component versions. No standalone repair is needed for normal upgrades.

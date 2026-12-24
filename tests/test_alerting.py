@@ -121,9 +121,10 @@ class AlertTests(unittest.TestCase):
             assets.append(path.read_bytes())
         self.assertEqual(len(set(assets)),3)
 
-    def test_supplemental_cues_have_distinct_pulse_counts_and_short_tails(self):
+    def test_supplemental_cues_have_distinct_spectral_signatures_and_short_tails(self):
         import numpy as np
-        for level,count in ((a.CRITICAL,3),(a.CAUTION,2),(a.ADVISORY,1)):
+        stats={}
+        for level in a.LEVELS:
             path=config.app_path('sounds',a.CUE_FILES[level])
             with wave.open(path,'rb') as w:
                 self.assertEqual((w.getnchannels(),w.getframerate()),(1,24000))
@@ -131,9 +132,19 @@ class AlertTests(unittest.TestCase):
             self.assertLessEqual(len(data)/24000,1.)
             self.assertGreater(np.sqrt(np.mean(data**2)),.04)
             self.assertEqual(np.max(abs(data[-960:])),0)
-            rms=np.array([np.sqrt(np.mean(data[i:i+240]**2)) for i in range(0,len(data),240)])
-            active=rms>np.max(abs(data))*.1
-            self.assertEqual(np.count_nonzero(active & ~np.r_[False,active[:-1]]),count,level)
+            power=np.abs(np.fft.rfft(data*np.hanning(len(data))))**2
+            freq=np.fft.rfftfreq(len(data),1/24000)
+            stats[level]=(len(data)/24000,freq[power.argmax()],
+                          power[freq>1000].sum()/power.sum())
+        warning,caution,advisory=(stats[l] for l in (a.CRITICAL,a.CAUTION,a.ADVISORY))
+        # High alternating alarm, lower harmonic-rich buzzer and short smooth ping.
+        self.assertGreater(warning[0],caution[0]);self.assertGreater(caution[0],advisory[0])
+        self.assertGreater(warning[1],1200)
+        self.assertLess(caution[1],450)
+        self.assertTrue(450<advisory[1]<1000)
+        self.assertGreater(warning[2],.80)
+        self.assertTrue(.20<caution[2]<.75)
+        self.assertLess(advisory[2],.05)
 
     def test_live_warning_priority_intel_resume_preview_and_focus(self):
         m=overlay.OverlayManager();fake=Mock();m.native=fake

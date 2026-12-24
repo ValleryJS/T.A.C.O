@@ -58,6 +58,7 @@ class TestUpdateSelection(unittest.TestCase):
         self.assertEqual(updater.select_update([release('0.1.26.1-alpha')],'0.1.26-alpha').version,'0.1.26.1-alpha')
         self.assertEqual(updater.select_update([release('0.1.26.1-alpha'),release('0.1.26.10-alpha')],'0.1.26.1-alpha').version,'0.1.26.10-alpha')
         self.assertEqual(updater.select_update([release('0.1.27-alpha'),release('0.1.26.10-alpha')],'0.1.26.1-alpha').version,'0.1.27-alpha')
+        self.assertEqual(updater.select_update([release('0.1.28-alpha'),release('0.1.27-alpha')],'0.1.27-alpha').version,'0.1.28-alpha')
         self.assertIsNone(updater.select_update([release('0.1.26-alpha'),release('0.1.26.1-alpha')],'0.1.26.1-alpha'))
         for malformed in ('0.1.26.0-alpha','0.1.26.01-alpha','0.1.26.1.2-alpha','0.1.26.1','0.1.26.1-beta'):
             with self.subTest(version=malformed), self.assertRaises(ValueError):
