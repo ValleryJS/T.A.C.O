@@ -5,6 +5,7 @@ from verified OpenCTM files using scripts/build_holo_mesh_pack.py at release tim
 from pathlib import Path
 import json
 import re
+import time
 from math import sin, cos, radians
 import numpy as np
 from PIL import Image, ImageFilter
@@ -32,7 +33,7 @@ def heading_yaw(heading):
     """RSI meshes use Y-up, nose -Z. Positive compass heading turns clockwise."""
     from .dashboard import heading as valid_heading
     value=valid_heading(heading)
-    return (-round(value))%360 if value is not None else 0
+    return (-value)%360 if value is not None else 0
 
 
 def shield_arcs(faces,yaw):
@@ -171,7 +172,7 @@ def _rasterize_numpy(tx,ty,tz,shade,rw,rh):
     return zbuf
 
 
-def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None):
+def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None,*,layer=False):
     """Antialiased depth-tested mesh, constant framing through a full turn.
     The native pixel loop releases the GIL; NumPy remains a portable fallback.
     """
@@ -183,10 +184,10 @@ def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None):
     x,y,z=_rotate(vertices,ca,sa,ce,se)
     # Fit the rotation envelope rather than zooming and recentering per frame.
     span_x=2*radius;span_y=2*max(.001,float((vertical*abs(ce)+radial*abs(se)).max()))
-    pad_x,pad_y=(48,48) if pitch==90 else (18,25)
+    pad_x,pad_y=(38,38) if layer else (48,48) if pitch==90 else (18,25)
     scale=min(max(1,rw-pad_x*factor)/span_x,max(1,rh-pad_y*factor)/span_y,max(rw,rh)*.8)
     px=rw*.5+x*scale
-    py=(rh-10*factor)*.5-y*scale
+    py=(rh if layer else rh-10*factor)*.5-y*scale
     nx,ny,nz=_rotate(normals,ca,sa,ce,se)
     direction=np.where(nz<0,np.float32(-1),np.float32(1))
     light=np.clip((nx*(-.45)+ny*.65+nz*.61)*direction,0,1)
@@ -202,8 +203,6 @@ def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None):
     occupied=depthshade>0
     mask=Image.fromarray(occupied.astype(np.uint8)*255)
     glow=np.asarray(mask.filter(ImageFilter.GaussianBlur(radius=max(1,2*factor))))
-    rgb=_background(rw,rh,max(10,round(25*factor))).copy()
-    for channel in range(3):rgb[:,:,channel]+=GLOW_LUT[channel,glow]
     depthmap=depthshade>>8
     # Subtle occlusion from neighboring hull surfaces, without rolling the image.
     near=np.zeros_like(depthmap)
@@ -212,6 +211,16 @@ def render_mesh(vertices,faces,width,height,yaw=34.,pitch=25.,prepared=None):
     np.maximum(near[:,1:],depthmap[:,:-1]-depthmap[:,1:],out=near[:,1:])
     np.maximum(near[:,:-1],depthmap[:,1:]-depthmap[:,:-1],out=near[:,:-1])
     shade=np.clip((depthshade[occupied]&255)-np.minimum(near[occupied]//70,32),25,245)
+    if layer:
+        # Transparent, centered, depth-tested north-up ship with body-fixed lighting.
+        # Yaw in an orthographic top view is a rigid planar rotation: depth order
+        # and silhouette do not need to be rerasterized on every heading change.
+        rgba=np.empty((rh,rw,4),np.uint8)
+        rgba[:,:,:3]=(29,120,168);rgba[:,:,3]=glow//4
+        rgba[occupied,:3]=SURFACE_LUT[shade];rgba[occupied,3]=255
+        return Image.fromarray(rgba).resize((w,h),Image.Resampling.LANCZOS)
+    rgb=_background(rw,rh,max(10,round(25*factor))).copy()
+    for channel in range(3):rgb[:,:,channel]+=GLOW_LUT[channel,glow]
     rgb[occupied]=SURFACE_LUT[shade]
     return np.asarray(Image.fromarray(rgb).resize((w,h),Image.Resampling.LANCZOS))
 
@@ -231,6 +240,62 @@ def _background(w,h,grid):
     return rgb
 
 
+# Independent visual animation. No prediction, no change to physical telemetry,
+# audio, or the UI's 10 Hz data refresh. A stationary heading does no work.
+FRAME_PERIOD=1/60
+MAX_LAYER_SIDE=768
+GRID_COLOR=(25,35,42)
+
+
+class HeadingMotion:
+    """Interpolate to actual reported headings along the shortest angular path."""
+    def __init__(self):
+        self.origin=self.target=0.;self.started=0.;self.duration=0.
+    def value(self,now):
+        if not self.duration or now>=self.started+self.duration:return self.target
+        amount=max(0.,min(1.,(now-self.started)/self.duration))
+        delta=(self.target-self.origin+180)%360-180
+        return (self.origin+delta*amount)%360
+    def update(self,target,now,snap=False):
+        if snap:
+            self.origin=self.target=target;self.started=now;self.duration=0.
+        elif target!=self.target:
+            self.origin=self.value(now);self.target=target
+            self.started=now;self.duration=.10
+
+
+def layer_geometry(w,h):
+    side=max(1,min(w,h-10,MAX_LAYER_SIDE))
+    return (w-side)//2,(h-10-side)//2,side
+
+
+@lru_cache(maxsize=8)
+def _layer_grid(side,xphase,yphase):
+    background=Image.new('RGB',(side,side),BG_RGB)
+    from PIL import ImageDraw
+    draw=ImageDraw.Draw(background)
+    for x in range((-xphase)%25,side,25):draw.line((x,0,x,side-1),fill=GRID_COLOR)
+    for y in range((-yphase)%25,side,25):draw.line((0,y,side-1,y),fill=GRID_COLOR)
+    return background
+
+
+def compose_top_frame(layer,yaw,x,y):
+    # Pillow's C resampler operates on a small RGBA tile, not the entire
+    # instrument canvas. The background grid is static and never rotates.
+    side=layer.width
+    rotated=layer if not yaw else layer.rotate(yaw,resample=Image.Resampling.BICUBIC)
+    background=_layer_grid(side,x%25,y%25).copy()
+    background.paste(rotated,(0,0),rotated)
+    return f'P6\n{side} {side}\n255\n'.encode()+background.tobytes()
+
+
+def build_top_frame(vertices,faces,prepared,layer,geometry,yaw):
+    x,y,side=geometry
+    if layer is None:
+        layer=render_mesh(vertices,faces,side,side,0.,90.,prepared,layer=True)
+    return layer,compose_top_frame(layer,yaw,x,y)
+
+
 class Hologram(tk.Canvas):
     def __init__(self,parent,catalogue=None,pack_dir=None):
         super().__init__(parent,width=185,height=126,bg=BG,highlightthickness=0)
@@ -239,8 +304,9 @@ class Hologram(tk.Canvas):
         self.identity=None;self.row=None;self.vertices=None;self.faces=None;self.prepared=None
         self.status='empty';self.photo=None;self.image_item=None;self.photo_size=None
         self.yaw=0.;self.pitch=90.;self.last=None;self.heading=None;self.faces_status=();self.displayed=None;self.overlay_key=None
+        self.motion=HeadingMotion();self.layer=None;self.layer_key=None
         self.worker=ThreadPoolExecutor(max_workers=1,thread_name_prefix='sentinel-holo')
-        self.future=None;self.render_poll=None;self.request=None
+        self.future=None;self.render_poll=None;self.frame_timer=None;self.frame_started=0.
         self.closed=False
         self.bind('<Destroy>',self._shutdown,add='+')
         self.bind('<Configure>',lambda _:self.render())
@@ -260,22 +326,28 @@ class Hologram(tk.Canvas):
 
     def _mapped(self,_event=None):
         self.last=None
+        self.motion.update(self.yaw,time.monotonic(),snap=True)
         self.render()
 
     def _unmapped(self,_event=None):
-        self.request=None
+        self._cancel_timer('frame_timer')
         self.last=None
 
     def set_vehicle(self,model='',name='',seated_without_identity=False,heading=None,shields=()):
         model=reported_identity(model);name=reported_identity(name)
         key=(class_key(model),name_key(name),bool(seated_without_identity))
         from .dashboard import heading as valid_heading
+        previous=self.heading
         self.heading=valid_heading(heading);self.yaw=heading_yaw(self.heading)
         self.faces_status=tuple(shields) if len(shields) in (1,2,4) else ()
-        if key==self.identity:
+        same=key==self.identity
+        self.motion.update(self.yaw,time.monotonic(),snap=not same or previous is None or self.heading is None or not self._visible())
+        if same:
             self.render();self._draw_overlay()
             return
-        self.request=None;self.identity=key;self.row=self.catalogue.resolve(model,name);self.vertices=self.faces=self.prepared=None
+        self._cancel_timer('frame_timer')
+        self.identity=key;self.row=self.catalogue.resolve(model,name);self.vertices=self.faces=self.prepared=None
+        self.layer=None;self.layer_key=None
         self.status='unreported' if seated_without_identity and not (model or name) else 'empty' if not (model or name) else 'unavailable'
         self._clear()
         if self.row and self.row.get('mesh'):
@@ -290,74 +362,105 @@ class Hologram(tk.Canvas):
         if not self._visible() or self.displayed is None or self.status!='ready':return
         _,_,w,h,yaw,_=self.displayed
         known=self.heading is not None
-        key=(w,h,yaw,known,self.faces_status)
+        # Heading text is the latest actual measurement; shield arcs track the
+        # interpolated displayed ship exactly, not a future/predicted heading.
+        bearing=round(self.heading)%360 if known else None
+        key=(w,h,yaw,bearing,self.faces_status)
         if key==self.overlay_key:return
         self.overlay_key=key;self.delete('hud')
-        cx,cy=w/2,(h-10)/2
-        radius=max(4,min(w,h)/2-12)
+        x,y,side=layer_geometry(w,h);cx,cy=x+side/2,y+side/2
+        radius=max(4,side/2-12)
         bounds=(cx-radius,cy-radius,cx+radius,cy+radius)
         for start,width,value in shield_arcs(self.faces_status,yaw):
             if width==360:self.create_oval(*bounds,outline=shield_color(value),width=3,tags='hud')
             else:self.create_arc(*bounds,start=start,extent=width,style='arc',outline=shield_color(value),width=3,tags='hud')
-        self.create_text(7,7,anchor='nw',text=f'N ↑  HDG {(-yaw)%360:03.0f}°' if known else 'TOP VIEW  HDG —',
+        self.create_text(7,7,anchor='nw',text=f'N ↑  HDG {bearing:03d}°' if known else 'TOP VIEW  HDG —',
                          fill='#9ab3bf',font=('Segoe UI',8,'bold'),tags='hud')
+
+    def _grid(self,w,h):
+        for x in range(0,w,25):self.create_line(x,0,x,h,fill='#19232a',tags='grid')
+        for y in range(0,h,25):self.create_line(0,y,w,y,fill='#19232a',tags='grid')
 
     def render(self):
         if not self._visible():return
         w,h=self.winfo_width(),self.winfo_height()
-        if w<10 or h<10:return
+        if w<10 or h<20:return
         key=(self.identity,self.status,w,h,self.yaw,self.pitch)
-        if key==self.last:return
-        self.last=key
-        if self.status=='ready':
-            self.request=(key,self.vertices,self.faces,w,h,self.yaw,self.pitch,self.prepared)
-            self._start_render()
+        if key==self.last:
+            self._schedule_frame()
             return
-        self.request=None;self._clear()
-        for x in range(0,w,20):self.create_line(x,0,x,h,fill='#1d282f')
-        for y in range(0,h,20):self.create_line(0,y,w,y,fill='#1d282f')
+        old=self.last;self.last=key
+        changed=not old or old[:4]!=key[:4]
+        if changed:
+            self._clear()
+            self._grid(w,h)
+        if self.status=='ready':
+            self._schedule_frame()
+            return
+        self._cancel_timer('frame_timer')
+        if not changed:return
         if self.status in ('unavailable','unreported'):
             self.create_rectangle(5,h/2-23,w-5,h/2+23,fill='#482127',outline='#e35c63',width=1)
             self.create_text(w/2,h/2,text='VEHICLE\nNOT REPORTED' if self.status=='unreported' else 'HOLOGRAM\nUNAVAILABLE',justify='center',fill='#ff8990',font=('Segoe UI',9,'bold'))
         else:
             self.create_text(w/2,h/2,text='NO VEHICLE',fill='#8b9ca4',font=('Segoe UI',9,'bold'))
 
+    def _schedule_frame(self):
+        if self.future is not None or self.frame_timer is not None or self.status!='ready' or not self._visible() or self.last is None:return
+        if self.displayed is not None and self.displayed[:4]==self.last[:4] and self.displayed[-2]==self.yaw:return
+        delay=max(1,round((self.frame_started+FRAME_PERIOD-time.monotonic())*1000))
+        self.frame_timer=self.after(delay,self._start_render)
+
     def _start_render(self):
-        if self.future is not None or self.request is None or not self._visible():return
-        key,*args=self.request;self.request=None
-        self.future=self.worker.submit(render_mesh,*args);self.future_key=key
-        self.render_poll=self.after(10,self._poll_render)
+        self.frame_timer=None
+        if self.future is not None or self.status!='ready' or not self._visible() or self.last is None:return
+        now=time.monotonic()
+        yaw=self.motion.value(now)
+        # Exact target on settle. Sub-degree interpolation while moving.
+        yaw=self.yaw if yaw==self.yaw else round(yaw,2)%360
+        key=(*self.last[:4],yaw,self.pitch)
+        if key==self.displayed:
+            if yaw!=self.yaw:self._schedule_frame()
+            return
+        _,_,w,h,_,_=key
+        geometry=layer_geometry(w,h)
+        layer_key=(self.identity,geometry[2])
+        layer=self.layer if self.layer_key==layer_key else None
+        self.frame_started=now
+        self.future=self.worker.submit(build_top_frame,self.vertices,self.faces,self.prepared,layer,geometry,yaw)
+        self.future_key=key;self.future_layer_key=layer_key
+        self.render_poll=self.after(5,self._poll_render)
 
     def _poll_render(self):
         self.render_poll=None
         if not self.future.done():
-            self.render_poll=self.after(10,self._poll_render);return
-        future=self.future;key=self.future_key;self.future=None
-        try:rgb=future.result()
+            self.render_poll=self.after(5,self._poll_render);return
+        future=self.future;key=self.future_key;layer_key=self.future_layer_key;self.future=None
+        try:layer,payload=future.result()
         except (ValueError,TypeError,MemoryError,ArithmeticError):
-            if key==self.last and self.status=='ready':
+            if self.last is not None and key[:4]==self.last[:4] and self.status=='ready':
                 self.status='unavailable';self.last=None;self.render()
         else:
-            # Show completed compatible frames even during fast live turns.
-            # A different vehicle or size must never receive an old frame.
+            # One bounded worker and one cached projection. Never display a
+            # result from a previous identity or size, even after rapid switching.
+            if self.status=='ready' and layer_key[0]==self.identity:
+                self.layer_key=layer_key;self.layer=layer
             if self._visible() and self.last is not None and key[:4]==self.last[:4] and self.status=='ready':
-                h,w=rgb.shape[:2]
-                payload=f'P6\n{w} {h}\n255\n'.encode()+rgb.tobytes()
+                _,_,w,h,_,_=key;x,y,side=layer_geometry(w,h)
                 if self.image_item is None:
-                    self.delete('all')
                     self.photo=tk.PhotoImage(data=payload,format='PPM',master=self)
-                    self.image_item=self.create_image(0,0,anchor='nw',image=self.photo)
+                    self.image_item=self.create_image(x,y,anchor='nw',image=self.photo)
                     self.create_text(7,h-8,anchor='sw',text='RSI HOLOGRAM',fill='#9ab3bf',font=('Segoe UI',7),tags='caption')
-                elif self.photo_size==(w,h):
+                elif self.photo_size==side:
                     self.photo.configure(data=payload,format='PPM')
                 else:
                     self.photo=tk.PhotoImage(data=payload,format='PPM',master=self)
-                    self.itemconfigure(self.image_item,image=self.photo);self.coords('caption',7,h-8)
-                self.photo_size=(w,h);self.displayed=key;self._draw_overlay()
-        self._start_render()
+                    self.itemconfigure(self.image_item,image=self.photo);self.coords(self.image_item,x,y);self.coords('caption',7,h-8)
+                self.photo_size=side;self.displayed=key;self._draw_overlay()
+        self._schedule_frame()
 
     def _shutdown(self,event):
         if event.widget is not self:return
-        self.closed=True;self.request=None
-        self._cancel_timer('render_poll')
+        self.closed=True
+        self._cancel_timer('frame_timer');self._cancel_timer('render_poll')
         self.worker.shutdown(wait=False,cancel_futures=True)

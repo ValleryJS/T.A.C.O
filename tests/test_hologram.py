@@ -125,6 +125,47 @@ class HologramTests(unittest.TestCase):
         with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade,1000,40)
         with self.assertRaises(ValueError):holo._holo_raster.rasterize(x,y,z,shade[:1],40,40)
 
+    def test_shortest_path_fractional_heading_interpolation_and_settle(self):
+        motion=holo.HeadingMotion()
+        motion.update(359.,1.,snap=True);motion.update(1.,2.)
+        self.assertAlmostEqual(motion.value(2.025),359.5)
+        self.assertAlmostEqual(motion.value(2.075),.5)
+        self.assertEqual(motion.value(2.2),1.)
+        motion.update(359.,3.)
+        self.assertAlmostEqual(motion.value(3.025),.5)
+        self.assertAlmostEqual(motion.value(3.075),359.5)
+        # Repeated identical telemetry must not restart motion.
+        started=motion.started;motion.update(359.,3.04)
+        self.assertEqual(motion.started,started)
+        self.assertEqual(motion.value(3.2),359.)
+        motion.update(0,4.,snap=True);self.assertEqual(motion.value(4.),0)
+        self.assertAlmostEqual(heading_yaw(12.25),347.75)
+
+    def test_cached_top_projection_rotates_pixels_without_another_raster(self):
+        from unittest.mock import patch
+        from io import BytesIO
+        from PIL import Image
+        # An asymmetric nose points north in the verified Y-up coordinate frame.
+        v=np.array([[-.3,0,.4],[.3,0,.4],[0,0,-.9]],np.float32)
+        f=np.array([[0,1,2]],np.int32)
+        prepared=holo.prepare_mesh(v,f);g=holo.layer_geometry(450,283)
+        with patch.object(holo,'render_mesh',wraps=holo.render_mesh) as raster:
+            layer,north=holo.build_top_frame(v,f,prepared,None,g,0)
+            cached,east=holo.build_top_frame(v,f,prepared,layer,g,270)
+            self.assertIs(layer,cached);self.assertEqual(raster.call_count,1)
+        self.assertEqual(layer.mode,'RGBA');self.assertEqual(layer.size,(273,273))
+        # Independently compare rotated silhouette against the directly projected
+        # mesh: the nose's forward centroid must stay on the correct axis.
+        east_layer=np.asarray(layer.rotate(270))[:,:,3]>128
+        direct=np.asarray(render_mesh(v,f,273,273,270,90,prepared,layer=True))[:,:,3]>128
+        self.assertGreater(np.count_nonzero(east_layer),100)
+        self.assertGreater(np.count_nonzero(east_layer&direct)/np.count_nonzero(east_layer|direct),.97)
+        self.assertNotEqual(north,east)
+        self.assertEqual(layer.getpixel((0,0))[3],0)
+        # Stationary background grid and exact centered geometry on large windows.
+        self.assertEqual(holo.layer_geometry(2000,1200),(616,211,768))
+        self.assertEqual(tuple(np.asarray(Image.open(BytesIO(north)))[0,0]),tuple(np.asarray(Image.open(BytesIO(east)))[0,0]))
+
     def test_top_view_follows_heading_and_never_spins_when_idle(self):
         import tkinter as tk
         import time
@@ -144,16 +185,16 @@ class HologramTests(unittest.TestCase):
                 card=Hologram(root,catalogue=c,pack_dir=d);card.pack(fill='both',expand=True);root.update()
                 card.set_vehicle('ANVL_Lightning_F8C',heading=0,shields=(.94,1.,.12,.45));pump(.4)
                 self.assertIsNotNone(card.photo);self.assertEqual(card.yaw,0);self.assertEqual(card.pitch,90)
-                before=card.last;photo=card.photo;self.assertEqual(len(card.find_withtag('hud')),5)
-                pump(.3);self.assertEqual(card.last,before);self.assertIsNone(card.future)
+                before=card.last;photo=card.photo;layer=card.layer;self.assertIsNotNone(layer);self.assertEqual(len(card.find_withtag('hud')),5)
+                pump(.3);self.assertEqual(card.last,before);self.assertIsNone(card.future);self.assertIsNone(card.frame_timer)
                 card.set_vehicle('ANVL_Lightning_F8C',heading=90,shields=(.94,1.,.12,.45));pump(.4)
-                self.assertEqual(card.yaw,270);self.assertEqual(card.displayed[-2],270);self.assertEqual(card.pitch,90);self.assertIs(card.photo,photo)
+                self.assertEqual(card.yaw,270);self.assertEqual(card.displayed[-2],270);self.assertEqual(card.pitch,90);self.assertIs(card.photo,photo);self.assertIs(card.layer,layer)
                 same=card.last
                 card.set_vehicle('ANVL_Lightning_F8C',heading=90,shields=(.2,1.));pump(.15)
                 self.assertEqual(card.last,same);self.assertIsNone(card.future);self.assertEqual(len(card.find_withtag('hud')),3)
-                card.pack_forget();root.update();card.set_vehicle('ANVL_Lightning_F8C',heading=180);pump(.2)
-                self.assertIsNone(card.future);self.assertIsNone(card.request)
-                card.pack(fill='both',expand=True);pump(.4);self.assertEqual(card.displayed[-2],180)
+                card.pack_forget();root.update();card.set_vehicle('ANVL_Lightning_F8C',heading=180.25);pump(.2)
+                self.assertIsNone(card.future);self.assertIsNone(card.frame_timer)
+                card.pack(fill='both',expand=True);pump(.4);self.assertEqual(card.displayed[-2],179.75)
                 card.set_vehicle('ANVL_Lightning_F8C',heading=None);pump(.3)
                 self.assertEqual(card.yaw,0);self.assertTrue(any('HDG —' in card.itemcget(i,'text') for i in card.find_withtag('hud') if card.type(i)=='text'))
                 card.set_vehicle(seated_without_identity=True);root.update()

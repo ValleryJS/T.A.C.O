@@ -1162,6 +1162,18 @@ def run(startup_smoke=False,ready_path=None):
             raise RuntimeError('Cockpit telemetry failed to render')
         if getattr(sys,'frozen',False) and (display.holo.status!='ready' or display.holo.photo is None):
             raise RuntimeError('Cockpit hologram failed to render')
+        if frozen:
+            # The packaged renderer must advance heading while reusing the same
+            # depth-tested projection, rather than rerasterizing on every turn.
+            holo=display.holo;projection=holo.layer
+            initial=holo.displayed[-2];deadline=time.monotonic()+2
+            while time.monotonic()<deadline:
+                root.update()
+                if errors:raise RuntimeError('Cockpit motion callback failed') from errors[0]
+                if holo.displayed is not None and holo.displayed[-2]!=initial:break
+                time.sleep(.015)
+            if projection is None or holo.layer is not projection or holo.displayed is None or holo.displayed[-2]==initial:
+                raise RuntimeError('Cockpit cached heading animation failed')
         for page in MFD_PAGES:
             window.cockpit.select(page);root.update_idletasks();root.update()
             if errors or display.page!=page:raise RuntimeError('MFD page failed: '+page)

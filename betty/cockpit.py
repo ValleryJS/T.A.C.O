@@ -99,7 +99,7 @@ class DisplayData:
     speed:int|None=None
     radar_altitude:int|None=None
     vertical_speed:int|None=None
-    heading:int|None=None
+    heading:float|None=None
     hull:int|None=None
     shield:int|None=None
     hydrogen:int|None=None
@@ -155,7 +155,7 @@ def collect(c,receiving):
     def flight(key,lo=-1e12,hi=1e12):return reading(value(key),lo,hi) if has_vehicle else None
     def gauge(v,legacy):
         return percent(v if c.version=='5.0' else value(legacy)) if has_vehicle else None
-    h=reading(s.heading,0,360) if has_vehicle else None
+    h=s.heading if has_vehicle else None
     snap=c.intel if c.mode=='Live' and c.version=='5.0' else Snapshot()
     dest=snap.destination
     risk=c.network.result_for(dest) if dest else None
@@ -249,7 +249,7 @@ def draw_compass(p,d,x=223,y=47,w=454,h=48):
     if d.heading is None:
         p.text(x+w/2,y+22,'—',20,CYAN,'center',True)
         return
-    for bearing in range((d.heading//5-6)*5,(d.heading//5+7)*5,5):
+    for bearing in range((int(d.heading)//5-6)*5,(int(d.heading)//5+7)*5,5):
         cx=x+w/2+(bearing-d.heading)*5.5
         if not x+55<=cx<=x+w-55:continue
         major=bearing%10==0
@@ -258,7 +258,7 @@ def draw_compass(p,d,x=223,y=47,w=454,h=48):
             point={0:'N',90:'E',180:'S',270:'W'}.get(bearing%360,f'{bearing%360:03d}')
             p.text(cx,y+39,point,9,MUTED,'center')
     p.rect(x+w/2-34,y+3,68,22,'#1b3338',CYAN)
-    p.text(x+w/2,y+14,f'{d.heading:03d}°',15,CYAN,'center',True)
+    p.text(x+w/2,y+14,f'{round(d.heading)%360:03d}°',15,CYAN,'center',True)
     p.poly(x+w/2-5,y+25,x+w/2+5,y+25,x+w/2,y+31,fill=CYAN)
 
 

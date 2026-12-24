@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24-alpha (smooth hologram motion)
+
+- Cache the antialiased depth-tested top-down ship projection; reuse it during yaw changes instead of rasterizing every triangle again. Preserve the stationary grid, shield alignment, exact model selection and unavailable banners. Stable lighting is now ship-relative, with a bounded 768-pixel rotating tile. No new model pack or GPU requirement.
+- Interpolate fractional compass headings over a short 100 ms interval along the shortest angular path, with an independent animation targeting up to 60 FPS. No prediction, autonomous rotation or added telemetry access. Stop drawing when settled or hidden. Both dashboard layouts benefit; warning/audio heartbeat unchanged.
+- Add cache reuse, orientation, shortest-path and packaged animation acceptance tests. Local seven-model 450-by-283 benchmark found cached composition substantially faster; actual Windows/in-game FPS remains hardware-dependent.
+
 ## 0.1.23-alpha (experimental cockpit layout)
 
 - Add an optional instrument-style dashboard with selectable FLIGHT, SYSTEMS, TACTICAL, INTEL and BIOMETRICS displays. The classic dashboard remains the default; switch layouts in the dashboard header without restarting telemetry, simulation or audio. The explicit local layout choice survives restarts and updates. Existing support pages, settings and warning rules remain unchanged.
